@@ -10,6 +10,10 @@ npm run app
 Beim ersten Mal dauert der Rust-Build einige Minuten, danach wenige Sekunden.
 Änderungen am Frontend (`src/`) erscheinen sofort, Änderungen am Backend (`src-tauri/`) starten die App automatisch neu.
 
+> **Oberfläche wirkt veraltet?** Während der Entwicklung werden Änderungen „live“ eingespielt (Hot-Reload).
+> Klappt das einmal nicht vollständig, im DARKCORE-Fenster **Strg + R** drücken – die Oberfläche lädt dann neu.
+> (Betrifft nur die Entwicklung, nicht die installierte App.)
+
 ## Testen
 
 ```powershell
