@@ -1,7 +1,7 @@
 // App-Rahmen: Titelleiste oben, Sidebar links, Seiteninhalt rechts.
 import { Outlet, useLocation } from "react-router-dom";
 import { useSettings } from "../../lib/store/settings";
-import { Toaster } from "../ui";
+import { ErrorBoundary, Toaster } from "../ui";
 import { Sidebar } from "./Sidebar";
 import { TitleBar } from "./TitleBar";
 import "./layout.css";
@@ -25,7 +25,9 @@ export function AppShell() {
           )}
           {/* key = Pfad → bei jedem Seitenwechsel spielt die Einblend-Animation erneut. */}
           <div key={location.pathname} className="dc-page">
-            <Outlet />
+            <ErrorBoundary>
+              <Outlet />
+            </ErrorBoundary>
           </div>
         </main>
       </div>

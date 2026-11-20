@@ -1,0 +1,216 @@
+.dc-monitor {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--dc-space-5);
+}
+.dc-monitor__half { grid-column: span 6; }
+.dc-monitor__third { grid-column: span 4; }
+.dc-monitor__twothirds { grid-column: span 8; }
+.dc-monitor__full { grid-column: span 12; }
+.dc-monitor .dc-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-4);
+}
+.dc-monitor__starting {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--dc-space-2);
+  height: 320px;
+  color: var(--dc-text-secondary);
+}
+.dc-monitor__top {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--dc-space-5);
+}
+.dc-monitor__source {
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-muted);
+}
+
+/* Live-Anzeige im Seitenkopf */
+.dc-live {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dc-space-2);
+  padding: 6px var(--dc-space-3);
+  border: 1px solid var(--dc-border-strong);
+  border-radius: var(--dc-radius-sm);
+  font-family: var(--dc-font-display);
+  font-size: var(--dc-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dc-text-secondary);
+}
+.dc-live__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dc-accent);
+  box-shadow: 0 0 8px var(--dc-accent-glow);
+  animation: dc-pulse 1.6s ease-in-out infinite;
+}
+@keyframes dc-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Große Kennzahl */
+.dc-bigstat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.dc-bigstat__value {
+  font-family: var(--dc-font-display);
+  font-size: var(--dc-text-4xl);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.dc-bigstat__label {
+  margin-top: var(--dc-space-1);
+  font-size: var(--dc-text-xs);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dc-text-secondary);
+}
+.dc-bigstat__sub {
+  margin-top: var(--dc-space-2);
+  font-size: var(--dc-text-sm);
+  color: var(--dc-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Detailwerte */
+.dc-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(110px, auto));
+  gap: var(--dc-space-2) var(--dc-space-5);
+  align-content: start;
+}
+.dc-details--row {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-top: var(--dc-space-3);
+  border-top: 1px solid var(--dc-border);
+}
+.dc-detail {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.dc-detail__label {
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-muted);
+}
+.dc-detail__value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.dc-detail__na {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--dc-text-muted);
+  font-size: var(--dc-text-sm);
+  cursor: help;
+}
+.dc-detail__na svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* Thread-Auslastung */
+.dc-cores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(22px, 1fr));
+  gap: 6px;
+}
+.dc-core {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--dc-text-muted);
+}
+.dc-core__bar {
+  position: relative;
+  width: 100%;
+  height: 38px;
+  background: var(--dc-bg-elevated);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.dc-core__fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--dc-accent);
+  border-radius: 3px 3px 0 0;
+  transition: height var(--dc-dur-slow) var(--dc-ease);
+}
+
+/* Datenträger */
+.dc-disks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--dc-space-4);
+}
+.dc-disk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-3);
+  padding: var(--dc-space-4);
+  background: var(--dc-bg-secondary);
+  border: 1px solid var(--dc-border);
+  border-radius: var(--dc-radius-sm);
+}
+.dc-disk__name {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-3);
+}
+.dc-disk__name > svg {
+  width: 22px;
+  height: 22px;
+  color: var(--dc-accent);
+  flex-shrink: 0;
+}
+.dc-disk__name div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.dc-disk__name b {
+  font-family: var(--dc-font-display);
+  font-size: var(--dc-text-lg);
+}
+.dc-disk__name span {
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-secondary);
+}
+.dc-disk__io {
+  display: flex;
+  gap: var(--dc-space-5);
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-muted);
+}
+.dc-disk__io b {
+  color: var(--dc-text-primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1400px) {
+  .dc-monitor__half,
+  .dc-monitor__third,
+  .dc-monitor__twothirds { grid-column: span 12; }
+}

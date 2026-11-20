@@ -25,6 +25,11 @@
   --dc-success: #3ecf8e;
   --dc-warning: #f5a524;
 
+  /* Diagramm-Serien (geprüft auf Unterscheidbarkeit inkl. Farbsehschwäche vor #181818) */
+  --dc-chart-1: #e04444;
+  --dc-chart-2: #4a90da;
+  --dc-chart-grid: #262626;
+
   /* ── Typografie ─────────────────────────────────────── */
   /* Display = futuristische Überschriften, UI = gut lesbarer Fließtext */
   --dc-font-display: "Oxanium Variable", "Segoe UI", sans-serif;

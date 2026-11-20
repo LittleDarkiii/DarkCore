@@ -203,6 +203,10 @@
   margin-top: var(--dc-space-2);
 }
 
+.dc-errorboundary {
+  height: 360px;
+}
+
 .dc-text-secondary {
   color: var(--dc-text-secondary);
 }

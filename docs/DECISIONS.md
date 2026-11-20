@@ -97,6 +97,34 @@ das Frontend kann das Backend nicht dazu bringen, beliebige Adressen abzurufen.
 (Bearer-Header, `{ success, data, errors }`, 401 bei ungültigem Schlüssel).
 **Verworfen:** IGDB/RAWG (Konto + Schlüssel nötig), Bilder von Websites „scrapen“ (unzuverlässig, rechtlich heikel).
 
+### D-018 · Mess-Dienst mit Bedarfssteuerung (Phase 4)
+**Entscheidung:** `src-tauri/src/monitor/` misst in einem eigenen Thread jede Sekunde – aber nur, solange die
+Oberfläche Werte abfragt. 3 s ohne Abfrage → Pause (0 % CPU). Das Frontend fragt nur, wenn Monitor-Seite oder
+Dashboard-Widget sichtbar sind und das Fenster nicht minimiert ist (`useMonitor`, Referenzzählung).
+Nach einer Pause werden alte Werte verworfen, damit nichts Veraltetes angezeigt wird.
+**Gemessen:** Debug-Build ~0,2 % CPU, ~52 MB RAM (Hauptprozess) bei laufender Messung.
+
+### D-019 · Messquellen (Phase 4)
+| Wert | Quelle |
+|---|---|
+| CPU-Auslastung, RAM, Datenträger (Platz + Lese-/Schreibrate), Netzwerk | `sysinfo` |
+| CPU-Takt | Windows-Leistungszähler: *Processor Frequency × % Processor Performance* (wie Task-Manager). Die Standard-Abfrage meldet bei Ryzen fest 3600 MHz – wäre falsch. |
+| GPU (NVIDIA) | NVML aus dem Treiber: Auslastung, Temperatur, VRAM, Chip-/Speichertakt, Leistung, Lüfter |
+| GPU (AMD/Intel) | `sysinfo` über Windows (Auslastung + VRAM wie Task-Manager); weitere Werte „Nicht verfügbar“ |
+| CPU-Temperatur | nur über LibreHardwareMonitor/OpenHardwareMonitor (WMI), falls gestartet – sonst „Nicht verfügbar“ mit Erklärung |
+Virtuelle Netzwerkadapter (vEthernet, Loopback, WSL …) werden ignoriert, um Doppelzählung zu vermeiden.
+
+### D-020 · Eigene SVG-Diagramme statt uPlot (Phase 4)
+**Entscheidung:** `components/charts/LineChart` – schlankes SVG, 60-Sekunden-Fenster, eine Y-Achse,
+2px-Linien, Hover mit Fadenkreuz + Infofeld, Legende ab 2 Serien. Serienfarben `--dc-chart-1` (#E04444) und
+`--dc-chart-2` (#4A90DA) wurden mit dem Paletten-Validator geprüft (inkl. Farbsehschwäche, dunkler Hintergrund).
+**Warum:** Keine zusätzliche Abhängigkeit, volle Kontrolle über das Design.
+
+### D-021 · Error Boundaries (Phase 4)
+**Entscheidung:** Jede Seite und jedes Dashboard-Widget ist in eine `ErrorBoundary` gehüllt.
+**Warum:** Ein Fehler in einem Bereich ließ beim Testen die komplette App schwarz werden. Jetzt erscheint nur an
+der betroffenen Stelle eine Meldung mit „Erneut versuchen“.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

@@ -69,6 +69,66 @@ export interface CoverCandidate {
   installed: boolean;
 }
 
+// ── PC Monitor ── `null` = auf diesem System nicht messbar
+export interface CpuStats {
+  model: string;
+  physicalCores: number | null;
+  threads: number;
+  usage: number;
+  perCore: number[];
+  clockMhz: number | null;
+  baseClockMhz: number | null;
+  temperature: number | null;
+  temperatureSource: string | null;
+}
+
+export interface MemoryStats {
+  total: number;
+  used: number;
+  available: number;
+}
+
+export interface GpuStats {
+  name: string;
+  source: "nvml" | "windows";
+  usage: number | null;
+  temperature: number | null;
+  vramTotal: number | null;
+  vramUsed: number | null;
+  coreClockMhz: number | null;
+  memoryClockMhz: number | null;
+  powerWatts: number | null;
+  fanPercent: number | null;
+}
+
+export interface DiskStats {
+  mount: string;
+  label: string;
+  kind: "SSD" | "HDD" | "Unbekannt";
+  removable: boolean;
+  total: number;
+  available: number;
+  readBps: number;
+  writeBps: number;
+}
+
+export interface NetworkStats {
+  rxBps: number;
+  txBps: number;
+  rxSession: number;
+  txSession: number;
+}
+
+export interface Snapshot {
+  timestamp: number;
+  uptimeSecs: number | null;
+  cpu: CpuStats;
+  memory: MemoryStats;
+  gpu: GpuStats | null;
+  disks: DiskStats[];
+  network: NetworkStats;
+}
+
 export interface AutoCoverReport {
   updated: number;
   notFound: string[];

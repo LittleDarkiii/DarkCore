@@ -30,6 +30,55 @@ export function formatRelative(iso: string | null | undefined, now = Date.now())
   return formatDate(iso);
 }
 
+// ── Hardware ──
+
+const num = (v: number, digits: number) =>
+  v.toLocaleString("de-DE", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+/** 17064120320 → „15,9 GB“ (Basis 1024, wie im Windows Task-Manager) */
+export function formatBytes(bytes: number | null | undefined, digits = 1): string {
+  if (bytes == null) return "—";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let v = bytes;
+  let i = 0;
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  return `${num(v, i === 0 ? 0 : digits)} ${units[i]}`;
+}
+
+/** Bytes pro Sekunde → „1,2 MB/s“ */
+export function formatRate(bps: number | null | undefined): string {
+  if (bps == null) return "—";
+  return `${formatBytes(bps, bps >= 1024 * 1024 ? 1 : 0)}/s`;
+}
+
+/** 3947 → „3,95 GHz“ */
+export function formatMhz(mhz: number | null | undefined): string {
+  if (mhz == null) return "—";
+  return mhz >= 1000 ? `${num(mhz / 1000, 2)} GHz` : `${mhz} MHz`;
+}
+
+export function formatPercent(v: number | null | undefined, digits = 0): string {
+  return v == null ? "—" : `${num(v, digits)} %`;
+}
+
+export function formatTemp(c: number | null | undefined): string {
+  return c == null ? "—" : `${Math.round(c)} °C`;
+}
+
+/** Sekunden → „10 Std. 27 Min.“ */
+export function formatDuration(secs: number | null | undefined): string {
+  if (secs == null) return "—";
+  const d = Math.floor(secs / 86400);
+  const h = Math.floor((secs % 86400) / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  if (d) return `${d} T. ${h} Std.`;
+  if (h) return `${h} Std. ${m} Min.`;
+  return `${m} Min.`;
+}
+
 /** Fehler aus dem Backend als lesbaren Text. */
 export function errorText(e: unknown): string {
   return typeof e === "string" ? e : e instanceof Error ? e.message : String(e);

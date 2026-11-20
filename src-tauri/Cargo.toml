@@ -27,6 +27,14 @@ uuid = { version = "1", features = ["v4"] }
 ureq = { version = "2", features = ["json"] }
 # Windows-Registry lesen (z. B. Steam-Installationspfad)
 winreg = "0.56.0"
+# PC Monitor: CPU, RAM, Datenträger, Netzwerk, GPU (herstellerunabhängig)
+sysinfo = { version = "0.40.4", default-features = false, features = ["system", "disk", "network", "gpu"] }
+# NVIDIA-Werte direkt vom Treiber (Temperatur, Takt, VRAM, Strom, Lüfter)
+nvml-wrapper = "0.13.0"
+# Optionale CPU-Temperatur über LibreHardwareMonitor (WMI)
+wmi = "0.18.4"
+# Windows-Leistungszähler für den echten CPU-Takt (wie im Task-Manager)
+windows-sys = { version = "0.61.2", features = ["Win32_System_Performance", "Win32_Foundation"] }
 
 # Release-Build: klein und schnell.
 [profile.release]

@@ -14,8 +14,10 @@
 | Build-Tool | **Vite** | Startet die Entwicklungsansicht in < 1 s, Änderungen erscheinen sofort. |
 | Datenbank | **SQLite** (über `rusqlite`) | Eine einzige Datei auf deinem PC. Kein Server, kein Konto, kein Cloud-Zwang. Backup = Datei kopieren. |
 | Hardware: CPU/RAM/Disk/Netz | **`sysinfo`** (Rust-Crate) | Liest echte Werte direkt aus Windows. |
+| Hardware: CPU-Takt | **Windows-Leistungszähler (PDH)** | Echter Takt wie im Task-Manager (Standard-Abfrage meldet nur den Basistakt). |
 | Hardware: NVIDIA-GPU | **NVML** (`nvml-wrapper`) | Offizielle NVIDIA-Schnittstelle, ist mit dem Treiber bereits installiert. Liefert Auslastung, Temperatur, VRAM, Takt. |
-| Diagramme | **uPlot** | Extrem leichtgewichtige Chart-Bibliothek (~45 KB), ideal für Live-Daten. |
+| Hardware: CPU-Temperatur | **LibreHardwareMonitor via WMI** (optional) | Ohne Kernel-Treiber nicht messbar → nur wenn LHM läuft. |
+| Diagramme | **Eigene SVG-Komponenten** | Keine Zusatzbibliothek, exakt im DARKCORE-Design (siehe D-020). |
 | Routing (Seitenwechsel) | **React Router** | Standard für Navigation zwischen Seiten. |
 | Zustand (State) | **Zustand** | Winzige, einfache Bibliothek, um Daten zwischen Komponenten zu teilen. |
 | Schriften | **Oxanium + Inter** (gebündelt) | Futuristische Überschriften, gut lesbarer Text – offline, ohne externe Anfragen. |

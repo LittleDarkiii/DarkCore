@@ -11,6 +11,7 @@ import type {
   GameInput,
   GameSetting,
   Settings,
+  Snapshot,
 } from "./types";
 
 /** true, wenn die Seite innerhalb der DARKCORE-App läuft (nicht im normalen Browser). */
@@ -54,4 +55,8 @@ export const api = {
   autoFillCovers: () => invoke<AutoCoverReport>("auto_fill_covers"),
   /** Prüft einen SteamGridDB-API-Schlüssel (wirft bei ungültigem Schlüssel). */
   testSgdbKey: (key: string) => invoke<void>("test_sgdb_key", { key }),
+
+  // PC Monitor
+  /** Neueste Hardwarewerte; null = Messung startet gerade. Hält die Messung aktiv. */
+  monitorSnapshot: () => invoke<Snapshot | null>("monitor_snapshot"),
 };

@@ -7,6 +7,7 @@ import { ComingSoonPage } from "../features/coming-soon/ComingSoonPage";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { GameProfilePage } from "../features/games/GameProfilePage";
 import { GamesPage } from "../features/games/GamesPage";
+import { MonitorPage } from "../features/monitor/MonitorPage";
 import { SettingsPage } from "../features/settings/SettingsPage";
 import { useGames } from "../lib/store/games";
 import { useSettings } from "../lib/store/settings";
@@ -16,6 +17,7 @@ import { NAV_ITEMS } from "./navigation";
 const PAGES: Record<string, ComponentType> = {
   dashboard: DashboardPage,
   games: GamesPage,
+  monitor: MonitorPage,
   settings: SettingsPage,
 };
 

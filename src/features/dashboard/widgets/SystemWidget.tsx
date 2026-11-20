@@ -1,21 +1,48 @@
-import { useNavigate } from "react-router-dom";
-import { Activity } from "lucide-react";
-import { Button, EmptyState } from "../../../components/ui";
+import { Link } from "react-router-dom";
+import { Loader2 } from "lucide-react";
+import { Meter } from "../../../components/charts";
+import { isTauri } from "../../../lib/api";
+import { formatBytes, formatPercent, formatTemp } from "../../../lib/format";
+import { useMonitor } from "../../../lib/store/monitor";
 
-// Live-Hardwarewerte kommen in Phase 4 (sysinfo + NVIDIA NVML). Keine Fantasiewerte bis dahin.
+/** Kompakte Live-Auslastung für das Dashboard (misst nur, solange das Dashboard sichtbar ist). */
 export function SystemWidget() {
-  const navigate = useNavigate();
+  const { latest, error } = useMonitor();
+
+  if (!isTauri() || error) {
+    return <p className="dc-text-secondary dc-syswidget__msg">{error ?? "Nur in der App verfügbar."}</p>;
+  }
+  if (!latest) {
+    return (
+      <p className="dc-text-secondary dc-syswidget__msg">
+        <Loader2 className="dc-spin" /> Messung startet …
+      </p>
+    );
+  }
+
+  const { cpu, gpu, memory } = latest;
+  const ramPct = memory.total ? (memory.used / memory.total) * 100 : null;
+
   return (
-    <EmptyState
-      compact
-      icon={<Activity />}
-      title="Live-Werte ab Phase 4"
-      text="CPU, GPU, RAM und Netzwerk – echte Messwerte."
-      action={
-        <Button size="sm" variant="secondary" onClick={() => navigate("/monitor")}>
-          PC Monitor
-        </Button>
-      }
-    />
+    <Link to="/monitor" className="dc-syswidget" title="Zum PC Monitor">
+      <Meter
+        size="sm"
+        label={cpu.temperature != null ? `CPU · ${formatTemp(cpu.temperature)}` : "CPU"}
+        percent={cpu.usage}
+        value={formatPercent(cpu.usage)}
+      />
+      <Meter
+        size="sm"
+        label={gpu?.temperature != null ? `GPU · ${formatTemp(gpu.temperature)}` : "GPU"}
+        percent={gpu?.usage ?? null}
+        value={formatPercent(gpu?.usage)}
+      />
+      <Meter
+        size="sm"
+        label={`RAM · ${formatBytes(memory.used)}`}
+        percent={ramPct}
+        value={formatPercent(ramPct)}
+      />
+    </Link>
   );
 }

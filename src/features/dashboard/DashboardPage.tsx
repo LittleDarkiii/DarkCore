@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Card } from "../../components/ui";
+import { Card, ErrorBoundary } from "../../components/ui";
 import { useSetting } from "../../lib/store/settings";
 import { Hero } from "./Hero";
 import { LAYOUT_SETTING_KEY, parseLayout } from "./layout";
@@ -22,7 +22,10 @@ export function DashboardPage() {
             return (
               <div key={def.id} className="dc-widget" data-span={entry.span}>
                 <Card title={def.title} icon={def.icon}>
-                  <Widget />
+                  {/* Ein fehlerhaftes Widget darf das restliche Dashboard nicht mitreißen. */}
+                  <ErrorBoundary area={def.title}>
+                    <Widget />
+                  </ErrorBoundary>
                 </Card>
               </div>
             );

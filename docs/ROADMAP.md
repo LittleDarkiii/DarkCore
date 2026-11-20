@@ -13,14 +13,23 @@ Jede Phase endet mit: **funktioniert · getestet · dokumentiert**. Erst dann ge
 | 7 | **Performance & Customization** | Verläufe speichern/anzeigen, Widgets verschieben/Größe/aus, Layouts, Akzentfarben, Sidebar anpassen | Dashboard nach Wunsch umbauen |
 | 8 | **Settings & Backup** | Autostart, Benachrichtigungen, Sprache, Backup/Restore, DB-Info, Update-Konzept | Backup erstellen und wiederherstellen |
 | 9 | **Qualität** | Gesamttests, Fehlerbehebung, Performance-Messung (RAM/CPU von DARKCORE selbst) | Stabiler Dauerbetrieb |
-| 10 | **Release** | Icons, Windows-Installer (NSIS/MSI), Versionierung | `DARKCORE-Setup.exe` installieren |
+| 10 | **Release** | Icons, Windows-Installer (NSIS/MSI), Versionierung, **Cover-Dienst** (siehe unten) | `DARKCORE-Setup.exe` installieren |
+
+### Vor der Veröffentlichung: Cover-Dienst
+Damit Nutzer keinen eigenen SteamGridDB-Schlüssel brauchen:
+- Kleiner Proxy-Dienst (z. B. Cloudflare Worker / Vercel Function) mit dem Schlüssel des Entwicklers,
+  Zwischenspeicher (Cache) und Anfragebegrenzung.
+- DARKCORE nutzt den Dienst standardmäßig; eigener Schlüssel bleibt als Option für Fortgeschrittene.
+- Cover automatisch beim Hinzufügen eines Spiels laden (abschaltbar).
+- **Vorher klären:** Erlaubnis von SteamGridDB für die Nutzung eines Schlüssels für viele Nutzer;
+  Hinweis in der Datenschutzerklärung (Spielnamen laufen über den Dienst).
 
 ## Status
 
 - [x] Phase 1 – Fundament
 - [x] Phase 2 – Design & Rahmen
 - [x] Phase 3 – Spielebibliothek & Profile
-- [ ] Phase 4 – PC Monitor
+- [x] Phase 4 – PC Monitor
 - [ ] Phase 5 – Statistiken & Spielzeit
 - [ ] Phase 6 – Quick Tools & Launcher
 - [ ] Phase 7 – Performance & Customization

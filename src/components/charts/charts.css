@@ -1,0 +1,128 @@
+/* ── Liniendiagramm ──────────────────────────────────── */
+.dc-chart {
+  position: relative;
+  width: 100%;
+}
+.dc-chart svg {
+  display: block;
+  overflow: visible;
+}
+.dc-chart__grid {
+  stroke: var(--dc-chart-grid);
+  stroke-width: 1;
+}
+.dc-chart__axis {
+  fill: var(--dc-text-muted);
+  font-size: 10px;
+  font-family: var(--dc-font-ui);
+  font-variant-numeric: tabular-nums;
+}
+.dc-chart__cross {
+  stroke: var(--dc-text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.dc-chart__tip {
+  position: absolute;
+  top: -6px;
+  transform: translate(-50%, -100%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 110px;
+  padding: 6px 10px;
+  background: var(--dc-bg-elevated);
+  border: 1px solid var(--dc-border-strong);
+  border-radius: var(--dc-radius-sm);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 5;
+}
+.dc-chart__tiptime {
+  font-size: 10px;
+  color: var(--dc-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.dc-chart__tiprow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--dc-text-sm);
+  color: var(--dc-text-secondary);
+}
+.dc-chart__tiprow i,
+.dc-legend__item i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.dc-chart__tiprow b {
+  margin-left: auto;
+  color: var(--dc-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Legende ─────────────────────────────────────────── */
+.dc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dc-space-4);
+  font-size: var(--dc-text-sm);
+  color: var(--dc-text-secondary);
+}
+.dc-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.dc-legend__item b {
+  color: var(--dc-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Meter ───────────────────────────────────────────── */
+.dc-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.dc-meter__head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--dc-space-2);
+  font-size: var(--dc-text-sm);
+}
+.dc-meter__label {
+  color: var(--dc-text-secondary);
+}
+.dc-meter__value {
+  color: var(--dc-text-primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.dc-meter__track {
+  position: relative;
+  height: 6px;
+  background: var(--dc-bg-elevated);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.dc-meter--sm .dc-meter__track {
+  height: 4px;
+}
+.dc-meter__track.is-na {
+  background: repeating-linear-gradient(135deg, var(--dc-bg-elevated) 0 4px, transparent 4px 8px);
+}
+.dc-meter__fill {
+  height: 100%;
+  background: var(--dc-accent);
+  border-radius: 3px;
+  transition: width var(--dc-dur-slow) var(--dc-ease);
+}
+.dc-meter__fill.is-warn {
+  background: var(--dc-warning);
+}

@@ -251,6 +251,22 @@
   cursor: not-allowed;
 }
 
+/* ── PC-Auslastung ───────────────────────────────────── */
+.dc-syswidget {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--dc-space-4);
+  height: 100%;
+}
+.dc-syswidget__msg {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-2);
+  height: 100%;
+  justify-content: center;
+}
+
 /* ── Schnellzugriff ──────────────────────────────────── */
 .dc-quick {
   display: grid;
