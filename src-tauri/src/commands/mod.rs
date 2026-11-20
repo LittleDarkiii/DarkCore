@@ -1,0 +1,5 @@
+//! Commands = Funktionen, die das Frontend über `invoke("name")` aufrufen kann.
+//! Sie sind bewusst dünn: prüfen Eingaben, rufen `db`/Services auf, geben Ergebnis zurück.
+
+pub mod app;
+pub mod settings;

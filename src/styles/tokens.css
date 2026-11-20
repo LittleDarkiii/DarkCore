@@ -1,0 +1,36 @@
+/* DARKCORE Design-Tokens
+   Alle Farben, Abstände und Radien werden NUR hier definiert.
+   Komponenten verwenden immer diese Variablen – nie feste Werte. */
+:root {
+  /* Farben */
+  --dc-bg-primary: #090909;
+  --dc-bg-secondary: #111111;
+  --dc-bg-card: #181818;
+  --dc-accent: #e04444;
+  --dc-accent-hover: #ff5555;
+  --dc-accent-soft: rgba(224, 68, 68, 0.12);
+  --dc-text-primary: #ffffff;
+  --dc-text-secondary: #999999;
+  --dc-border: #292929;
+  --dc-success: #3ecf8e;
+  --dc-warning: #f5a524;
+
+  /* Typografie */
+  --dc-font-ui: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --dc-font-mono: "Cascadia Mono", Consolas, monospace;
+
+  /* Abstände (4er-Raster) */
+  --dc-space-1: 4px;
+  --dc-space-2: 8px;
+  --dc-space-3: 12px;
+  --dc-space-4: 16px;
+  --dc-space-5: 24px;
+  --dc-space-6: 32px;
+  --dc-space-7: 48px;
+
+  /* Formen & Effekte */
+  --dc-radius-sm: 4px;
+  --dc-radius-md: 8px;
+  --dc-shadow-card: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --dc-transition: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}

@@ -1,0 +1,120 @@
+.boot {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: var(--dc-space-7) var(--dc-space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-4);
+  height: 100%;
+  overflow-y: auto;
+}
+
+.boot__brand {
+  margin-bottom: var(--dc-space-5);
+}
+.boot__brand h1 {
+  margin: var(--dc-space-3) 0 0;
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+.boot__brand h1 span {
+  color: var(--dc-accent);
+}
+.boot__brand p {
+  margin: 0;
+  color: var(--dc-text-secondary);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 12px;
+}
+.boot__mark {
+  display: block;
+  width: 36px;
+  height: 4px;
+  background: var(--dc-accent);
+}
+
+.boot__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--dc-space-4);
+}
+
+.boot__card {
+  background: var(--dc-bg-card);
+  border: 1px solid var(--dc-border);
+  border-radius: var(--dc-radius-md);
+  padding: var(--dc-space-4) var(--dc-space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-2);
+  box-shadow: var(--dc-shadow-card);
+  transition: border-color var(--dc-transition);
+}
+.boot__card:hover {
+  border-color: #3a3a3a;
+}
+.boot__card--error {
+  border-color: var(--dc-accent);
+}
+
+.boot__label {
+  color: var(--dc-text-secondary);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.boot__value {
+  font-size: 20px;
+  font-weight: 700;
+}
+.boot__value--accent {
+  color: var(--dc-accent);
+}
+.boot__path {
+  font-family: var(--dc-font-mono);
+  font-size: 12px;
+  color: var(--dc-text-primary);
+  user-select: text;
+  word-break: break-all;
+}
+.boot__muted {
+  color: var(--dc-text-secondary);
+  margin: 0;
+}
+
+.boot__row {
+  display: flex;
+  gap: var(--dc-space-3);
+}
+.boot__row input {
+  flex: 1;
+  background: var(--dc-bg-secondary);
+  border: 1px solid var(--dc-border);
+  border-radius: var(--dc-radius-sm);
+  color: var(--dc-text-primary);
+  padding: var(--dc-space-2) var(--dc-space-3);
+  font: inherit;
+  outline: none;
+  transition: border-color var(--dc-transition);
+}
+.boot__row input:focus {
+  border-color: var(--dc-accent);
+}
+.boot__row button {
+  background: var(--dc-accent);
+  color: var(--dc-text-primary);
+  border: none;
+  border-radius: var(--dc-radius-sm);
+  padding: var(--dc-space-2) var(--dc-space-5);
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background var(--dc-transition);
+}
+.boot__row button:hover {
+  background: var(--dc-accent-hover);
+}

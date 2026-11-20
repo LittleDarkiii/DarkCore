@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" rx="200" fill="#090909"/>
+  <!-- Äußerer, angeschnittener Sechseck-Rahmen -->
+  <path d="M512 150 L826 331 L826 560 L742 608 L742 380 L512 247 L282 380 L282 644 L512 777 L640 703 L724 751 L512 874 L198 693 L198 331 Z" fill="#E04444"/>
+  <!-- Innerer Kern -->
+  <path d="M512 380 L626 446 L626 578 L512 644 L398 578 L398 446 Z" fill="#FFFFFF"/>
+  <path d="M512 380 L626 446 L512 512 L398 446 Z" fill="#E04444" opacity="0.35"/>
+</svg>

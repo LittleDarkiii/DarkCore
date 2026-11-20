@@ -1,0 +1,44 @@
+//! Schema-Migrationen. Neue Migration = neue SQL-Datei + neuer Eintrag in `MIGRATIONS`.
+//! Bereits ausgelieferte Migrationen werden NIE verändert, sonst gehen Nutzerdaten kaputt.
+
+use crate::error::AppResult;
+use rusqlite::Connection;
+
+const MIGRATIONS: &[&str] = &[
+    include_str!("migrations/001_init.sql"),
+];
+
+#[cfg(test)]
+pub fn latest() -> i64 {
+    MIGRATIONS.len() as i64
+}
+
+pub fn run(conn: &mut Connection) -> AppResult<()> {
+    let current: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
+    for (index, sql) in MIGRATIONS.iter().enumerate() {
+        let version = index as i64 + 1;
+        if version <= current {
+            continue;
+        }
+        // Jede Migration läuft komplett oder gar nicht (Transaktion).
+        let tx = conn.transaction()?;
+        tx.execute_batch(sql)?;
+        tx.pragma_update(None, "user_version", version)?;
+        tx.commit()?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn running_twice_is_safe() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        run(&mut conn).unwrap();
+        run(&mut conn).unwrap();
+        let v: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0)).unwrap();
+        assert_eq!(v, latest());
+    }
+}

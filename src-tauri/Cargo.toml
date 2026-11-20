@@ -1,0 +1,29 @@
+[package]
+name = "darkcore"
+version = "0.1.0"
+description = "DARKCORE – Gaming Command Center"
+edition = "2021"
+
+[lib]
+# Die App-Logik liegt in einer Bibliothek (lib.rs), damit sie auch von Tests genutzt werden kann.
+name = "darkcore_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# "bundled" = SQLite wird direkt in die App eingebaut, keine separate Installation nötig.
+rusqlite = { version = "0.37", features = ["bundled"] }
+thiserror = "2"
+
+# Release-Build: klein und schnell.
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

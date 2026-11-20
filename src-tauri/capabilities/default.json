@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Grundrechte für das Hauptfenster. Weitere Rechte werden pro Phase gezielt ergänzt.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}
