@@ -58,9 +58,13 @@ export interface CoverRef {
 }
 
 export interface CoverCandidate {
-  appId: number;
+  /** Eindeutig innerhalb der Liste, z. B. "steam:730" oder "sgdb:12345". */
+  key: string;
+  source: "steam" | "steamgriddb";
   title: string;
-  imageUrl: string;
+  previewUrl: string;
+  appId: number | null;
+  downloadUrl: string | null;
   /** Auf diesem PC installiert (über den EXE-Pfad erkannt). */
   installed: boolean;
 }

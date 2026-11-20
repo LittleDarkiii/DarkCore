@@ -6,6 +6,7 @@ import { Button, Card, PageHeader } from "../../components/ui";
 import { api, isTauri } from "../../lib/api";
 import { useSetting, useSettings } from "../../lib/store/settings";
 import type { AppInfo } from "../../lib/types";
+import { CoverSourcesCard } from "./CoverSourcesCard";
 import "./settings.css";
 
 export function SettingsPage() {
@@ -68,6 +69,8 @@ export function SettingsPage() {
             <p className="dc-muted">{infoError ?? (isTauri() ? "Lade …" : "Nur in der App verfügbar.")}</p>
           )}
         </Card>
+
+        <CoverSourcesCard />
 
         <Card title="Datenspeicher" icon={<Database />} className="dc-settings__wide">
           <p className="dc-muted">Alle Daten liegen ausschließlich lokal auf deinem PC:</p>

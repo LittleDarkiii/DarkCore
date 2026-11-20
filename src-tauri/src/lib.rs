@@ -43,6 +43,7 @@ pub fn run() {
             commands::games::find_covers,
             commands::games::fetch_cover,
             commands::games::auto_fill_covers,
+            commands::games::test_sgdb_key,
         ])
         .run(tauri::generate_context!())
         .expect("DARKCORE konnte nicht gestartet werden");

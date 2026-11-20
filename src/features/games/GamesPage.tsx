@@ -40,7 +40,7 @@ export function GamesPage() {
         toast.success(`${report.updated} Cover geladen`);
       }
       if (report.notFound.length) {
-        toast.info(`Kein passendes Cover bei Steam: ${report.notFound.join(", ")} – bitte manuell wählen.`);
+        toast.info(`Kein eindeutiges Cover gefunden: ${report.notFound.join(", ")} – bitte über „Bearbeiten“ auswählen.`);
       }
       if (report.failed.length) {
         toast.error(`Fehler beim Laden: ${report.failed.join(", ")}`);
@@ -95,7 +95,7 @@ export function GamesPage() {
                 variant="secondary"
                 icon={fillingCovers ? <Loader2 className="dc-spin" /> : <Wand2 />}
                 disabled={fillingCovers}
-                title="Sucht über Steam (lokal und online) Cover für alle Spiele ohne Bild. Übertragen werden nur Spielnamen."
+                title="Sucht über Steam (lokal und online) und – falls eingerichtet – SteamGridDB Cover für alle Spiele ohne Bild. Übertragen werden nur Spielnamen."
                 onClick={() => void fillCovers()}
               >
                 {fillingCovers ? "Suche Cover …" : `Cover laden (${withoutCover})`}

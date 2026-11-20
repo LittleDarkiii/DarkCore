@@ -84,8 +84,17 @@ Persönliche Einstellungen liegen als geordnete Schlüssel/Wert-Liste in `game_s
 3. **„Cover laden“ in der Bibliothek:** für alle Spiele ohne Cover; Online-Treffer nur bei exakt passendem
    Namen (lieber kein Cover als ein falsches).
 **Datenschutz:** Online-Zugriffe nur auf Klick; übertragen werden nur Spielname bzw. App-ID.
-**Grenze:** Spiele, die es nicht auf Steam gibt (z. B. Valorant, League of Legends), werden nicht gefunden.
-Mögliche Erweiterung: SteamGridDB mit eigenem, kostenlosem API-Schlüssel des Nutzers.
+**Grenze:** Spiele, die es nicht auf Steam gibt (z. B. Valorant, League of Legends), findet Steam nicht → D-017.
+
+### D-017 · SteamGridDB als optionale zweite Cover-Quelle
+**Entscheidung:** Der Nutzer kann unter Einstellungen → Cover-Quellen einen eigenen, kostenlosen
+SteamGridDB-API-Schlüssel hinterlegen (wird vor dem Speichern online geprüft, liegt lokal in `settings` unter
+`covers.sgdbKey`). Dann liefert die Cover-Suche zusätzlich Hochformat-Grids (600×900 / 342×482, nur statisch,
+ohne NSFW/Humor). „Cover laden“ nutzt SteamGridDB nur bei exakt passendem Namen.
+**Sicherheit:** Downloads nur von erlaubten Bild-Servern (`*.steamgriddb.com`, `s3.amazonaws.com`, Steam-CDN) –
+das Frontend kann das Backend nicht dazu bringen, beliebige Adressen abzurufen.
+**Hinweis:** Die Schnittstelle wurde anhand des offiziellen Node-Clients und echter API-Antworten geprüft
+(Bearer-Header, `{ success, data, errors }`, 401 bei ungültigem Schlüssel).
 **Verworfen:** IGDB/RAWG (Konto + Schlüssel nötig), Bilder von Websites „scrapen“ (unzuverlässig, rechtlich heikel).
 
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)

@@ -2,8 +2,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { HardDrive, ImageOff, Loader2, Search, SearchX } from "lucide-react";
 import { Button, EmptyState, Modal } from "../../components/ui";
-import { api } from "../../lib/api";
+import { api, SGDB_KEY_SETTING } from "../../lib/api";
 import { errorText } from "../../lib/format";
+import { useSetting } from "../../lib/store/settings";
 import { toast } from "../../lib/store/toasts";
 import type { CoverCandidate, CoverRef } from "../../lib/types";
 
@@ -20,8 +21,9 @@ export function CoverSearchDialog({ open, initialQuery, exePath, onPick, onClose
   const [results, setResults] = useState<CoverCandidate[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [broken, setBroken] = useState<Set<number>>(new Set());
-  const [picking, setPicking] = useState<number | null>(null);
+  const [broken, setBroken] = useState<Set<string>>(new Set());
+  const [picking, setPicking] = useState<string | null>(null);
+  const hasSgdbKey = Boolean(useSetting(SGDB_KEY_SETTING).trim());
 
   const search = useCallback(
     async (term: string) => {
@@ -50,9 +52,9 @@ export function CoverSearchDialog({ open, initialQuery, exePath, onPick, onClose
   }, [open, initialQuery, search]);
 
   async function pick(candidate: CoverCandidate) {
-    setPicking(candidate.appId);
+    setPicking(candidate.key);
     try {
-      onPick(await api.fetchCover(candidate.appId));
+      onPick(await api.fetchCover(candidate));
       onClose();
     } catch (e) {
       toast.error(errorText(e));
@@ -85,7 +87,9 @@ export function CoverSearchDialog({ open, initialQuery, exePath, onPick, onClose
         </Button>
       </form>
       <p className="dc-coversearch__note">
-        Quelle: Steam. Übertragen wird nur der Suchbegriff – keine weiteren Daten.
+        Quellen: Steam{hasSgdbKey ? " und SteamGridDB" : ""}. Übertragen wird nur der Suchbegriff – keine weiteren
+        Daten.
+        {!hasSgdbKey && " Tipp: Mit einem SteamGridDB-Schlüssel (Einstellungen → Cover-Quellen) findest du auch Nicht-Steam-Spiele."}
       </p>
 
       {searching && (
@@ -102,18 +106,22 @@ export function CoverSearchDialog({ open, initialQuery, exePath, onPick, onClose
         <EmptyState
           compact
           icon={<SearchX />}
-          title="Keine Treffer bei Steam"
-          text="Spiele, die es nicht auf Steam gibt (z. B. Valorant oder League of Legends), kannst du über „Cover wählen“ mit einem eigenen Bild versehen."
+          title="Keine Treffer"
+          text={
+            hasSgdbKey
+              ? "Versuche einen anderen Suchbegriff oder wähle über „Eigenes Bild“ ein Cover von deinem PC."
+              : "Spiele, die es nicht auf Steam gibt (z. B. Valorant), findest du mit einem SteamGridDB-Schlüssel – oder du wählst über „Eigenes Bild“ ein Cover von deinem PC."
+          }
         />
       )}
 
       {!searching && results && results.length > 0 && (
         <div className="dc-coversearch__grid">
           {results.map((c) => {
-            const isBroken = broken.has(c.appId);
+            const isBroken = broken.has(c.key);
             return (
               <button
-                key={c.appId}
+                key={c.key}
                 type="button"
                 className="dc-coversearch__item"
                 disabled={isBroken || picking !== null}
@@ -128,13 +136,13 @@ export function CoverSearchDialog({ open, initialQuery, exePath, onPick, onClose
                     </div>
                   ) : (
                     <img
-                      src={c.imageUrl}
+                      src={c.previewUrl}
                       alt=""
                       loading="lazy"
-                      onError={() => setBroken((b) => new Set(b).add(c.appId))}
+                      onError={() => setBroken((b) => new Set(b).add(c.key))}
                     />
                   )}
-                  {picking === c.appId && (
+                  {picking === c.key && (
                     <div className="dc-coversearch__busy">
                       <Loader2 className="dc-spin" />
                     </div>
@@ -146,6 +154,7 @@ export function CoverSearchDialog({ open, initialQuery, exePath, onPick, onClose
                   </span>
                 )}
                 <span className="dc-coversearch__title">{c.title}</span>
+                <span className="dc-coversearch__source">{c.source === "steam" ? "Steam" : "SteamGridDB"}</span>
               </button>
             );
           })}

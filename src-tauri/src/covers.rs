@@ -20,12 +20,33 @@ const COVER_FILE: &str = "library_600x900.jpg";
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CoverCandidate {
-    pub app_id: u32,
+    /// Eindeutige Kennung innerhalb der Liste, z. B. "steam:730" oder "sgdb:12345".
+    pub key: String,
+    /// "steam" oder "steamgriddb"
+    pub source: &'static str,
     pub title: String,
-    /// Online-Vorschaubild (Hochformat 600×900).
-    pub image_url: String,
+    /// Vorschaubild für die Anzeige.
+    pub preview_url: String,
+    /// Steam-App-ID (nur Quelle "steam").
+    pub app_id: Option<u32>,
+    /// Bildadresse zum Herunterladen (nur Quelle "steamgriddb").
+    pub download_url: Option<String>,
     /// true = auf diesem PC installiert (Treffer über den EXE-Pfad).
     pub installed: bool,
+}
+
+impl CoverCandidate {
+    pub fn steam(app_id: u32, title: String, installed: bool) -> Self {
+        Self {
+            key: format!("steam:{app_id}"),
+            source: "steam",
+            title,
+            preview_url: cdn_cover_url(app_id),
+            app_id: Some(app_id),
+            download_url: None,
+            installed,
+        }
+    }
 }
 
 pub fn cdn_cover_url(app_id: u32) -> String {
@@ -182,6 +203,150 @@ pub fn download_steam_cover(app_id: u32) -> AppResult<Vec<u8>> {
     Ok(bytes)
 }
 
+// ── SteamGridDB (optional, eigener API-Schlüssel) ────────────
+
+const SGDB_BASE: &str = "https://www.steamgriddb.com/api/v2";
+
+#[derive(Deserialize)]
+struct SgdbResponse<T> {
+    #[serde(default)]
+    success: bool,
+    data: Option<T>,
+    #[serde(default)]
+    errors: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct SgdbGame {
+    pub id: u64,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct SgdbGrid {
+    pub id: u64,
+    pub url: String,
+    pub thumb: String,
+}
+
+/// Führt eine SteamGridDB-Anfrage aus und entpackt die Antwort `{ success, data, errors }`.
+fn sgdb_get<T: serde::de::DeserializeOwned>(key: &str, path: &str, query: &[(&str, &str)]) -> AppResult<T> {
+    let mut req = agent()
+        .get(&format!("{SGDB_BASE}{path}"))
+        .set("Authorization", &format!("Bearer {}", key.trim()));
+    for (k, v) in query {
+        req = req.query(k, v);
+    }
+    let response = match req.call() {
+        Ok(r) => r,
+        // Fehlerantworten enthalten ebenfalls JSON mit einer Begründung.
+        Err(ureq::Error::Status(code, r)) => {
+            let reason = r
+                .into_json::<SgdbResponse<serde_json::Value>>()
+                .ok()
+                .map(|b| b.errors.join(", "))
+                .filter(|s| !s.is_empty())
+                .unwrap_or_else(|| format!("Status {code}"));
+            return Err(match code {
+                401 | 403 => AppError::Invalid(format!("SteamGridDB-Schlüssel ungültig ({reason})")),
+                404 => AppError::NotFound(format!("SteamGridDB: {reason}")),
+                _ => AppError::Network(format!("SteamGridDB: {reason}")),
+            });
+        }
+        Err(e) => return Err(network_error(e)),
+    };
+    let body: SgdbResponse<T> = response
+        .into_json()
+        .map_err(|e| AppError::Network(format!("Ungültige Antwort von SteamGridDB: {e}")))?;
+    match body.data {
+        Some(data) if body.success => Ok(data),
+        _ => Err(AppError::Network(format!("SteamGridDB: {}", body.errors.join(", ")))),
+    }
+}
+
+/// Prüft, ob ein API-Schlüssel gültig ist.
+pub fn sgdb_check_key(key: &str) -> AppResult<()> {
+    let key = key.trim();
+    if key.is_empty() || key.len() > 200 || !key.chars().all(|c| c.is_ascii_alphanumeric()) {
+        return Err(AppError::Invalid("Der Schlüssel darf nur Buchstaben und Ziffern enthalten".into()));
+    }
+    sgdb_get::<Vec<SgdbGame>>(key, "/search/autocomplete/test", &[]).map(|_| ())
+}
+
+pub fn sgdb_search(key: &str, term: &str) -> AppResult<Vec<SgdbGame>> {
+    let term = term.trim();
+    if term.is_empty() {
+        return Ok(Vec::new());
+    }
+    // Pfadsegment sicher kodieren (Leerzeichen, Sonderzeichen …)
+    let encoded: String = term
+        .bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (b as char).to_string(),
+            _ => format!("%{b:02X}"),
+        })
+        .collect();
+    sgdb_get(key, &format!("/search/autocomplete/{encoded}"), &[])
+}
+
+/// Hochformat-Cover (600×900 bzw. 342×482), nur statische Bilder, ohne NSFW/Humor.
+pub fn sgdb_grids(key: &str, game_id: u64) -> AppResult<Vec<SgdbGrid>> {
+    sgdb_get(
+        key,
+        &format!("/grids/game/{game_id}"),
+        &[
+            ("dimensions", "600x900,342x482"),
+            ("types", "static"),
+            ("nsfw", "false"),
+            ("humor", "false"),
+        ],
+    )
+}
+
+/// Findet das passende SteamGridDB-Spiel: exakter Name bevorzugt, sonst (falls erlaubt) der erste Treffer.
+pub fn sgdb_best_match(games: &[SgdbGame], name: &str, exact_only: bool) -> Option<SgdbGame> {
+    let wanted = normalize_name(name);
+    games
+        .iter()
+        .find(|g| normalize_name(&g.name) == wanted)
+        .or_else(|| if exact_only { None } else { games.first() })
+        .cloned()
+}
+
+/// Erlaubte Bild-Server für Downloads (Schutz: Frontend kann keine beliebigen Adressen abrufen lassen).
+fn allowed_image_host(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("https://") else { return false };
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("").to_ascii_lowercase();
+    host == "steamgriddb.com"
+        || host.ends_with(".steamgriddb.com")
+        || host == "s3.amazonaws.com"
+        || host == "cdn.cloudflare.steamstatic.com"
+}
+
+/// Lädt ein Bild von einem erlaubten Server. Gibt Bytes + Dateiendung zurück.
+pub fn download_image(url: &str) -> AppResult<(Vec<u8>, &'static str)> {
+    if !allowed_image_host(url) {
+        return Err(AppError::Invalid("Bildquelle nicht erlaubt".into()));
+    }
+    let response = agent().get(url).call().map_err(network_error)?;
+    let ext = match response.content_type() {
+        "image/png" => "png",
+        "image/jpeg" | "image/jpg" => "jpg",
+        "image/webp" => "webp",
+        "image/gif" => "gif",
+        other => return Err(AppError::Network(format!("Unerwarteter Dateityp: {other}"))),
+    };
+    let mut bytes = Vec::new();
+    response
+        .into_reader()
+        .take(MAX_IMAGE_BYTES + 1)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > MAX_IMAGE_BYTES {
+        return Err(AppError::Invalid("Bild ist größer als 15 MB".into()));
+    }
+    Ok((bytes, ext))
+}
+
 // ── Namensvergleich ──────────────────────────────────────────
 
 /// Vereinfacht einen Spielnamen für den Vergleich: „Apex Legends™“ → „apexlegends“.
@@ -210,6 +375,54 @@ mod tests {
         assert_eq!(normalize_name("Apex Legends™"), "apexlegends");
         assert_eq!(normalize_name("Counter-Strike 2"), "counterstrike2");
         assert_eq!(normalize_name("  "), "");
+    }
+
+    #[test]
+    fn only_known_image_hosts_are_allowed() {
+        assert!(allowed_image_host("https://cdn2.steamgriddb.com/grid/abc.png"));
+        assert!(allowed_image_host("https://s3.amazonaws.com/steamgriddb/grid/abc.png"));
+        assert!(!allowed_image_host("http://cdn2.steamgriddb.com/grid/abc.png"));
+        assert!(!allowed_image_host("https://evil.com/steamgriddb.com.png"));
+        assert!(!allowed_image_host("https://steamgriddb.com.evil.com/x.png"));
+        assert!(!allowed_image_host("file:///C:/Windows/win.ini"));
+    }
+
+    #[test]
+    fn sgdb_match_prefers_exact_name() {
+        let games = vec![
+            SgdbGame { id: 1, name: "Valorant Fan Edition".into() },
+            SgdbGame { id: 2, name: "VALORANT".into() },
+        ];
+        assert_eq!(sgdb_best_match(&games, "Valorant", true).map(|g| g.id), Some(2));
+        assert_eq!(sgdb_best_match(&games, "Unbekannt", true).map(|g| g.id), None);
+        assert_eq!(sgdb_best_match(&games, "Unbekannt", false).map(|g| g.id), Some(1));
+    }
+
+    #[test]
+    fn rejects_malformed_keys_without_network() {
+        assert!(matches!(sgdb_check_key(""), Err(AppError::Invalid(_))));
+        assert!(matches!(sgdb_check_key("abc def"), Err(AppError::Invalid(_))));
+    }
+
+    /// Live: falscher Schlüssel muss als ungültig erkannt werden.
+    #[test]
+    #[ignore]
+    fn live_sgdb_rejects_wrong_key() {
+        assert!(matches!(sgdb_check_key("00000000000000000000000000000000"), Err(AppError::Invalid(_))));
+    }
+
+    /// Live mit echtem Schlüssel: `set STEAMGRIDDB_KEY=…` und `cargo test live_sgdb_real -- --ignored`
+    #[test]
+    #[ignore]
+    fn live_sgdb_real_key() {
+        let key = std::env::var("STEAMGRIDDB_KEY").expect("STEAMGRIDDB_KEY nicht gesetzt");
+        sgdb_check_key(&key).unwrap();
+        let games = sgdb_search(&key, "Valorant").unwrap();
+        let game = sgdb_best_match(&games, "Valorant", true).expect("Valorant nicht gefunden");
+        let grids = sgdb_grids(&key, game.id).unwrap();
+        assert!(!grids.is_empty());
+        let (bytes, ext) = download_image(&grids[0].url).unwrap();
+        println!("Valorant: {} Cover, erstes {} KB ({ext}), Vorschau-Host: {}", grids.len(), bytes.len() / 1024, grids[0].thumb);
     }
 
     #[test]

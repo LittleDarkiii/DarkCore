@@ -13,6 +13,14 @@ pub fn all(db: &Database) -> AppResult<HashMap<String, String>> {
     })
 }
 
+pub fn get(db: &Database, key: &str) -> AppResult<Option<String>> {
+    use rusqlite::OptionalExtension;
+    db.with(|c| {
+        c.query_row("SELECT value FROM settings WHERE key = ?1", [key], |r| r.get(0))
+            .optional()
+    })
+}
+
 pub fn set(db: &Database, key: &str, value: &str) -> AppResult<()> {
     let key = key.trim();
     if key.is_empty() || key.len() > 64 {
