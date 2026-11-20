@@ -58,7 +58,7 @@ a {
 
 ::selection {
   background: var(--dc-accent);
-  color: var(--dc-text-primary);
+  color: var(--dc-on-accent);
 }
 
 :focus-visible {
@@ -93,6 +93,14 @@ a {
     opacity: 1;
     transform: none;
   }
+}
+
+/* Animationen aus (Customization Studio → Persönlich) */
+.dc-reduce-motion *,
+.dc-reduce-motion *::before,
+.dc-reduce-motion *::after {
+  transition: none !important;
+  animation: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -5,6 +5,7 @@ pub mod app;
 pub mod games;
 pub mod launchers;
 pub mod monitor;
+pub mod performance;
 pub mod stats;
 pub mod tools;
 pub mod settings;

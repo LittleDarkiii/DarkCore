@@ -24,6 +24,11 @@ interface LineChartProps {
   format: (v: number) => string;
   /** Name der Messgröße für Screenreader */
   ariaLabel: string;
+  /** Beschriftung links/rechts unter dem Diagramm (Standard: „vor N s“ / „jetzt“) */
+  axisStart?: string;
+  axisEnd?: string;
+  /** Zeitangabe im Infofeld für einen Messpunkt (Standard: „vor N s“) */
+  slotLabel?: (slot: number) => string;
 }
 
 const PAD = { top: 10, right: 52, bottom: 18, left: 0 };
@@ -43,7 +48,18 @@ export function niceBytes(v: number): number {
   return niceMax(v / unit) * unit;
 }
 
-export function LineChart({ series, max, nice = niceMax, slots, height = 140, format, ariaLabel }: LineChartProps) {
+export function LineChart({
+  series,
+  max,
+  nice = niceMax,
+  slots,
+  height = 140,
+  format,
+  ariaLabel,
+  axisStart,
+  axisEnd,
+  slotLabel,
+}: LineChartProps) {
   const ref = useRef<HTMLDivElement>(null);
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const [width, setWidth] = useState(0);
@@ -127,10 +143,10 @@ export function LineChart({ series, max, nice = niceMax, slots, height = 140, fo
             </g>
           ))}
           <text x={PAD.left} y={height - 3} className="dc-chart__axis">
-            vor {slots} s
+            {axisStart ?? `vor ${slots} s`}
           </text>
           <text x={PAD.left + w} y={height - 3} className="dc-chart__axis" textAnchor="end">
-            jetzt
+            {axisEnd ?? "jetzt"}
           </text>
 
           {/* Flächen + Linien */}
@@ -172,7 +188,9 @@ export function LineChart({ series, max, nice = niceMax, slots, height = 140, fo
             left: Math.min(Math.max(x(hover), 70), Math.max(70, w - 70)),
           }}
         >
-          <span className="dc-chart__tiptime">{secondsAgo === 0 ? "jetzt" : `vor ${secondsAgo} s`}</span>
+          <span className="dc-chart__tiptime">
+            {slotLabel ? slotLabel(hover) : secondsAgo === 0 ? "jetzt" : `vor ${secondsAgo} s`}
+          </span>
           {hoverValues.map(({ s, v }) => (
             <span key={s.label} className="dc-chart__tiprow">
               <i style={{ background: s.color }} />

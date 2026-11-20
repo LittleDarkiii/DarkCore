@@ -1,19 +1,21 @@
 import { NavLink } from "react-router-dom";
 import { ChevronsLeft, ChevronsRight } from "lucide-react";
-import { NAV_GROUPS, NAV_ITEMS } from "../../app/navigation";
+import { HIDDEN_SETTING, NAV_GROUPS, NAV_ITEMS, parseHidden } from "../../app/navigation";
 import { useSetting, useSettings } from "../../lib/store/settings";
 
 export function Sidebar() {
   const collapsed = useSetting("ui.sidebar.collapsed", "0") === "1";
+  const hidden = parseHidden(useSetting(HIDDEN_SETTING, "[]"));
   const setSetting = useSettings((s) => s.set);
+  const visible = NAV_ITEMS.filter((n) => !hidden.includes(n.id));
 
   return (
     <nav className={collapsed ? "dc-sidebar is-collapsed" : "dc-sidebar"} aria-label="Hauptnavigation">
       <div className="dc-sidebar__scroll">
-        {NAV_GROUPS.map((group) => (
+        {NAV_GROUPS.filter((g) => visible.some((n) => n.group === g)).map((group) => (
           <div key={group} className="dc-sidebar__group">
             <span className="dc-sidebar__grouplabel">{group}</span>
-            {NAV_ITEMS.filter((n) => n.group === group).map((item) => (
+            {visible.filter((n) => n.group === group).map((item) => (
               <NavLink
                 key={item.id}
                 to={item.path}

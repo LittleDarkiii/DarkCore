@@ -1,8 +1,10 @@
 //! Datenbank-Zugang. Nur das Backend öffnet die SQLite-Datei.
 
 pub mod games;
+pub mod layouts;
 mod migrations;
 pub mod notes;
+pub mod perf;
 pub mod sessions;
 pub mod settings;
 pub mod shortcuts;

@@ -7,14 +7,17 @@ import { ComingSoonPage } from "../features/coming-soon/ComingSoonPage";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { GameProfilePage } from "../features/games/GameProfilePage";
 import { GamesPage } from "../features/games/GamesPage";
+import { CustomizationPage } from "../features/customization/CustomizationPage";
 import { LaunchersPage } from "../features/launchers/LaunchersPage";
+import { PerformancePage } from "../features/performance/PerformancePage";
 import { MonitorPage } from "../features/monitor/MonitorPage";
 import { ToolsPage } from "../features/tools/ToolsPage";
 import { useTimers } from "../lib/store/timers";
 import { SettingsPage } from "../features/settings/SettingsPage";
 import { StatisticsPage } from "../features/statistics/StatisticsPage";
 import { useGames } from "../lib/store/games";
-import { useSettings } from "../lib/store/settings";
+import { useSetting, useSettings } from "../lib/store/settings";
+import { applyTheme } from "../lib/theme";
 import { useTracker } from "../lib/store/tracker";
 import { NAV_ITEMS } from "./navigation";
 
@@ -22,8 +25,10 @@ import { NAV_ITEMS } from "./navigation";
 const PAGES: Record<string, ComponentType> = {
   dashboard: DashboardPage,
   games: GamesPage,
+  customization: CustomizationPage,
   launchers: LaunchersPage,
   monitor: MonitorPage,
+  performance: PerformancePage,
   statistics: StatisticsPage,
   tools: ToolsPage,
   settings: SettingsPage,
@@ -35,6 +40,14 @@ export function App() {
   const loadGames = useGames((s) => s.load);
   const initTracker = useTracker((s) => s.init);
   const initTimers = useTimers((s) => s.init);
+  const accent = useSetting("ui.accent", "#E04444");
+  const theme = useSetting("ui.theme", "darkcore");
+  const motion = useSetting("ui.motion", "1") !== "0";
+
+  // Akzentfarbe, Design und Animationen sofort anwenden (auch bei Änderungen im Customization Studio)
+  useEffect(() => {
+    applyTheme({ accent, theme, motion });
+  }, [accent, theme, motion]);
 
   useEffect(() => {
     void loadSettings();

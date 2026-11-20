@@ -29,7 +29,7 @@ pub fn run() {
             app.manage(database);
             app.manage(paths);
             // Mess-Dienst starten – er schläft, bis die Oberfläche Werte anfragt.
-            app.manage(monitor::MonitorService::start());
+            app.manage(monitor::MonitorService::start(app.handle().clone()));
             // Spielzeit-Tracker starten (prüft alle 15 s; abschaltbar).
             app.manage(tracker::TrackerService::start(app.handle().clone()));
             app.manage(timer::TimerService::new(app.handle().clone()));
@@ -58,6 +58,14 @@ pub fn run() {
             commands::games::auto_fill_covers,
             commands::games::test_sgdb_key,
             commands::monitor::monitor_snapshot,
+            commands::performance::get_perf_history,
+            commands::performance::get_perf_games,
+            commands::performance::get_perf_info,
+            commands::performance::set_perf_recording,
+            commands::performance::clear_perf_history,
+            commands::performance::list_layouts,
+            commands::performance::save_layout,
+            commands::performance::delete_layout,
             commands::stats::get_stats,
             commands::stats::list_sessions,
             commands::stats::add_manual_session,

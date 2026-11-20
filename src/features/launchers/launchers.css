@@ -59,6 +59,7 @@
 .dc-launcher.is-running .dc-launcher__mono {
   background: var(--dc-accent);
   border-color: var(--dc-accent);
+  color: var(--dc-on-accent);
 }
 .dc-launcher__title h3 {
   font-size: var(--dc-text-lg);
@@ -179,7 +180,7 @@
 .dc-scan__box svg {
   width: 13px;
   height: 13px;
-  color: #fff;
+  color: var(--dc-on-accent);
 }
 .dc-scan__name {
   grid-area: name;

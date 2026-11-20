@@ -192,6 +192,55 @@ export interface Screenshot {
   size: number;
 }
 
+// ── Performance Center ──
+export type PerfRange = "1h" | "6h" | "24h" | "7d" | "30d";
+
+export interface PerfPoint {
+  /** Beginn des Zeitraums (Sekunden seit 1970) */
+  t: number;
+  cpu: number | null;
+  cpuMax: number | null;
+  gpu: number | null;
+  ram: number | null;
+  cpuTemp: number | null;
+  gpuTemp: number | null;
+  netRx: number | null;
+  netTx: number | null;
+}
+
+export interface PerfHistory {
+  from: number;
+  to: number;
+  bucketSecs: number;
+  points: PerfPoint[];
+  minutes: number;
+}
+
+export interface GamePerf {
+  gameId: number;
+  minutes: number;
+  cpuAvg: number;
+  gpuAvg: number | null;
+  gpuMax: number | null;
+  ramAvg: number;
+  cpuTempMax: number | null;
+  gpuTempMax: number | null;
+  lastSeen: number;
+}
+
+export interface PerfInfo {
+  recording: boolean;
+  oldest: number | null;
+  retentionDays: number;
+}
+
+export interface SavedLayout {
+  id: number;
+  name: string;
+  layout: string;
+  createdAt: string;
+}
+
 // ── PC Monitor ── `null` = auf diesem System nicht messbar
 export interface CpuStats {
   model: string;

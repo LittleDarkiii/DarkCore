@@ -88,7 +88,7 @@
 }
 .dc-titlebar__controls .dc-titlebar__close:hover {
   background: var(--dc-accent);
-  color: var(--dc-text-primary);
+  color: var(--dc-on-accent);
 }
 .dc-flip {
   transform: scaleX(-1);

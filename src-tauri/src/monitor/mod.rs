@@ -1,29 +1,40 @@
 //! PC Monitor – misst Hardwarewerte in einem eigenen Hintergrund-Thread.
 //!
-//! Ressourcen-Regel: Gemessen wird NUR, solange die Oberfläche Werte abfragt (Monitor-Seite oder
-//! Dashboard-Widget sichtbar). Fragt 3 Sekunden niemand nach, schläft der Thread – 0 % CPU beim Spielen.
+//! Zwei Betriebsarten:
+//! - **Live** (Monitor-Seite/Dashboard sichtbar): jede Sekunde messen, Werte an die Oberfläche geben.
+//! - **Verlauf** (Performance Center, abschaltbar): sonst nur alle 5 Sekunden messen und pro Minute
+//!   eine Zusammenfassung speichern. Ist beides aus, schläft der Thread (0 % CPU).
 
 mod cpu_clock;
 mod gpu;
+mod recorder;
 mod sampler;
 mod temperature;
 pub mod types;
 
+use crate::db::{self, Database};
+use recorder::MinuteAggregator;
 use sampler::Sampler;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
+use tauri::{AppHandle, Manager};
 pub use types::Snapshot;
 
-/// Messtakt
-const INTERVAL: Duration = Duration::from_millis(1000);
-/// Nach dieser Zeit ohne Abfrage pausiert die Messung
+/// Messtakt bei geöffneter Monitor-Ansicht
+const LIVE_INTERVAL: Duration = Duration::from_millis(1000);
+/// Messtakt nur für den Verlauf
+const RECORD_INTERVAL: Duration = Duration::from_secs(5);
+/// Nach dieser Zeit ohne Abfrage endet der Live-Modus
 const IDLE_AFTER: Duration = Duration::from_secs(3);
+pub const SETTING_RECORDING: &str = "perf.recording";
 
 #[derive(Default)]
 struct Shared {
     latest: RwLock<Option<Snapshot>>,
     error: RwLock<Option<String>>,
     last_request: Mutex<Option<Instant>>,
+    recording: AtomicBool,
 }
 
 pub struct MonitorService {
@@ -38,17 +49,23 @@ macro_rules! lock {
 }
 
 impl MonitorService {
-    pub fn start() -> Self {
+    pub fn start(app: AppHandle) -> Self {
         let shared = Arc::new(Shared::default());
+        let recording = db::settings::get(&app.state::<Database>(), SETTING_RECORDING)
+            .ok()
+            .flatten()
+            .as_deref()
+            != Some("0");
+        shared.recording.store(recording, Ordering::Relaxed);
         let worker = shared.clone();
         std::thread::Builder::new()
             .name("darkcore-monitor".into())
-            .spawn(move || run(worker))
+            .spawn(move || run(app, worker))
             .expect("Monitor-Thread konnte nicht gestartet werden");
         Self { shared }
     }
 
-    /// Neuester Messpunkt. Jeder Aufruf hält die Messung für weitere 3 Sekunden aktiv.
+    /// Neuester Messpunkt. Jeder Aufruf hält den Live-Modus für weitere 3 Sekunden aktiv.
     /// `Ok(None)` = Messung startet gerade.
     pub fn snapshot(&self) -> Result<Option<Snapshot>, String> {
         *lock!(self.shared.last_request.lock()) = Some(Instant::now());
@@ -57,20 +74,44 @@ impl MonitorService {
         }
         Ok(lock!(self.shared.latest.read()).clone())
     }
+
+    pub fn is_recording(&self) -> bool {
+        self.shared.recording.load(Ordering::Relaxed)
+    }
+
+    pub fn set_recording(&self, on: bool) {
+        self.shared.recording.store(on, Ordering::Relaxed);
+    }
 }
 
-fn run(shared: Arc<Shared>) {
+fn live_wanted(shared: &Shared) -> bool {
+    lock!(shared.last_request.lock()).is_some_and(|t| t.elapsed() < IDLE_AFTER)
+}
+
+/// Welches Spiel läuft gerade? (vom Spielzeit-Tracker)
+fn running_game(app: &AppHandle) -> Option<i64> {
+    app.try_state::<crate::tracker::TrackerService>()?.status().running.first().map(|r| r.game_id)
+}
+
+fn run(app: AppHandle, shared: Arc<Shared>) {
     let mut sampler: Option<Sampler> = None;
-    let mut active = false;
+    let mut primed = false;
+    let mut live = false;
+    let mut agg = MinuteAggregator::default();
+    let mut last_prune: Option<Instant> = None;
 
     loop {
-        let wanted = lock!(shared.last_request.lock()).is_some_and(|t| t.elapsed() < IDLE_AFTER);
-        if !wanted {
-            if active {
-                // Pause: alte Werte verwerfen, damit nach dem Aufwachen nichts Veraltetes angezeigt wird.
-                *lock!(shared.latest.write()) = None;
-                active = false;
-            }
+        let wanted = live_wanted(&shared);
+        let recording = shared.recording.load(Ordering::Relaxed);
+
+        if !wanted && live {
+            // Live-Modus endet: alte Werte verwerfen, damit nach dem Aufwachen nichts Veraltetes erscheint.
+            *lock!(shared.latest.write()) = None;
+            live = false;
+        }
+        if !wanted && !recording {
+            primed = false;
+            agg = MinuteAggregator::default();
             std::thread::sleep(Duration::from_millis(200));
             continue;
         }
@@ -86,17 +127,39 @@ fn run(shared: Arc<Shared>) {
             }
         }
         let s = sampler.as_mut().expect("gerade erstellt");
-
-        if !active {
+        if !primed {
             s.prime();
-            active = true;
+            primed = true;
             // Kurze Wartezeit, damit die erste Messung sinnvolle Raten hat.
             std::thread::sleep(Duration::from_millis(500));
         }
 
         let started = Instant::now();
         let snapshot = s.sample();
-        *lock!(shared.latest.write()) = Some(snapshot);
-        std::thread::sleep(INTERVAL.saturating_sub(started.elapsed()));
+
+        if recording {
+            let db = app.state::<Database>();
+            if let Some(row) = agg.add(&snapshot, running_game(&app)) {
+                let _ = db::perf::insert(&db, &row);
+            }
+            // Einmal pro Stunde alte Einträge entfernen
+            if last_prune.is_none_or(|t| t.elapsed() > Duration::from_secs(3600)) {
+                let _ = db::perf::prune(&db, (snapshot.timestamp / 1000) as i64);
+                last_prune = Some(Instant::now());
+            }
+        }
+        if wanted {
+            live = true;
+            *lock!(shared.latest.write()) = Some(snapshot);
+        }
+
+        // Schlafen bis zur nächsten Messung – im Verlaufsmodus aufwachen, sobald die Oberfläche Live-Werte will.
+        let interval = if wanted { LIVE_INTERVAL } else { RECORD_INTERVAL };
+        while started.elapsed() < interval {
+            if !wanted && live_wanted(&shared) {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
     }
 }

@@ -1,4 +1,5 @@
 // App-Rahmen: Titelleiste oben, Sidebar links, Seiteninhalt rechts.
+import { useEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { useSettings } from "../../lib/store/settings";
 import { ErrorBoundary, Toaster } from "../ui";
@@ -9,13 +10,19 @@ import "./layout.css";
 export function AppShell() {
   const location = useLocation();
   const { connected, error, loaded } = useSettings();
+  const mainRef = useRef<HTMLElement>(null);
+
+  // Jede neue Seite beginnt oben (sonst bliebe die Scroll-Position der vorigen Seite erhalten).
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0 });
+  }, [location.pathname]);
 
   return (
     <div className="dc-shell">
       <TitleBar />
       <div className="dc-shell__body">
         <Sidebar />
-        <main className="dc-main">
+        <main className="dc-main" ref={mainRef}>
           {loaded && !connected && (
             <div className="dc-banner">
               {error

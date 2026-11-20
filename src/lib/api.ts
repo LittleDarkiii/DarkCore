@@ -10,9 +10,14 @@ import type {
   FoundGame,
   Game,
   GameInput,
+  GamePerf,
   GameSetting,
   LauncherInfo,
   Note,
+  PerfHistory,
+  PerfInfo,
+  PerfRange,
+  SavedLayout,
   PlaySession,
   Screenshot,
   ScreenshotSource,
@@ -113,6 +118,18 @@ export const api = {
   revealScreenshot: (path: string) => invoke<void>("reveal_screenshot", { path }),
   addScreenshotFolder: (path: string) => invoke<ScreenshotSource[]>("add_screenshot_folder", { path }),
   removeScreenshotFolder: (path: string) => invoke<ScreenshotSource[]>("remove_screenshot_folder", { path }),
+
+  // Performance Center
+  getPerfHistory: (range: PerfRange) => invoke<PerfHistory>("get_perf_history", { range }),
+  getPerfGames: () => invoke<GamePerf[]>("get_perf_games"),
+  getPerfInfo: () => invoke<PerfInfo>("get_perf_info"),
+  setPerfRecording: (enabled: boolean) => invoke<void>("set_perf_recording", { enabled }),
+  clearPerfHistory: () => invoke<number>("clear_perf_history"),
+
+  // Customization Studio – gespeicherte Layouts
+  listLayouts: () => invoke<SavedLayout[]>("list_layouts"),
+  saveLayout: (name: string, layout: string) => invoke<SavedLayout[]>("save_layout", { name, layout }),
+  deleteLayout: (id: number) => invoke<SavedLayout[]>("delete_layout", { id }),
 
   // PC Monitor
   /** Neueste Hardwarewerte; null = Messung startet gerade. Hält die Messung aktiv. */

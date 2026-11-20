@@ -18,7 +18,7 @@ export const LAYOUT_SETTING_KEY = "dashboard.layout";
 export function defaultLayout(): DashboardLayout {
   return {
     version: 1,
-    widgets: WIDGETS.map((w) => ({ id: w.id, enabled: true, span: w.defaultSpan })),
+    widgets: WIDGETS.map((w) => ({ id: w.id, enabled: w.defaultEnabled ?? true, span: w.defaultSpan })),
   };
 }
 
@@ -26,7 +26,7 @@ export function defaultLayout(): DashboardLayout {
  * Liest ein gespeichertes Layout robust ein:
  * - kaputtes JSON → Standardlayout
  * - unbekannte Widgets (z. B. aus alter Version) → werden ignoriert
- * - neue Widgets (nach einem Update) → werden hinten angehängt
+ * - neue Widgets (nach einem Update) → werden hinten angehängt (sichtbar je nach Standard)
  * - ungültige Breiten → Standardbreite
  */
 export function parseLayout(raw: string | undefined): DashboardLayout {
@@ -54,7 +54,22 @@ export function parseLayout(raw: string | undefined): DashboardLayout {
     });
   }
   for (const def of WIDGETS) {
-    if (!seen.has(def.id)) widgets.push({ id: def.id, enabled: true, span: def.defaultSpan });
+    if (!seen.has(def.id)) widgets.push({ id: def.id, enabled: def.defaultEnabled ?? true, span: def.defaultSpan });
   }
   return { version: 1, widgets };
+}
+
+export const serializeLayout = (l: DashboardLayout) => JSON.stringify(l);
+
+/** Verschiebt ein Widget an eine neue Position. */
+export function moveWidget(layout: DashboardLayout, from: number, to: number): DashboardLayout {
+  const widgets = [...layout.widgets];
+  const [item] = widgets.splice(from, 1);
+  if (!item) return layout;
+  widgets.splice(Math.max(0, Math.min(to, widgets.length)), 0, item);
+  return { ...layout, widgets };
+}
+
+export function updateWidget(layout: DashboardLayout, id: string, patch: Partial<LayoutEntry>): DashboardLayout {
+  return { ...layout, widgets: layout.widgets.map((w) => (w.id === id ? { ...w, ...patch } : w)) };
 }

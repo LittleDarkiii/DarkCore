@@ -195,6 +195,7 @@
 .dc-calc__keys button.is-eq {
   background: var(--dc-accent);
   border-color: var(--dc-accent);
+  color: var(--dc-on-accent);
 }
 .dc-calc__keys button.is-eq:hover {
   background: var(--dc-accent-hover);

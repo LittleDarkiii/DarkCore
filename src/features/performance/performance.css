@@ -1,0 +1,60 @@
+.dc-perf {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--dc-space-5);
+  margin-bottom: var(--dc-space-5);
+}
+.dc-perf .dc-card__body,
+.dc-perf__games .dc-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-3);
+}
+.dc-perf__wide {
+  grid-column: 1 / -1;
+}
+.dc-perf__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dc-space-3);
+  margin-bottom: var(--dc-space-5);
+}
+.dc-perf__info,
+.dc-perf__note {
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-muted);
+}
+.dc-perf__empty {
+  height: 300px;
+  margin-bottom: var(--dc-space-5);
+}
+.dc-perf__footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--dc-space-4);
+}
+.dc-perf__clear {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dc-space-2);
+  border: none;
+  background: transparent;
+  color: var(--dc-text-muted);
+  font-size: var(--dc-text-sm);
+  cursor: pointer;
+}
+.dc-perf__clear:hover {
+  color: var(--dc-accent-hover);
+}
+.dc-perf__clear svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (max-width: 1280px) {
+  .dc-perf {
+    grid-template-columns: 1fr;
+  }
+}

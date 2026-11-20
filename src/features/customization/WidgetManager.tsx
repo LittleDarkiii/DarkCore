@@ -1,0 +1,142 @@
+// Widgets verwalten: Reihenfolge per Ziehen, ein-/ausblenden, Größe wählen – mit Live-Vorschau.
+import { useMemo, useState } from "react";
+import { Eye, EyeOff, GripVertical, LayoutGrid, RotateCcw } from "lucide-react";
+import { Button, Card } from "../../components/ui";
+import { useSetting, useSettings } from "../../lib/store/settings";
+import { toast } from "../../lib/store/toasts";
+import {
+  defaultLayout,
+  LAYOUT_SETTING_KEY,
+  moveWidget,
+  parseLayout,
+  serializeLayout,
+  updateWidget,
+  type DashboardLayout,
+} from "../dashboard/layout";
+import { SPAN_LABEL, widgetById } from "../dashboard/widgets/registry";
+
+export function useDashboardLayout() {
+  const raw = useSetting(LAYOUT_SETTING_KEY);
+  const set = useSettings((s) => s.set);
+  const layout = useMemo(() => parseLayout(raw), [raw]);
+  const save = (l: DashboardLayout) => void set(LAYOUT_SETTING_KEY, serializeLayout(l));
+  return { layout, save };
+}
+
+export function WidgetManager() {
+  const { layout, save } = useDashboardLayout();
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [overIndex, setOverIndex] = useState<number | null>(null);
+
+  const visibleCount = layout.widgets.filter((w) => w.enabled).length;
+
+  return (
+    <Card
+      title="Dashboard-Widgets"
+      icon={<LayoutGrid />}
+      className="dc-studio__wide"
+      action={
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={<RotateCcw />}
+          onClick={() => {
+            save(defaultLayout());
+            toast.info("Standard-Layout wiederhergestellt");
+          }}
+        >
+          Zurücksetzen
+        </Button>
+      }
+    >
+      <p className="dc-studio__hint">
+        Ziehe Widgets am Griff in die gewünschte Reihenfolge, blende sie ein oder aus und wähle ihre Breite. Änderungen
+        wirken sofort auf dem Dashboard.
+      </p>
+
+      <div className="dc-studio__widgets">
+        <ul className="dc-wlist">
+          {layout.widgets.map((w, i) => {
+            const def = widgetById.get(w.id)!;
+            return (
+              <li
+                key={w.id}
+                className={[
+                  "dc-wlist__item",
+                  !w.enabled && "is-off",
+                  dragIndex === i && "is-dragging",
+                  overIndex === i && dragIndex !== i && "is-over",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+                draggable
+                onDragStart={(e) => {
+                  setDragIndex(i);
+                  e.dataTransfer.effectAllowed = "move";
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setOverIndex(i);
+                }}
+                onDragEnd={() => {
+                  setDragIndex(null);
+                  setOverIndex(null);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (dragIndex != null && dragIndex !== i) save(moveWidget(layout, dragIndex, i));
+                  setDragIndex(null);
+                  setOverIndex(null);
+                }}
+              >
+                <span className="dc-wlist__grip" title="Ziehen zum Verschieben">
+                  <GripVertical />
+                </span>
+                <span className="dc-wlist__icon">{def.icon}</span>
+                <div className="dc-wlist__text">
+                  <b>{def.title}</b>
+                  <span>{def.description}</span>
+                </div>
+                <div className="dc-segmented dc-wlist__size" aria-label="Breite">
+                  {def.allowedSpans.map((s) => (
+                    <button
+                      key={s}
+                      className={w.span === s ? "is-active" : undefined}
+                      disabled={!w.enabled}
+                      onClick={() => save(updateWidget(layout, w.id, { span: s }))}
+                      title={`Breite ${s}/12`}
+                    >
+                      {SPAN_LABEL[s]}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  className="dc-iconbtn"
+                  title={w.enabled ? "Ausblenden" : "Einblenden"}
+                  disabled={w.enabled && visibleCount === 1}
+                  onClick={() => save(updateWidget(layout, w.id, { enabled: !w.enabled }))}
+                >
+                  {w.enabled ? <Eye /> : <EyeOff />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div className="dc-preview" aria-label="Vorschau">
+          <span className="dc-preview__label">Vorschau</span>
+          <div className="dc-preview__hero" />
+          <div className="dc-preview__grid">
+            {layout.widgets
+              .filter((w) => w.enabled)
+              .map((w) => (
+                <div key={w.id} className="dc-preview__cell" style={{ gridColumn: `span ${w.span}` }}>
+                  {widgetById.get(w.id)!.title}
+                </div>
+              ))}
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+}

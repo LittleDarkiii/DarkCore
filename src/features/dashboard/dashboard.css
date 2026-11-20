@@ -181,7 +181,7 @@
   border: none;
   border-radius: var(--dc-radius-sm);
   background: var(--dc-accent);
-  color: #fff;
+  color: var(--dc-on-accent);
   cursor: pointer;
   opacity: 0;
   transition: opacity var(--dc-dur) var(--dc-ease), background var(--dc-dur-fast) var(--dc-ease);
@@ -274,6 +274,100 @@
   color: var(--dc-text-secondary);
 }
 
+/* ── Notizen ─────────────────────────────────────────── */
+.dc-noteswidget {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-2);
+}
+.dc-noteswidget a {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--dc-space-2) var(--dc-space-3);
+  border-left: 2px solid var(--dc-accent);
+  background: var(--dc-bg-secondary);
+  border-radius: 0 var(--dc-radius-sm) var(--dc-radius-sm) 0;
+  transition: background var(--dc-dur-fast) var(--dc-ease);
+}
+.dc-noteswidget a:hover {
+  background: var(--dc-bg-elevated);
+}
+.dc-noteswidget b {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--dc-text-sm);
+}
+.dc-noteswidget b svg {
+  width: 12px;
+  height: 12px;
+  color: var(--dc-accent);
+}
+.dc-noteswidget span {
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Timer ───────────────────────────────────────────── */
+.dc-timerwidget {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--dc-space-3);
+  height: 100%;
+}
+.dc-timerwidget ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-1);
+}
+.dc-timerwidget li {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-2);
+}
+.dc-timerwidget li span {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--dc-text-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dc-timerwidget li b {
+  font-family: var(--dc-font-display);
+  font-size: var(--dc-text-lg);
+  font-variant-numeric: tabular-nums;
+}
+.dc-timerwidget__quick {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--dc-space-2);
+}
+.dc-timerwidget__quick button {
+  height: 30px;
+  border: 1px solid var(--dc-border);
+  border-radius: var(--dc-radius-sm);
+  background: var(--dc-bg-secondary);
+  color: var(--dc-text-secondary);
+  font-size: var(--dc-text-sm);
+  cursor: pointer;
+}
+.dc-timerwidget__quick button:hover:not(:disabled) {
+  border-color: var(--dc-accent);
+  color: var(--dc-text-primary);
+}
+
 /* ── PC-Auslastung ───────────────────────────────────── */
 .dc-syswidget {
   display: flex;
@@ -315,6 +409,10 @@
     border-color var(--dc-dur-fast) var(--dc-ease),
     background var(--dc-dur-fast) var(--dc-ease),
     transform var(--dc-dur-fast) var(--dc-ease);
+}
+button.dc-quick__tile {
+  text-align: left;
+  cursor: pointer;
 }
 .dc-quick__tile::after {
   content: "";

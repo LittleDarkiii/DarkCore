@@ -67,7 +67,7 @@
 
 /* ── Säulen ──────────────────────────────────────────── */
 .dc-bar {
-  fill: var(--dc-chart-1);
+  fill: var(--dc-accent);
   transition: opacity var(--dc-dur-fast) var(--dc-ease);
 }
 .dc-bar--current {

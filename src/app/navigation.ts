@@ -164,6 +164,20 @@ export const NAV_ITEMS: NavItem[] = [
   },
 ];
 
+/** Diese Bereiche lassen sich nicht ausblenden (sonst käme man nicht mehr an die Einstellungen). */
+export const ALWAYS_VISIBLE = ["dashboard", "customization", "settings"];
+export const HIDDEN_SETTING = "ui.sidebar.hidden";
+
+/** Liest die ausgeblendeten Bereiche aus der Einstellung (JSON-Liste von IDs). */
+export function parseHidden(raw: string): string[] {
+  try {
+    const v: unknown = JSON.parse(raw || "[]");
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && !ALWAYS_VISIBLE.includes(x)) : [];
+  } catch {
+    return [];
+  }
+}
+
 export const navById = (id: string): NavItem => {
   const item = NAV_ITEMS.find((n) => n.id === id);
   if (!item) throw new Error(`Unbekannter Bereich: ${id}`);

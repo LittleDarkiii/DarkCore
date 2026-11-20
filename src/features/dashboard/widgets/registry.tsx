@@ -1,13 +1,16 @@
 // Widget-Register: Jedes Dashboard-Widget wird hier einmal angemeldet.
 // Das Layout (welche Widgets, Reihenfolge, Breite) wird separat gespeichert – siehe layout.ts.
-// Phase 7 (Customization Studio) nutzt dieses Register zum Verschieben/Ein-/Ausblenden/Größe ändern.
+// Das Customization Studio nutzt dieses Register zum Verschieben, Ein-/Ausblenden und für die Größe.
 import type { ComponentType, ReactNode } from "react";
-import { Clock, Cpu, Gamepad2, Star, Zap } from "lucide-react";
+import { Clock, Cpu, Gamepad2, NotebookPen, Star, Timer, Zap, Link2 } from "lucide-react";
 import { FavoritesWidget } from "./FavoritesWidget";
+import { NotesWidget } from "./NotesWidget";
 import { PlaytimeWidget } from "./PlaytimeWidget";
 import { QuickAccessWidget } from "./QuickAccessWidget";
 import { RecentGamesWidget } from "./RecentGamesWidget";
+import { ShortcutsWidget } from "./ShortcutsWidget";
 import { SystemWidget } from "./SystemWidget";
+import { TimerWidget } from "./TimerWidget";
 
 /** Breite im 12-Spalten-Raster. */
 export type WidgetSpan = 3 | 4 | 6 | 8 | 12;
@@ -15,16 +18,22 @@ export type WidgetSpan = 3 | 4 | 6 | 8 | 12;
 export interface WidgetDefinition {
   id: string;
   title: string;
+  description: string;
   icon: ReactNode;
   defaultSpan: WidgetSpan;
   allowedSpans: WidgetSpan[];
+  /** Neu hinzugekommene Widgets sind standardmäßig ausgeblendet, damit sich das Dashboard nicht ungefragt ändert. */
+  defaultEnabled?: boolean;
   component: ComponentType;
 }
+
+export const SPAN_LABEL: Record<WidgetSpan, string> = { 3: "S", 4: "M", 6: "L", 8: "XL", 12: "Voll" };
 
 export const WIDGETS: WidgetDefinition[] = [
   {
     id: "playtime",
     title: "Gesamtspielzeit",
+    description: "Spielzeit gesamt, diese Woche und die letzten 7 Tage",
     icon: <Clock />,
     defaultSpan: 3,
     allowedSpans: [3, 4, 6],
@@ -33,6 +42,7 @@ export const WIDGETS: WidgetDefinition[] = [
   {
     id: "system",
     title: "PC-Auslastung",
+    description: "Live-Auslastung von CPU, GPU und RAM",
     icon: <Cpu />,
     defaultSpan: 3,
     allowedSpans: [3, 4, 6],
@@ -41,6 +51,7 @@ export const WIDGETS: WidgetDefinition[] = [
   {
     id: "quick-access",
     title: "Schnellzugriff",
+    description: "Direkt zu den wichtigsten Bereichen von DARKCORE",
     icon: <Zap />,
     defaultSpan: 6,
     allowedSpans: [6, 8, 12],
@@ -49,6 +60,7 @@ export const WIDGETS: WidgetDefinition[] = [
   {
     id: "recent-games",
     title: "Zuletzt gespielt",
+    description: "Deine zuletzt gestarteten Spiele mit Schnellstart",
     icon: <Gamepad2 />,
     defaultSpan: 8,
     allowedSpans: [6, 8, 12],
@@ -57,10 +69,41 @@ export const WIDGETS: WidgetDefinition[] = [
   {
     id: "favorites",
     title: "Lieblingsspiele",
+    description: "Als Favorit markierte Spiele",
     icon: <Star />,
     defaultSpan: 4,
     allowedSpans: [4, 6, 8, 12],
     component: FavoritesWidget,
+  },
+  {
+    id: "shortcuts",
+    title: "Eigene Schnellzugriffe",
+    description: "Ordner, Programme und Links aus den Quick Tools",
+    icon: <Link2 />,
+    defaultSpan: 6,
+    allowedSpans: [4, 6, 8, 12],
+    defaultEnabled: false,
+    component: ShortcutsWidget,
+  },
+  {
+    id: "timer",
+    title: "Gaming-Timer",
+    description: "Laufende Timer und Schnellstart",
+    icon: <Timer />,
+    defaultSpan: 3,
+    allowedSpans: [3, 4, 6],
+    defaultEnabled: false,
+    component: TimerWidget,
+  },
+  {
+    id: "notes",
+    title: "Notizen",
+    description: "Angeheftete Notizen aus dem Notizblock",
+    icon: <NotebookPen />,
+    defaultSpan: 4,
+    allowedSpans: [3, 4, 6, 8],
+    defaultEnabled: false,
+    component: NotesWidget,
   },
 ];
 

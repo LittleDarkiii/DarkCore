@@ -118,7 +118,7 @@ function CpuCard({ snap, history }: CardProps) {
       </div>
       <LineChart
         ariaLabel="CPU-Auslastung"
-        series={[{ label: "CPU", color: "var(--dc-chart-1)", values: history.map((h) => h.cpu.usage) }]}
+        series={[{ label: "CPU", color: "var(--dc-accent)", values: history.map((h) => h.cpu.usage) }]}
         max={100}
         slots={HISTORY_LENGTH}
         format={(v) => formatPercent(v)}
@@ -172,7 +172,7 @@ function GpuCard({ snap, history }: CardProps) {
       </div>
       <LineChart
         ariaLabel="GPU-Auslastung"
-        series={[{ label: "GPU", color: "var(--dc-chart-1)", values: history.map((h) => h.gpu?.usage ?? null) }]}
+        series={[{ label: "GPU", color: "var(--dc-accent)", values: history.map((h) => h.gpu?.usage ?? null) }]}
         max={100}
         slots={HISTORY_LENGTH}
         format={(v) => formatPercent(v)}
@@ -200,7 +200,7 @@ function MemoryCard({ snap, history }: CardProps) {
       <LineChart
         ariaLabel="RAM-Belegung"
         series={[
-          { label: "RAM", color: "var(--dc-chart-1)", values: history.map((h) => pct(h.memory.used, h.memory.total)) },
+          { label: "RAM", color: "var(--dc-accent)", values: history.map((h) => pct(h.memory.used, h.memory.total)) },
         ]}
         max={100}
         slots={HISTORY_LENGTH}

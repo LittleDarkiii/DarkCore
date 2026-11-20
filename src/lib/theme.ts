@@ -1,0 +1,151 @@
+// Laufzeit-Design: Akzentfarbe, Hintergrund-Design und Animationen.
+// Setzt die CSS-Variablen aus tokens.css neu – alle Komponenten übernehmen das automatisch.
+
+export interface AccentPreset {
+  id: string;
+  name: string;
+  hex: string;
+}
+
+/** Vorauswahl – alle mit ausreichendem Kontrast zur Kartenfläche geprüft (≥ 4:1). */
+export const ACCENTS: AccentPreset[] = [
+  { id: "core", name: "Core-Rot", hex: "#E04444" },
+  { id: "ember", name: "Glut", hex: "#E8743B" },
+  { id: "gold", name: "Gold", hex: "#D9A030" },
+  { id: "toxic", name: "Toxic", hex: "#2FB872" },
+  { id: "ice", name: "Eis", hex: "#1FB5B0" },
+  { id: "cobalt", name: "Kobalt", hex: "#3D8BEF" },
+  { id: "void", name: "Void", hex: "#8B5CF6" },
+  { id: "neon", name: "Neon", hex: "#E0458F" },
+];
+
+export interface ThemeDef {
+  id: string;
+  name: string;
+  description: string;
+  vars: Record<string, string>;
+}
+
+export const THEMES: ThemeDef[] = [
+  {
+    id: "darkcore",
+    name: "Dark Core",
+    description: "Das Original: tiefes Schwarz, dunkelgraue Flächen.",
+    vars: {
+      "--dc-bg-primary": "#090909",
+      "--dc-bg-secondary": "#111111",
+      "--dc-bg-card": "#181818",
+      "--dc-bg-card-hover": "#1d1d1d",
+      "--dc-bg-elevated": "#202020",
+      "--dc-border": "#292929",
+      "--dc-border-strong": "#3a3a3a",
+      "--dc-chart-grid": "#262626",
+    },
+  },
+  {
+    id: "midnight",
+    name: "Midnight",
+    description: "Kühles, bläuliches Nachtschwarz.",
+    vars: {
+      "--dc-bg-primary": "#070a12",
+      "--dc-bg-secondary": "#0c111c",
+      "--dc-bg-card": "#121a28",
+      "--dc-bg-card-hover": "#162030",
+      "--dc-bg-elevated": "#1a2436",
+      "--dc-border": "#222c3f",
+      "--dc-border-strong": "#33405a",
+      "--dc-chart-grid": "#1e2738",
+    },
+  },
+  {
+    id: "carbon",
+    name: "Carbon",
+    description: "Etwas heller, neutrales Grau – weniger Kontrast.",
+    vars: {
+      "--dc-bg-primary": "#141414",
+      "--dc-bg-secondary": "#1a1a1a",
+      "--dc-bg-card": "#212121",
+      "--dc-bg-card-hover": "#262626",
+      "--dc-bg-elevated": "#2b2b2b",
+      "--dc-border": "#333333",
+      "--dc-border-strong": "#444444",
+      "--dc-chart-grid": "#2e2e2e",
+    },
+  },
+  {
+    id: "oled",
+    name: "OLED Schwarz",
+    description: "Reines Schwarz – ideal für OLED-Monitore.",
+    vars: {
+      "--dc-bg-primary": "#000000",
+      "--dc-bg-secondary": "#050505",
+      "--dc-bg-card": "#0d0d0d",
+      "--dc-bg-card-hover": "#121212",
+      "--dc-bg-elevated": "#171717",
+      "--dc-border": "#1f1f1f",
+      "--dc-border-strong": "#2e2e2e",
+      "--dc-chart-grid": "#1a1a1a",
+    },
+  },
+];
+
+// ── Farb-Hilfen ──────────────────────────────────────────────
+
+export const isHex = (s: string) => /^#[0-9a-fA-F]{6}$/.test(s);
+
+function rgb(hex: string): [number, number, number] {
+  return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+}
+
+const toHex = (c: number[]) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
+
+/** Mischt eine Farbe mit Weiß (t = 0…1) → hellere Hover-Farbe */
+export function lighten(hex: string, t: number): string {
+  return toHex(rgb(hex).map((v) => v + (255 - v) * t));
+}
+
+export function rgba(hex: string, a: number): string {
+  const [r, g, b] = rgb(hex);
+  return `rgba(${r}, ${g}, ${b}, ${a})`;
+}
+
+function luminance(hex: string): number {
+  const [r, g, b] = rgb(hex).map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+/** Kontrastverhältnis nach WCAG (1–21) */
+export function contrast(a: string, b: string): number {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+  return (x! + 0.05) / (y! + 0.05);
+}
+
+/** Schriftfarbe auf einer Akzentfläche: Weiß, außer die Farbe ist zu hell. */
+export function onAccent(hex: string): string {
+  return contrast("#ffffff", hex) >= 3 ? "#ffffff" : "#0b0b0b";
+}
+
+// ── Anwenden ─────────────────────────────────────────────────
+
+export interface ThemeSettings {
+  accent: string;
+  theme: string;
+  motion: boolean;
+}
+
+export function applyTheme({ accent, theme, motion }: ThemeSettings) {
+  const root = document.documentElement;
+  const a = isHex(accent) ? accent : ACCENTS[0]!.hex;
+  const t = THEMES.find((x) => x.id === theme) ?? THEMES[0]!;
+
+  for (const [k, v] of Object.entries(t.vars)) root.style.setProperty(k, v);
+  root.style.setProperty("--dc-accent", a);
+  root.style.setProperty("--dc-accent-hover", lighten(a, 0.15));
+  root.style.setProperty("--dc-accent-soft", rgba(a, 0.12));
+  root.style.setProperty("--dc-accent-glow", rgba(a, 0.35));
+  root.style.setProperty("--dc-on-accent", onAccent(a));
+  root.classList.toggle("dc-reduce-motion", !motion);
+}
