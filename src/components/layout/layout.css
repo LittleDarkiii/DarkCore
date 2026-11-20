@@ -1,0 +1,203 @@
+/* ── Rahmen ──────────────────────────────────────────── */
+.dc-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.dc-shell__body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.dc-main {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background:
+    radial-gradient(1200px 420px at 100% -10%, rgba(224, 68, 68, 0.06), transparent 70%),
+    var(--dc-bg-primary);
+}
+.dc-page {
+  max-width: var(--dc-content-max);
+  margin: 0 auto;
+  padding: var(--dc-space-6) var(--dc-space-6) var(--dc-space-7);
+  animation: dc-page-in var(--dc-dur-slow) var(--dc-ease) both;
+}
+.dc-banner {
+  padding: var(--dc-space-2) var(--dc-space-6);
+  background: var(--dc-accent-soft);
+  border-bottom: 1px solid var(--dc-accent);
+  color: var(--dc-text-primary);
+  font-size: var(--dc-text-sm);
+}
+
+/* ── Titelleiste ─────────────────────────────────────── */
+.dc-titlebar {
+  display: flex;
+  align-items: center;
+  height: var(--dc-titlebar-h);
+  flex-shrink: 0;
+  padding-left: var(--dc-space-5);
+  background: var(--dc-bg-secondary);
+  border-bottom: 1px solid var(--dc-border);
+}
+.dc-titlebar__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-3);
+  height: 100%;
+  flex: 1;
+}
+.dc-titlebar__name {
+  font-family: var(--dc-font-display);
+  font-size: var(--dc-text-sm);
+  font-weight: 700;
+  letter-spacing: 0.32em;
+}
+.dc-titlebar__name b {
+  color: var(--dc-accent);
+  font-weight: 700;
+}
+.dc-titlebar__controls {
+  display: flex;
+  height: 100%;
+}
+.dc-titlebar__controls button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--dc-text-secondary);
+  cursor: pointer;
+  transition:
+    background var(--dc-dur-fast) var(--dc-ease),
+    color var(--dc-dur-fast) var(--dc-ease);
+}
+.dc-titlebar__controls svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.6;
+}
+.dc-titlebar__controls button:hover {
+  background: var(--dc-bg-elevated);
+  color: var(--dc-text-primary);
+}
+.dc-titlebar__controls .dc-titlebar__close:hover {
+  background: var(--dc-accent);
+  color: var(--dc-text-primary);
+}
+.dc-flip {
+  transform: scaleX(-1);
+}
+
+/* ── Sidebar ─────────────────────────────────────────── */
+.dc-sidebar {
+  display: flex;
+  flex-direction: column;
+  width: var(--dc-sidebar-w);
+  flex-shrink: 0;
+  background: var(--dc-bg-secondary);
+  border-right: 1px solid var(--dc-border);
+  transition: width var(--dc-dur-slow) var(--dc-ease);
+  overflow: hidden;
+}
+.dc-sidebar.is-collapsed {
+  width: var(--dc-sidebar-w-collapsed);
+}
+.dc-sidebar__scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--dc-space-4) var(--dc-space-3);
+}
+.dc-sidebar__group + .dc-sidebar__group {
+  margin-top: var(--dc-space-4);
+}
+.dc-sidebar__grouplabel {
+  display: block;
+  height: 24px;
+  padding: 0 var(--dc-space-3);
+  font-family: var(--dc-font-display);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--dc-text-muted);
+  white-space: nowrap;
+  transition: opacity var(--dc-dur) var(--dc-ease);
+}
+.is-collapsed .dc-sidebar__grouplabel {
+  opacity: 0;
+}
+
+.dc-navitem,
+.dc-sidebar__toggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-3);
+  height: 40px;
+  padding: 0 14px;
+  border-radius: var(--dc-radius-sm);
+  color: var(--dc-text-secondary);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--dc-dur-fast) var(--dc-ease),
+    color var(--dc-dur-fast) var(--dc-ease);
+}
+.dc-navitem__icon,
+.dc-sidebar__toggle svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  stroke-width: 1.8;
+}
+.dc-navitem__label {
+  transition: opacity var(--dc-dur) var(--dc-ease);
+}
+.is-collapsed .dc-navitem__label {
+  opacity: 0;
+}
+.dc-navitem:hover {
+  background: var(--dc-bg-card);
+  color: var(--dc-text-primary);
+}
+.dc-navitem.is-active {
+  color: var(--dc-text-primary);
+  background: linear-gradient(90deg, var(--dc-accent-soft), transparent 85%);
+}
+.dc-navitem.is-active .dc-navitem__icon {
+  color: var(--dc-accent);
+}
+/* Roter, angeschrägter Markierungsbalken am aktiven Eintrag */
+.dc-navitem.is-active::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: 8px;
+  bottom: 8px;
+  width: 4px;
+  background: var(--dc-accent);
+  clip-path: polygon(0 0, 100% 18%, 100% 82%, 0 100%);
+  box-shadow: 0 0 12px var(--dc-accent-glow);
+}
+
+.dc-sidebar__toggle {
+  margin: var(--dc-space-3);
+  border: none;
+  border-top: 1px solid var(--dc-border);
+  border-radius: 0;
+  background: transparent;
+  padding-top: var(--dc-space-3);
+  height: 52px;
+  font-size: var(--dc-text-sm);
+}
+.dc-sidebar__toggle:hover {
+  color: var(--dc-text-primary);
+}

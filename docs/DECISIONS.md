@@ -29,3 +29,30 @@ Version in `PRAGMA user_version`.
 **Entscheidung:** Kein eigener Kernel-Treiber. Optional LibreHardwareMonitor, sonst „Nicht verfügbar“.
 **Warum:** Kernel-Treiber sind ein Sicherheitsrisiko und können Anti-Cheat-Systeme (z. B. Vanguard)
 auslösen. Ehrliche Anzeige statt erfundener Werte.
+
+### D-006 · Eigene Titelleiste (Phase 2)
+**Entscheidung:** `decorations: false` + eigene React-Titelleiste. Nur die nötigen Fensterrechte
+(minimieren, maximieren, schließen, ziehen) sind in `capabilities/default.json` freigegeben.
+**Warum:** Der Windows-Standardrahmen bricht die dunkle, eigenständige Optik.
+
+### D-007 · Schriften und Icons in der App gebündelt (Phase 2)
+**Entscheidung:** Oxanium (Überschriften) + Inter (Text) über `@fontsource-variable`, Icons über `lucide-react`.
+**Warum:** Funktioniert offline, keine Anfragen an Google o. Ä. (Privatsphäre). Lucide lädt nur die
+tatsächlich benutzten Icons. Beide Schriften sind frei lizenziert (SIL OFL).
+
+### D-008 · HashRouter (Phase 2)
+**Entscheidung:** Seitenadressen der Form `#/games`.
+**Warum:** Funktioniert in der installierten App ohne Server-Konfiguration zuverlässig.
+
+### D-009 · Zentrale Navigationsliste (Phase 2)
+**Entscheidung:** `src/app/navigation.ts` definiert alle Bereiche; Sidebar, Router und Schnellzugriff lesen daraus.
+Noch nicht gebaute Bereiche zeigen ihren geplanten Funktionsumfang statt Attrappen.
+
+### D-010 · Dashboard-Layout als JSON-Einstellung (Phase 2)
+**Entscheidung:** Aktives Layout liegt in `settings` unter `dashboard.layout` (Widget-ID, sichtbar, Breite).
+Widgets sind in `widgets/registry.tsx` registriert; `parseLayout` repariert veraltete/kaputte Layouts.
+**Warum:** Einfach, robust gegen Updates. Mehrere benannte Layouts (Tabelle `dashboard_layouts`) folgen in Phase 7.
+
+### D-011 · Timer pausieren im Hintergrund (Phase 2)
+**Entscheidung:** Zeitgesteuerte Aktualisierungen (z. B. Uhr) stoppen, wenn das Fenster verborgen/minimiert ist.
+**Warum:** Keine CPU-Last während des Spielens.

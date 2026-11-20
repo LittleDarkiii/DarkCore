@@ -1,0 +1,33 @@
+import { useMemo } from "react";
+import { Card } from "../../components/ui";
+import { useSetting } from "../../lib/store/settings";
+import { Hero } from "./Hero";
+import { LAYOUT_SETTING_KEY, parseLayout } from "./layout";
+import { widgetById } from "./widgets/registry";
+import "./dashboard.css";
+
+export function DashboardPage() {
+  const raw = useSetting(LAYOUT_SETTING_KEY);
+  const layout = useMemo(() => parseLayout(raw), [raw]);
+
+  return (
+    <>
+      <Hero />
+      <div className="dc-widgets">
+        {layout.widgets
+          .filter((w) => w.enabled)
+          .map((entry) => {
+            const def = widgetById.get(entry.id)!;
+            const Widget = def.component;
+            return (
+              <div key={def.id} className="dc-widget" data-span={entry.span}>
+                <Card title={def.title} icon={def.icon}>
+                  <Widget />
+                </Card>
+              </div>
+            );
+          })}
+      </div>
+    </>
+  );
+}

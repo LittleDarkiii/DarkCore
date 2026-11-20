@@ -1,3 +1,5 @@
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/oxanium";
 @import "./tokens.css";
 
 *,
@@ -17,11 +19,41 @@ body {
   background: var(--dc-bg-primary);
   color: var(--dc-text-primary);
   font-family: var(--dc-font-ui);
-  font-size: 14px;
+  font-size: var(--dc-text-md);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   user-select: none;
   overflow: hidden;
+  cursor: default;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--dc-font-display);
+  font-weight: 700;
+  margin: 0;
+  letter-spacing: 0.02em;
+}
+
+p {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+input,
+textarea {
+  user-select: text;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
 }
 
 ::selection {
@@ -29,8 +61,44 @@ body {
   color: var(--dc-text-primary);
 }
 
+:focus-visible {
+  outline: 2px solid var(--dc-accent);
+  outline-offset: 2px;
+}
+
+/* Schmale, dunkle Scrollbars passend zum Design */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #2a2a2a;
+  border: 3px solid var(--dc-bg-primary);
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3a3a3a;
+}
+
+/* Seitenübergang */
+@keyframes dc-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     transition: none !important;
     animation: none !important;
   }

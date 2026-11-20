@@ -18,6 +18,8 @@
 | Diagramme | **uPlot** | Extrem leichtgewichtige Chart-Bibliothek (~45 KB), ideal für Live-Daten. |
 | Routing (Seitenwechsel) | **React Router** | Standard für Navigation zwischen Seiten. |
 | Zustand (State) | **Zustand** | Winzige, einfache Bibliothek, um Daten zwischen Komponenten zu teilen. |
+| Schriften | **Oxanium + Inter** (gebündelt) | Futuristische Überschriften, gut lesbarer Text – offline, ohne externe Anfragen. |
+| Icons | **Lucide** | Einheitliche, saubere Linien-Icons; nur benutzte Icons landen in der App. |
 
 ### Warum nicht Electron?
 Electron liefert einen kompletten Chrome-Browser + Node.js mit. Das bedeutet 200–400 MB RAM im Leerlauf und
@@ -123,7 +125,7 @@ Alle Tabellen sind von Anfang an geplant. Migrationen legen sie Phase für Phase
 | `notes` | Allgemeiner Notizblock | 6 |
 | `shortcuts` | Eigene Schnellzugriffe (Ordner, Programme, URLs) | 6 |
 | `launchers` | Erkannte/eingetragene Launcher + Pfade | 6 |
-| `dashboard_layouts` | Widget-Anordnung als JSON, mehrere Layouts möglich | 2/7 |
+| `dashboard_layouts` | Mehrere benannte Widget-Layouts (das aktive Layout liegt seit Phase 2 in `settings` → `dashboard.layout`) | 7 |
 
 Spielzeit wird **nie** fest gespeichert, sondern immer aus `play_sessions` berechnet → Statistiken sind
 immer konsistent und nachvollziehbar.

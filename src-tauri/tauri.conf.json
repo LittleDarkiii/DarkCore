@@ -19,6 +19,8 @@
         "minWidth": 1100,
         "minHeight": 700,
         "center": true,
+        "decorations": false,
+        "shadow": true,
         "backgroundColor": "#090909"
       }
     ],
