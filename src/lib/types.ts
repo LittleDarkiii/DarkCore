@@ -22,6 +22,8 @@ export interface Game {
   exeExists: boolean;
   launchArgs: string;
   installPath: string;
+  /** Optionaler Prozessname für die Spielzeit-Erfassung */
+  processName: string;
   source: string;
   favorite: boolean;
   notes: string;
@@ -38,8 +40,59 @@ export interface GameInput {
   exePath: string;
   launchArgs: string;
   installPath: string;
+  processName: string;
   favorite: boolean;
   categories: string[];
+}
+
+// ── Spielzeit & Statistiken ──
+export interface Bucket {
+  /** Erster Tag des Zeitraums, YYYY-MM-DD */
+  start: string;
+  secs: number;
+}
+
+export interface GameTotal {
+  gameId: number;
+  secs: number;
+  sessions: number;
+  lastPlayed: string;
+}
+
+export interface Stats {
+  totalSecs: number;
+  todaySecs: number;
+  weekSecs: number;
+  monthSecs: number;
+  sessionCount: number;
+  avgSessionSecs: number;
+  daysPlayed: number;
+  longestSession: { gameId: number; startedAt: string; durationSecs: number } | null;
+  bestDay: { date: string; secs: number } | null;
+  longestStreak: number;
+  currentStreak: number;
+  perGame: GameTotal[];
+  daily: Bucket[];
+  weekly: Bucket[];
+  monthly: Bucket[];
+}
+
+export interface PlaySession {
+  id: number;
+  gameId: number;
+  gameName: string;
+  startedAt: string;
+  endedAt: string;
+  durationSecs: number;
+  source: "tracked" | "manual";
+  note: string;
+}
+
+export interface TrackerStatus {
+  enabled: boolean;
+  running: { gameId: number; startedAt: string }[];
+  /** Spiele, die ohne Installationsordner/Prozessname nicht erkannt werden können */
+  untrackable: number[];
 }
 
 export interface GameSetting {

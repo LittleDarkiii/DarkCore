@@ -1,0 +1,299 @@
+.dc-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--dc-space-5);
+}
+.dc-stats__wide {
+  grid-column: 1 / -1;
+}
+.dc-stats__empty {
+  height: 360px;
+}
+.dc-stats__hint {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--dc-space-2);
+  margin-bottom: var(--dc-space-4);
+  padding: var(--dc-space-3) var(--dc-space-4);
+  background: rgba(245, 165, 36, 0.08);
+  border: 1px solid rgba(245, 165, 36, 0.3);
+  border-radius: var(--dc-radius-sm);
+  font-size: var(--dc-text-sm);
+  color: var(--dc-text-secondary);
+}
+.dc-stats__hint svg {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  color: var(--dc-warning);
+}
+.dc-stats__hint b {
+  color: var(--dc-text-primary);
+}
+
+/* Kennzahlen */
+.dc-stats__tiles {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--dc-space-5);
+}
+.dc-tile {
+  display: flex;
+  flex-direction: column;
+  padding: var(--dc-space-4) var(--dc-space-5);
+  background: var(--dc-bg-card);
+  border: 1px solid var(--dc-border);
+  border-left: 3px solid var(--dc-accent);
+  border-radius: var(--dc-radius-md);
+}
+.dc-tile__label {
+  font-size: var(--dc-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dc-text-secondary);
+}
+.dc-tile__value {
+  margin-top: var(--dc-space-2);
+  font-family: var(--dc-font-display);
+  font-size: var(--dc-text-2xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.dc-tile__sub {
+  margin-top: 2px;
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-muted);
+}
+
+/* Diagramm mit Umschalter */
+.dc-playchart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-4);
+}
+.dc-playchart .dc-segmented {
+  align-self: flex-start;
+}
+
+/* Laufende Spiele */
+.dc-running {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dc-space-4);
+  margin-bottom: var(--dc-space-5);
+}
+.dc-running__item {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-4);
+  min-width: 320px;
+  padding: var(--dc-space-3) var(--dc-space-5) var(--dc-space-3) var(--dc-space-3);
+  background: linear-gradient(90deg, var(--dc-accent-soft), var(--dc-bg-card) 60%);
+  border: 1px solid var(--dc-accent);
+  border-radius: var(--dc-radius-md);
+}
+.dc-running__cover {
+  width: 40px;
+  border-radius: 3px;
+}
+.dc-running__cover.dc-cover--fallback span {
+  font-size: 14px;
+}
+.dc-running__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.dc-running__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--dc-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dc-accent);
+}
+.dc-running__label svg {
+  width: 13px;
+  height: 13px;
+  animation: dc-pulse 1.6s ease-in-out infinite;
+}
+.dc-running__clock {
+  font-family: var(--dc-font-display);
+  font-size: var(--dc-text-xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Meistgespielt */
+.dc-topgames {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-3);
+}
+.dc-topgames li {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-3);
+}
+.dc-topgames__rank {
+  width: 18px;
+  font-family: var(--dc-font-display);
+  font-weight: 700;
+  color: var(--dc-text-muted);
+  text-align: center;
+}
+.dc-topgames li:first-child .dc-topgames__rank {
+  color: var(--dc-accent);
+}
+.dc-topgames__cover {
+  width: 34px;
+  flex-shrink: 0;
+  border-radius: 3px;
+}
+.dc-topgames__cover.dc-cover--fallback span {
+  font-size: 12px;
+}
+.dc-topgames__main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.dc-topgames__name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dc-topgames__name:hover {
+  color: var(--dc-accent-hover);
+}
+.dc-topgames__meta {
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-muted);
+}
+.dc-topgames__time {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Rekorde */
+.dc-records {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--dc-space-4);
+}
+.dc-record {
+  display: flex;
+  flex-direction: column;
+  padding: var(--dc-space-3) var(--dc-space-4);
+  background: var(--dc-bg-secondary);
+  border: 1px solid var(--dc-border);
+  border-radius: var(--dc-radius-sm);
+  min-width: 0;
+}
+.dc-record__label {
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-muted);
+}
+.dc-record__value {
+  font-family: var(--dc-font-display);
+  font-size: var(--dc-text-xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.dc-record__sub {
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Tabelle */
+.dc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--dc-text-sm);
+}
+.dc-table th {
+  padding: 0 var(--dc-space-3) var(--dc-space-2);
+  text-align: left;
+  font-size: var(--dc-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dc-text-muted);
+  border-bottom: 1px solid var(--dc-border);
+}
+.dc-table td {
+  padding: var(--dc-space-2) var(--dc-space-3);
+  border-bottom: 1px solid var(--dc-border);
+}
+.dc-table tr:last-child td {
+  border-bottom: none;
+}
+.dc-table tbody tr:hover td {
+  background: rgba(255, 255, 255, 0.02);
+}
+.dc-table a:hover {
+  color: var(--dc-accent-hover);
+}
+.dc-table__num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.dc-table__muted {
+  color: var(--dc-text-secondary);
+  max-width: 260px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dc-table__actions {
+  width: 40px;
+  text-align: right;
+}
+.dc-chip svg {
+  width: 11px;
+  height: 11px;
+  margin-right: 4px;
+}
+.dc-chip--manual {
+  border-style: dashed;
+}
+
+/* Formular „Spielzeit eintragen“ */
+.dc-manual {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-4);
+}
+.dc-manual__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--dc-space-4);
+}
+.dc-manual input[type="date"],
+.dc-manual input[type="time"] {
+  color-scheme: dark;
+}
+
+@media (max-width: 1280px) {
+  .dc-stats {
+    grid-template-columns: 1fr;
+  }
+  .dc-stats__tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -7,6 +7,8 @@ mod error;
 mod launcher;
 mod monitor;
 mod paths;
+mod stats;
+mod tracker;
 
 use tauri::Manager;
 
@@ -23,6 +25,8 @@ pub fn run() {
             app.manage(paths);
             // Mess-Dienst starten – er schläft, bis die Oberfläche Werte anfragt.
             app.manage(monitor::MonitorService::start());
+            // Spielzeit-Tracker starten (prüft alle 15 s; abschaltbar).
+            app.manage(tracker::TrackerService::start(app.handle().clone()));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -48,6 +52,12 @@ pub fn run() {
             commands::games::auto_fill_covers,
             commands::games::test_sgdb_key,
             commands::monitor::monitor_snapshot,
+            commands::stats::get_stats,
+            commands::stats::list_sessions,
+            commands::stats::add_manual_session,
+            commands::stats::delete_session,
+            commands::stats::tracker_status,
+            commands::stats::set_tracking_enabled,
         ])
         .run(tauri::generate_context!())
         .expect("DARKCORE konnte nicht gestartet werden");

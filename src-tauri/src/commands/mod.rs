@@ -4,4 +4,5 @@
 pub mod app;
 pub mod games;
 pub mod monitor;
+pub mod stats;
 pub mod settings;

@@ -11,3 +11,4 @@ export { Modal } from "./Modal";
 export { PageHeader } from "./PageHeader";
 export { TagInput } from "./TagInput";
 export { Toaster } from "./Toaster";
+export { Toggle } from "./Toggle";

@@ -10,8 +10,11 @@ import type {
   Game,
   GameInput,
   GameSetting,
+  PlaySession,
   Settings,
   Snapshot,
+  Stats,
+  TrackerStatus,
 } from "./types";
 
 /** true, wenn die Seite innerhalb der DARKCORE-App läuft (nicht im normalen Browser). */
@@ -55,6 +58,16 @@ export const api = {
   autoFillCovers: () => invoke<AutoCoverReport>("auto_fill_covers"),
   /** Prüft einen SteamGridDB-API-Schlüssel (wirft bei ungültigem Schlüssel). */
   testSgdbKey: (key: string) => invoke<void>("test_sgdb_key", { key }),
+
+  // Spielzeit & Statistiken
+  getStats: (gameId?: number) => invoke<Stats>("get_stats", { gameId: gameId ?? null }),
+  listSessions: (gameId?: number, limit = 50, offset = 0) =>
+    invoke<PlaySession[]>("list_sessions", { gameId: gameId ?? null, limit, offset }),
+  addManualSession: (gameId: number, startedAt: string, durationMinutes: number, note: string) =>
+    invoke<number>("add_manual_session", { gameId, startedAt, durationMinutes, note }),
+  deleteSession: (id: number) => invoke<void>("delete_session", { id }),
+  trackerStatus: () => invoke<TrackerStatus>("tracker_status"),
+  setTrackingEnabled: (enabled: boolean) => invoke<void>("set_tracking_enabled", { enabled }),
 
   // PC Monitor
   /** Neueste Hardwarewerte; null = Messung startet gerade. Hält die Messung aktiv. */

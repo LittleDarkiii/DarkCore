@@ -121,7 +121,7 @@ Alle Tabellen sind von Anfang an geplant. Migrationen legen sie Phase für Phase
 | `games` | Name, Beschreibung, Cover-Datei, EXE, Startparameter, Installationspfad, Quelle (manual/steam/…), Favorit, Notizen, Erstellt/Zuletzt gestartet | 3 ✓ |
 | `categories`, `game_categories` | Kategorien + Zuordnung (n:m); ungenutzte Kategorien werden automatisch entfernt | 3 ✓ |
 | `game_settings` | Persönliche Einstellungen pro Spiel (geordnete Schlüssel/Wert-Liste) | 3 ✓ |
-| `play_sessions` | Start, Ende, Dauer, Quelle (`tracked` / `manual`) | 5 |
+| `play_sessions` | Start, Ende, Dauer, Quelle (`tracked` / `manual`), Notiz; `games.process_name` für die Erkennung | 5 ✓ |
 | `perf_samples` | Verdichtete Hardware-Verläufe (1 Wert/Minute), optional `game_id` für späteres FPS-Tracking | 7 |
 | `notes` | Allgemeiner Notizblock | 6 |
 | `shortcuts` | Eigene Schnellzugriffe (Ordner, Programme, URLs) | 6 |

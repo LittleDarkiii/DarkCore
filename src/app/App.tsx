@@ -9,8 +9,10 @@ import { GameProfilePage } from "../features/games/GameProfilePage";
 import { GamesPage } from "../features/games/GamesPage";
 import { MonitorPage } from "../features/monitor/MonitorPage";
 import { SettingsPage } from "../features/settings/SettingsPage";
+import { StatisticsPage } from "../features/statistics/StatisticsPage";
 import { useGames } from "../lib/store/games";
 import { useSettings } from "../lib/store/settings";
+import { useTracker } from "../lib/store/tracker";
 import { NAV_ITEMS } from "./navigation";
 
 /** Seiten, die bereits fertig gebaut sind. Alle anderen zeigen ihren Entwicklungsplan. */
@@ -18,6 +20,7 @@ const PAGES: Record<string, ComponentType> = {
   dashboard: DashboardPage,
   games: GamesPage,
   monitor: MonitorPage,
+  statistics: StatisticsPage,
   settings: SettingsPage,
 };
 
@@ -25,11 +28,13 @@ export function App() {
   const loadSettings = useSettings((s) => s.load);
   const loaded = useSettings((s) => s.loaded);
   const loadGames = useGames((s) => s.load);
+  const initTracker = useTracker((s) => s.init);
 
   useEffect(() => {
     void loadSettings();
     void loadGames();
-  }, [loadSettings, loadGames]);
+    void initTracker();
+  }, [loadSettings, loadGames, initTracker]);
 
   // Kurz warten, bis Einstellungen geladen sind – verhindert Aufflackern (z. B. Sidebar-Breite).
   if (!loaded) return null;

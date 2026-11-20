@@ -125,6 +125,26 @@ Virtuelle Netzwerkadapter (vEthernet, Loopback, WSL …) werden ignoriert, um Do
 **Warum:** Ein Fehler in einem Bereich ließ beim Testen die komplette App schwarz werden. Jetzt erscheint nur an
 der betroffenen Stelle eine Meldung mit „Erneut versuchen“.
 
+### D-022 · Spielzeit-Erfassung über Prozesse (Phase 5)
+**Entscheidung:** `src-tauri/src/tracker/` prüft alle 15 s die Prozessliste (nur Name, Pfad, Startzeit).
+Ein Spiel gilt als laufend, wenn
+1. sein hinterlegter **Prozessname** läuft, sonst
+2. **irgendein Prozess aus seinem Installationsordner** läuft (findet auch das echte Spiel hinter einem Starter,
+   z. B. `VALORANT-Win64-Shipping.exe`), sonst
+3. der Name seiner EXE läuft.
+Ordner, die zu allgemein sind (Laufwerk-Stamm) oder andere Spielordner enthalten, werden nicht für Regel 2 genutzt.
+**Details:** Startzeit = echte Startzeit des Spielprozesses (auch wenn DARKCORE später startet). Laufende
+Sitzungen werden alle 15 s gespeichert (absturzsicher). Sitzungen < 1 Minute werden verworfen. Nach einem
+Spielstart über DARKCORE wird nach 6 s gezielt geprüft. Änderungen meldet das Backend per Ereignis
+`tracker://status` an die Oberfläche.
+**Datenschutz:** Nur lokal; gespeichert wird nur, welches Bibliotheksspiel wann lief. Abschaltbar
+(Statistiken / Einstellungen → `tracking.enabled`).
+
+### D-023 · Statistik im Backend berechnet (Phase 5)
+**Entscheidung:** `src-tauri/src/stats.rs` berechnet alle Kennzahlen aus `play_sessions` (reine Funktion, getestet).
+Zeiträume in lokaler Zeit; eine Sitzung zählt zum Tag ihres Beginns; Wochen beginnen montags (KW nach ISO 8601).
+Spielzeit wird nie separat gespeichert, sondern immer aus den Sitzungen berechnet → keine Widersprüche.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

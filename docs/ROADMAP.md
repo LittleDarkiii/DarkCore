@@ -30,7 +30,7 @@ Damit Nutzer keinen eigenen SteamGridDB-Schlüssel brauchen:
 - [x] Phase 2 – Design & Rahmen
 - [x] Phase 3 – Spielebibliothek & Profile
 - [x] Phase 4 – PC Monitor
-- [ ] Phase 5 – Statistiken & Spielzeit
+- [x] Phase 5 – Statistiken & Spielzeit
 - [ ] Phase 6 – Quick Tools & Launcher
 - [ ] Phase 7 – Performance & Customization
 - [ ] Phase 8 – Settings & Backup

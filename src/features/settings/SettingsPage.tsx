@@ -7,6 +7,7 @@ import { api, isTauri } from "../../lib/api";
 import { useSetting, useSettings } from "../../lib/store/settings";
 import type { AppInfo } from "../../lib/types";
 import { CoverSourcesCard } from "./CoverSourcesCard";
+import { TrackingCard } from "./TrackingCard";
 import "./settings.css";
 
 export function SettingsPage() {
@@ -70,6 +71,7 @@ export function SettingsPage() {
           )}
         </Card>
 
+        <TrackingCard />
         <CoverSourcesCard />
 
         <Card title="Datenspeicher" icon={<Database />} className="dc-settings__wide">

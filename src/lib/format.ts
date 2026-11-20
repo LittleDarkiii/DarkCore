@@ -79,6 +79,59 @@ export function formatDuration(secs: number | null | undefined): string {
   return `${m} Min.`;
 }
 
+// ── Spielzeit ──
+
+/** 45300 → „12 Std. 35 Min.“, 2700 → „45 Min.“, 0 → „0 Min.“ */
+export function formatPlaytime(secs: number | null | undefined): string {
+  if (secs == null) return "—";
+  const totalMin = Math.floor(secs / 60);
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  if (h === 0) return `${m} Min.`;
+  return m === 0 ? `${h.toLocaleString("de-DE")} Std.` : `${h.toLocaleString("de-DE")} Std. ${m} Min.`;
+}
+
+/** Kurzform für Diagramm-Achsen: „3 h“, „30 min“ */
+export function formatHoursShort(secs: number): string {
+  if (secs === 0) return "0";
+  if (secs < 3600) return `${Math.round(secs / 60)} min`;
+  const h = secs / 3600;
+  return `${h.toLocaleString("de-DE", { maximumFractionDigits: h < 10 ? 1 : 0 })} h`;
+}
+
+/** Laufende Sitzung: „1:23:45“ */
+export function formatClock(secs: number): string {
+  const s = Math.max(0, Math.floor(secs));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  return `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+}
+
+/** "2026-11-20" (lokaler Kalendertag) → Date um 00:00 Uhr lokal */
+export function parseDay(day: string): Date {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(y!, m! - 1, d!);
+}
+
+const dayFmt = new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" });
+const monthFmt = new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeric" });
+const monthShortFmt = new Intl.DateTimeFormat("de-DE", { month: "short" });
+
+export const formatDayLabel = (day: string) => dayFmt.format(parseDay(day));
+export const formatMonthLabel = (day: string) => monthFmt.format(parseDay(day));
+export const formatMonthShort = (day: string) => monthShortFmt.format(parseDay(day));
+
+/** Kalenderwoche nach ISO 8601 (wie in Deutschland üblich) */
+export function isoWeek(day: string): number {
+  const d = parseDay(day);
+  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const weekday = date.getUTCDay() || 7; // Montag = 1 … Sonntag = 7
+  date.setUTCDate(date.getUTCDate() + 4 - weekday); // Donnerstag derselben Woche
+  const yearStart = Date.UTC(date.getUTCFullYear(), 0, 1);
+  return Math.ceil(((date.getTime() - yearStart) / 86400000 + 1) / 7);
+}
+
 /** Fehler aus dem Backend als lesbaren Text. */
 export function errorText(e: unknown): string {
   return typeof e === "string" ? e : e instanceof Error ? e.message : String(e);

@@ -20,6 +20,7 @@ pub struct Game {
     pub exe_path: String,
     pub launch_args: String,
     pub install_path: String,
+    pub process_name: String,
     pub source: String,
     pub favorite: bool,
     pub notes: String,
@@ -44,6 +45,8 @@ pub struct GameInput {
     pub launch_args: String,
     #[serde(default)]
     pub install_path: String,
+    #[serde(default)]
+    pub process_name: String,
     #[serde(default)]
     pub favorite: bool,
     #[serde(default)]
@@ -72,6 +75,19 @@ fn check_len(value: &str, max: usize, field: &str) -> AppResult<()> {
     Ok(())
 }
 
+/// „VALORANT-Win64-Shipping“ / „C:\…\Game.EXE“ → „valorant-win64-shipping.exe“ / „game.exe“
+pub fn normalize_process_name(raw: &str) -> AppResult<String> {
+    let name = raw.trim().trim_matches('"');
+    let name = name.rsplit(['\\', '/']).next().unwrap_or("").trim().to_lowercase();
+    if name.is_empty() {
+        return Ok(String::new());
+    }
+    if name.len() > 120 || name.contains(['<', '>', ':', '"', '|', '?', '*']) {
+        return Err(AppError::Invalid("Ungültiger Prozessname".into()));
+    }
+    Ok(if name.ends_with(".exe") { name } else { format!("{name}.exe") })
+}
+
 /// Bereinigt die Eingabe (Leerzeichen, doppelte Kategorien) und prüft Längen.
 fn normalize(mut input: GameInput) -> AppResult<GameInput> {
     input.name = input.name.trim().to_string();
@@ -83,6 +99,7 @@ fn normalize(mut input: GameInput) -> AppResult<GameInput> {
     input.install_path = input.install_path.trim().trim_matches('"').to_string();
     input.launch_args = input.launch_args.trim().to_string();
     input.cover_file = input.cover_file.filter(|c| !c.trim().is_empty());
+    input.process_name = normalize_process_name(&input.process_name)?;
 
     check_len(&input.name, 120, "Der Name")?;
     check_len(&input.description, 5000, "Die Beschreibung")?;
@@ -110,7 +127,7 @@ fn normalize(mut input: GameInput) -> AppResult<GameInput> {
 // ── Lesen ────────────────────────────────────────────────────
 
 const SELECT_GAME: &str = "SELECT id, name, description, cover_file, exe_path, launch_args, install_path,
-    source, favorite, notes, created_at, updated_at, last_played_at FROM games";
+    source, favorite, notes, created_at, updated_at, last_played_at, process_name FROM games";
 
 fn row_to_game(r: &Row) -> rusqlite::Result<Game> {
     Ok(Game {
@@ -127,6 +144,7 @@ fn row_to_game(r: &Row) -> rusqlite::Result<Game> {
         created_at: r.get(10)?,
         updated_at: r.get(11)?,
         last_played_at: r.get(12)?,
+        process_name: r.get(13)?,
         categories: Vec::new(),
     })
 }
@@ -222,8 +240,8 @@ pub fn create(db: &Database, input: GameInput) -> AppResult<i64> {
     db.with(|c| {
         let tx = c.unchecked_transaction()?;
         tx.execute(
-            "INSERT INTO games (name, description, cover_file, exe_path, launch_args, install_path, favorite)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            "INSERT INTO games (name, description, cover_file, exe_path, launch_args, install_path, favorite, process_name)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
             params![
                 input.name,
                 input.description,
@@ -231,7 +249,8 @@ pub fn create(db: &Database, input: GameInput) -> AppResult<i64> {
                 input.exe_path,
                 input.launch_args,
                 input.install_path,
-                input.favorite
+                input.favorite,
+                input.process_name
             ],
         )?;
         let id = tx.last_insert_rowid();
@@ -253,7 +272,8 @@ pub fn update(db: &Database, id: i64, input: GameInput) -> AppResult<Option<Stri
         tx.execute(
             &format!(
                 "UPDATE games SET name = ?1, description = ?2, cover_file = ?3, exe_path = ?4,
-                 launch_args = ?5, install_path = ?6, favorite = ?7, updated_at = {NOW} WHERE id = ?8"
+                 launch_args = ?5, install_path = ?6, favorite = ?7, process_name = ?8, updated_at = {NOW}
+                 WHERE id = ?9"
             ),
             params![
                 input.name,
@@ -263,6 +283,7 @@ pub fn update(db: &Database, id: i64, input: GameInput) -> AppResult<Option<Stri
                 input.launch_args,
                 input.install_path,
                 input.favorite,
+                input.process_name,
                 id
             ],
         )?;
@@ -387,6 +408,14 @@ mod tests {
         assert_eq!(g.categories, vec!["Competitive", "Shooter"]);
         assert!(!g.favorite);
         assert!(g.last_played_at.is_none());
+    }
+
+    #[test]
+    fn normalizes_process_names() {
+        assert_eq!(normalize_process_name("  VALORANT-Win64-Shipping ").unwrap(), "valorant-win64-shipping.exe");
+        assert_eq!(normalize_process_name("C:\\Games\\Game.EXE").unwrap(), "game.exe");
+        assert_eq!(normalize_process_name("").unwrap(), "");
+        assert!(normalize_process_name("bad|name").is_err());
     }
 
     #[test]

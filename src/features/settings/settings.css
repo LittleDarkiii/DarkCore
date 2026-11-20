@@ -41,6 +41,22 @@
   word-break: break-all;
 }
 
+/* ── Spielzeit-Erfassung ─────────────────────────────── */
+.dc-tracking {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-3);
+}
+.dc-tracking__facts {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--dc-text-sm);
+  color: var(--dc-text-secondary);
+}
+
 /* ── Cover-Quellen ───────────────────────────────────── */
 .dc-sources {
   display: grid;

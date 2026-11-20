@@ -19,9 +19,14 @@ import {
 } from "lucide-react";
 import { Button, Card, ConfirmDialog, EmptyState } from "../../components/ui";
 import { api, fileUrl } from "../../lib/api";
-import { errorText, formatDate, formatDateTime, formatRelative } from "../../lib/format";
+import { errorText, formatDate, formatDateTime, formatPlaytime, formatRelative } from "../../lib/format";
+import { useStats } from "../../lib/hooks/useStats";
 import { useGame, useGames } from "../../lib/store/games";
 import { toast } from "../../lib/store/toasts";
+import { useRunningSince, useTracker } from "../../lib/store/tracker";
+import { ManualSessionDialog } from "../statistics/ManualSessionDialog";
+import { PlaytimeChart } from "../statistics/PlaytimeChart";
+import { SessionHistory } from "../statistics/StatisticsPage";
 import type { Game, GameSetting } from "../../lib/types";
 import { GameCover } from "./GameCover";
 import { GameFormDialog } from "./GameFormDialog";
@@ -58,6 +63,10 @@ function Profile({ game }: { game: Game }) {
   const { launch, toggleFavorite, remove } = useGames();
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [addingTime, setAddingTime] = useState(false);
+  const { stats } = useStats(game.id);
+  const runningSince = useRunningSince(game.id);
+  const untrackable = useTracker((s) => s.status.untrackable.includes(game.id));
 
   async function openFolder() {
     try {
@@ -90,7 +99,10 @@ function Profile({ game }: { game: Game }) {
         <GameCover name={game.name} coverPath={game.coverPath} className="dc-profile-hero__cover" />
 
         <div className="dc-profile-hero__main">
-          <span className="dc-eyebrow">Game Profile</span>
+          <span className="dc-eyebrow">
+            Game Profile
+            {runningSince && <span className="dc-runbadge">Läuft gerade</span>}
+          </span>
           <h1 className="dc-profile-hero__title">{game.name}</h1>
           <div className="dc-profile-hero__chips">
             {game.categories.map((c) => (
@@ -160,22 +172,75 @@ function Profile({ game }: { game: Game }) {
             <dt>Letzter Start</dt>
             <dd>{formatDateTime(game.lastPlayedAt)}</dd>
             <dt>Spielzeit</dt>
-            <dd className="dc-text-secondary">Erfassung ab Phase 5</dd>
+            <dd>{stats ? formatPlaytime(stats.totalSecs) : "—"}</dd>
+            <dt>Spielzeit-Erfassung</dt>
+            <dd className={untrackable ? "dc-warn-text" : undefined}>
+              {untrackable ? "Nicht möglich – Installationsordner oder Prozessname fehlt" : "Automatisch"}
+            </dd>
           </dl>
         </Card>
 
         <NotesCard game={game} />
         <SettingsCard gameId={game.id} />
 
-        <Card title="Statistiken" icon={<BarChart3 />}>
-          <EmptyState
-            compact
-            icon={<BarChart3 />}
-            title="Noch keine Statistiken"
-            text="Spielzeit, Sitzungen und Rekorde für dieses Spiel erscheinen hier ab Phase 5."
-          />
+        <Card
+          title="Statistiken"
+          icon={<BarChart3 />}
+          className="dc-profile-grid__wide"
+          action={
+            <Button size="sm" variant="secondary" icon={<Plus />} onClick={() => setAddingTime(true)}>
+              Spielzeit eintragen
+            </Button>
+          }
+        >
+          {!stats || stats.sessionCount === 0 ? (
+            <EmptyState
+              compact
+              icon={<BarChart3 />}
+              title="Noch keine Spielzeit"
+              text={
+                untrackable
+                  ? "Dieses Spiel kann nicht automatisch erfasst werden. Trage unter „Bearbeiten“ den Installationsordner ein – oder Spielzeit von Hand."
+                  : "Starte das Spiel – die Spielzeit wird automatisch erfasst."
+              }
+            />
+          ) : (
+            <div className="dc-gamestats">
+              <div className="dc-gamestats__numbers">
+                <div>
+                  <span>Gesamt</span>
+                  <b>{formatPlaytime(stats.totalSecs)}</b>
+                </div>
+                <div>
+                  <span>Sitzungen</span>
+                  <b>{stats.sessionCount}</b>
+                </div>
+                <div>
+                  <span>Ø Sitzung</span>
+                  <b>{formatPlaytime(stats.avgSessionSecs)}</b>
+                </div>
+                <div>
+                  <span>Längste Sitzung</span>
+                  <b>{stats.longestSession ? formatPlaytime(stats.longestSession.durationSecs) : "—"}</b>
+                </div>
+                <div>
+                  <span>Diese Woche</span>
+                  <b>{formatPlaytime(stats.weekSecs)}</b>
+                </div>
+                <div>
+                  <span>Spieltage</span>
+                  <b>{stats.daysPlayed}</b>
+                </div>
+              </div>
+              <PlaytimeChart stats={stats} height={180} />
+            </div>
+          )}
         </Card>
+
+        {stats && stats.sessionCount > 0 && <SessionHistory gameId={game.id} limit={20} />}
       </div>
+
+      <ManualSessionDialog open={addingTime} gameId={game.id} onClose={() => setAddingTime(false)} />
 
       <GameFormDialog open={editing} game={game} onClose={() => setEditing(false)} />
       <ConfirmDialog

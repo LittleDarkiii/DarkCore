@@ -1,0 +1,243 @@
+//! Spielzeit-Tracker – prüft alle 15 Sekunden, welche Spiele aus der Bibliothek laufen,
+//! und schreibt daraus Spielsitzungen in die Datenbank.
+//!
+//! Transparenz & Datenschutz: Es wird nur lokal geprüft, welche Programme laufen. Gespeichert wird
+//! ausschließlich, WELCHES Spiel aus DEINER Bibliothek WANN lief – sonst nichts. Abschaltbar.
+
+mod matcher;
+
+use crate::db::{self, Database};
+use chrono::{DateTime, Utc};
+use matcher::{GameTarget, ProcInfo};
+use serde::Serialize;
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, RwLock};
+use std::time::{Duration, Instant};
+use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
+use tauri::{AppHandle, Emitter, Manager};
+
+/// Prüfintervall
+const INTERVAL: Duration = Duration::from_secs(15);
+pub const SETTING_ENABLED: &str = "tracking.enabled";
+pub const EVENT_STATUS: &str = "tracker://status";
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RunningGame {
+    pub game_id: i64,
+    pub started_at: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrackerStatus {
+    pub enabled: bool,
+    pub running: Vec<RunningGame>,
+    /// Spiele, die ohne weitere Angaben nicht automatisch erkannt werden können
+    pub untrackable: Vec<i64>,
+}
+
+#[derive(Default)]
+struct Shared {
+    status: RwLock<TrackerStatus>,
+    poke: AtomicBool,
+    poke_at: Mutex<Option<Instant>>,
+}
+
+pub struct TrackerService {
+    shared: Arc<Shared>,
+}
+
+impl TrackerService {
+    pub fn start(app: AppHandle) -> Self {
+        let shared = Arc::new(Shared::default());
+        shared.poke.store(true, Ordering::Relaxed); // direkt beim Start einmal prüfen
+        let worker = shared.clone();
+        std::thread::Builder::new()
+            .name("darkcore-tracker".into())
+            .spawn(move || run(app, worker))
+            .expect("Tracker-Thread konnte nicht gestartet werden");
+        Self { shared }
+    }
+
+    pub fn status(&self) -> TrackerStatus {
+        self.shared.status.read().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// Sofort neu prüfen (z. B. wenn die Einstellung oder die Bibliothek geändert wurde).
+    pub fn poke(&self) {
+        self.shared.poke.store(true, Ordering::Relaxed);
+    }
+
+    /// In `delay` neu prüfen (z. B. kurz nach einem Spielstart, wenn der Spielprozess hochgefahren ist).
+    pub fn poke_after(&self, delay: Duration) {
+        *self.shared.poke_at.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now() + delay);
+    }
+}
+
+struct Active {
+    session_id: i64,
+    started_at: DateTime<Utc>,
+}
+
+fn own_exe_name() -> String {
+    std::env::current_exe()
+        .ok()
+        .and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_lowercase()))
+        .unwrap_or_default()
+}
+
+/// Liest die laufenden Prozesse (nur Name, Pfad, Startzeit) und ordnet sie den Spielen zu.
+fn scan(sys: &mut System, targets: &[GameTarget], own: &str) -> HashMap<i64, u64> {
+    sys.refresh_processes_specifics(
+        ProcessesToUpdate::All,
+        true,
+        ProcessRefreshKind::nothing().with_exe(UpdateKind::OnlyIfNotSet),
+    );
+    let procs: Vec<ProcInfo> = sys
+        .processes()
+        .values()
+        .map(|p| ProcInfo {
+            name: p.name().to_string_lossy().to_lowercase(),
+            path: p.exe().map(|e| e.display().to_string().to_lowercase()),
+            start_time: p.start_time(),
+        })
+        .collect();
+    matcher::running_games(targets, &procs, own)
+}
+
+fn run(app: AppHandle, shared: Arc<Shared>) {
+    let Ok(mut sys) = System::new() else { return };
+    let own = own_exe_name();
+    let mut active: HashMap<i64, Active> = HashMap::new();
+    let mut last_check: Option<Instant> = None;
+
+    loop {
+        std::thread::sleep(Duration::from_secs(1));
+        let due = last_check.is_none_or(|t| t.elapsed() >= INTERVAL);
+        let scheduled = {
+            let mut at = shared.poke_at.lock().unwrap_or_else(|e| e.into_inner());
+            let hit = at.is_some_and(|t| Instant::now() >= t);
+            if hit {
+                *at = None;
+            }
+            hit
+        };
+        if !(shared.poke.swap(false, Ordering::Relaxed) || due || scheduled) {
+            continue;
+        }
+        last_check = Some(Instant::now());
+
+        let db = app.state::<Database>();
+        let enabled = db::settings::get(&db, SETTING_ENABLED).ok().flatten().as_deref() != Some("0");
+        let now = Utc::now();
+
+        let targets: Vec<GameTarget> = db::games::list(&db)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|g| GameTarget {
+                id: g.id,
+                exe_path: g.exe_path,
+                install_path: g.install_path,
+                process_name: g.process_name,
+            })
+            .collect();
+
+        let running = if enabled { scan(&mut sys, &targets, &own) } else { HashMap::new() };
+
+        // Beendete Spiele → Sitzung abschließen
+        active.retain(|game_id, a| {
+            if running.contains_key(game_id) {
+                return true;
+            }
+            let _ = db::sessions::finish_tracked(&db, a.session_id, a.started_at, now);
+            false
+        });
+
+        // Laufende Spiele → neue Sitzung anlegen oder Stand aktualisieren
+        for (game_id, start_secs) in &running {
+            match active.get(game_id) {
+                Some(a) => {
+                    let _ = db::sessions::update_tracked(&db, a.session_id, a.started_at, now);
+                }
+                None => {
+                    // Echte Startzeit des Spielprozesses (auch wenn DARKCORE erst später gestartet wurde)
+                    let started_at = DateTime::from_timestamp(*start_secs as i64, 0)
+                        .filter(|t| *t <= now)
+                        .unwrap_or(now);
+                    if let Ok(session_id) = db::sessions::start_tracked(&db, *game_id, started_at) {
+                        let _ = db::sessions::update_tracked(&db, session_id, started_at, now);
+                        active.insert(*game_id, Active { session_id, started_at });
+                    }
+                }
+            }
+        }
+
+        // Status veröffentlichen (nur bei Änderung ein Ereignis an die Oberfläche)
+        let mut running_list: Vec<RunningGame> = active
+            .iter()
+            .map(|(id, a)| RunningGame { game_id: *id, started_at: db::sessions::iso(a.started_at) })
+            .collect();
+        running_list.sort_by_key(|r| r.game_id);
+        let mut untrackable: Vec<i64> = matcher::untrackable(&targets).into_iter().collect();
+        untrackable.sort_unstable();
+        let status = TrackerStatus { enabled, running: running_list, untrackable };
+
+        let changed = {
+            let mut current = shared.status.write().unwrap_or_else(|e| e.into_inner());
+            let changed = *current != status;
+            *current = status.clone();
+            changed
+        };
+        if changed {
+            let _ = app.emit(EVENT_STATUS, status);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Echter Test mit einem laufenden Prozess (ohne die Bibliothek des Nutzers anzufassen):
+    /// `cargo test live_detects_real_process -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn live_detects_real_process() {
+        // „Spiel“-Ordner mit einer Kopie von ping.exe anlegen
+        let dir = std::env::temp_dir().join(format!("DarkcoreTestGame-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let exe = dir.join("TestGame.exe");
+        std::fs::copy("C:\\Windows\\System32\\PING.EXE", &exe).unwrap();
+        let mut child = std::process::Command::new(&exe).args(["-n", "30", "127.0.0.1"]).spawn().unwrap();
+        std::thread::sleep(Duration::from_millis(800));
+
+        let target = GameTarget {
+            id: 42,
+            exe_path: String::new(), // absichtlich leer: Erkennung NUR über den Installationsordner
+            install_path: dir.display().to_string(),
+            process_name: String::new(),
+        };
+        let mut sys = System::new().unwrap();
+        let found = scan(&mut sys, &[target], "darkcore.exe");
+        child.kill().ok();
+        child.wait().ok();
+        std::thread::sleep(Duration::from_millis(300));
+        let _ = std::fs::remove_dir_all(&dir);
+
+        println!("Gefunden: {found:?}");
+        let start = *found.get(&42).expect("Testprozess wurde nicht erkannt");
+        let age = Utc::now().timestamp() - start as i64;
+        assert!((0..30).contains(&age), "Startzeit unplausibel: vor {age} s");
+
+        // Sitzung mit echter Startzeit anlegen und abschließen (In-Memory-Datenbank)
+        let db = Database::open_in_memory().unwrap();
+        let g = db::games::create(&db, db::games::GameInput { name: "Test".into(), ..Default::default() }).unwrap();
+        let started = DateTime::from_timestamp(start as i64, 0).unwrap();
+        let id = db::sessions::start_tracked(&db, g, started).unwrap();
+        let kept = db::sessions::finish_tracked(&db, id, started, started + chrono::Duration::minutes(5)).unwrap();
+        assert!(kept);
+        assert_eq!(db::sessions::list(&db, Some(g), 5, 0).unwrap()[0].duration_secs, 300);
+    }
+}

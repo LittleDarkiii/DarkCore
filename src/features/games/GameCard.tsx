@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { AlertTriangle, Play, Star } from "lucide-react";
 import { useGames } from "../../lib/store/games";
+import { useRunningSince } from "../../lib/store/tracker";
 import type { Game } from "../../lib/types";
 import { GameCover } from "./GameCover";
 
@@ -9,6 +10,7 @@ export function GameCard({ game }: { game: Game }) {
   const navigate = useNavigate();
   const { launch, toggleFavorite } = useGames();
   const canLaunch = game.exeExists;
+  const running = useRunningSince(game.id) != null;
 
   return (
     <article
@@ -43,6 +45,7 @@ export function GameCard({ game }: { game: Game }) {
         >
           <Star />
         </button>
+        {running && <span className="dc-runbadge dc-gamecard__running">Läuft</span>}
         {!game.exeExists && (
           <span className="dc-gamecard__warn" title={game.exePath ? "EXE wurde nicht gefunden" : "Keine EXE hinterlegt"}>
             <AlertTriangle />

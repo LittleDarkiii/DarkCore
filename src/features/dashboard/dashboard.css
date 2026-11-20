@@ -251,6 +251,29 @@
   cursor: not-allowed;
 }
 
+/* ── Gesamtspielzeit ─────────────────────────────────── */
+.dc-playwidget {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--dc-space-3);
+  height: 100%;
+}
+.dc-playwidget__total {
+  display: flex;
+  flex-direction: column;
+}
+.dc-playwidget__value {
+  font-family: var(--dc-font-display);
+  font-size: var(--dc-text-2xl);
+  font-weight: 700;
+  line-height: 1.1;
+}
+.dc-playwidget__sub {
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-secondary);
+}
+
 /* ── PC-Auslastung ───────────────────────────────────── */
 .dc-syswidget {
   display: flex;

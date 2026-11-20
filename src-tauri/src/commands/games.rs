@@ -6,6 +6,7 @@ use crate::db::Database;
 use crate::error::{AppError, AppResult};
 use crate::launcher;
 use crate::paths::AppPaths;
+use crate::tracker::TrackerService;
 use serde::Serialize;
 use std::path::Path;
 use tauri::{AppHandle, Manager, State};
@@ -104,10 +105,17 @@ pub fn set_game_settings(db: State<'_, Database>, id: i64, settings: Vec<GameSet
 }
 
 #[tauri::command]
-pub fn launch_game(db: State<'_, Database>, paths: State<'_, AppPaths>, id: i64) -> AppResult<GameDto> {
+pub fn launch_game(
+    db: State<'_, Database>,
+    paths: State<'_, AppPaths>,
+    tracker: State<'_, TrackerService>,
+    id: i64,
+) -> AppResult<GameDto> {
     let game = repo::get(&db, id)?;
     launcher::launch(&game.exe_path, &game.launch_args, &game.install_path)?;
     repo::mark_played(&db, id)?;
+    // Kurz warten, bis der Spielprozess läuft, dann gezielt erfassen.
+    tracker.poke_after(std::time::Duration::from_secs(6));
     Ok(to_dto(repo::get(&db, id)?, &paths))
 }
 

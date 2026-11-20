@@ -1,14 +1,42 @@
+import { Link } from "react-router-dom";
 import { Timer } from "lucide-react";
+import { BarChart } from "../../../components/charts";
 import { EmptyState } from "../../../components/ui";
+import { formatDayLabel, formatHoursShort, formatPlaytime, parseDay } from "../../../lib/format";
+import { useStats } from "../../../lib/hooks/useStats";
 
-// Datenquelle (play_sessions) entsteht in Phase 5. Bis dahin: ehrlicher Leerzustand.
+const weekdayShort = new Intl.DateTimeFormat("de-DE", { weekday: "narrow" });
+
+/** Gesamtspielzeit + diese Woche + Mini-Verlauf der letzten 7 Tage. */
 export function PlaytimeWidget() {
+  const { stats } = useStats();
+  if (!stats) return null;
+
+  if (stats.sessionCount === 0) {
+    return (
+      <EmptyState
+        compact
+        icon={<Timer />}
+        title="Noch keine Spielzeit"
+        text="Starte ein Spiel – DARKCORE erfasst die Zeit automatisch."
+      />
+    );
+  }
+
+  const last7 = stats.daily.slice(-7).map((b, i, arr) => ({
+    label: weekdayShort.format(parseDay(b.start)),
+    title: formatDayLabel(b.start),
+    value: b.secs,
+    current: i === arr.length - 1,
+  }));
+
   return (
-    <EmptyState
-      compact
-      icon={<Timer />}
-      title="Noch keine Spielzeit erfasst"
-      text="Die Erfassung startet mit den Statistiken in Phase 5."
-    />
+    <Link to="/statistics" className="dc-playwidget" title="Zu den Statistiken">
+      <div className="dc-playwidget__total">
+        <span className="dc-playwidget__value">{formatPlaytime(stats.totalSecs)}</span>
+        <span className="dc-playwidget__sub">Diese Woche: {formatPlaytime(stats.weekSecs)}</span>
+      </div>
+      <BarChart ariaLabel="Spielzeit der letzten 7 Tage" data={last7} height={92} format={formatPlaytime} formatAxis={formatHoursShort} />
+    </Link>
   );
 }

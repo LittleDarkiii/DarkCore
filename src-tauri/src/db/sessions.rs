@@ -1,0 +1,249 @@
+//! Spielsitzungen: automatisch erfasst („tracked“) oder von Hand eingetragen („manual“).
+
+use super::Database;
+use crate::error::{AppError, AppResult};
+use chrono::{DateTime, Utc};
+use rusqlite::{params, Row};
+use serde::Serialize;
+
+/// Kürzere automatisch erfasste Sitzungen werden verworfen (z. B. Spiel nur kurz geöffnet/abgestürzt).
+pub const MIN_TRACKED_SECS: i64 = 60;
+/// Obergrenze für eine einzelne, von Hand eingetragene Sitzung.
+pub const MAX_MANUAL_SECS: i64 = 24 * 3600;
+
+pub fn iso(t: DateTime<Utc>) -> String {
+    t.format("%Y-%m-%dT%H:%M:%SZ").to_string()
+}
+
+pub fn parse_iso(s: &str) -> Option<DateTime<Utc>> {
+    DateTime::parse_from_rfc3339(s).ok().map(|d| d.with_timezone(&Utc))
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Session {
+    pub id: i64,
+    pub game_id: i64,
+    pub game_name: String,
+    pub started_at: String,
+    pub ended_at: String,
+    pub duration_secs: i64,
+    pub source: String,
+    pub note: String,
+}
+
+/// Minimale Sitzungsdaten für die Statistik-Berechnung.
+#[derive(Debug, Clone)]
+pub struct StatSession {
+    pub game_id: i64,
+    pub started_at: DateTime<Utc>,
+    pub duration_secs: i64,
+}
+
+fn row_to_session(r: &Row) -> rusqlite::Result<Session> {
+    Ok(Session {
+        id: r.get(0)?,
+        game_id: r.get(1)?,
+        game_name: r.get(2)?,
+        started_at: r.get(3)?,
+        ended_at: r.get(4)?,
+        duration_secs: r.get(5)?,
+        source: r.get(6)?,
+        note: r.get(7)?,
+    })
+}
+
+// ── Automatische Erfassung ───────────────────────────────────
+
+/// Beginnt eine erfasste Sitzung und merkt sich den Start als „zuletzt gespielt“.
+pub fn start_tracked(db: &Database, game_id: i64, started_at: DateTime<Utc>) -> AppResult<i64> {
+    let start = iso(started_at);
+    db.with(|c| {
+        let tx = c.unchecked_transaction()?;
+        tx.execute(
+            "INSERT INTO play_sessions (game_id, started_at, ended_at, duration_secs, source)
+             VALUES (?1, ?2, ?2, 0, 'tracked')",
+            params![game_id, start],
+        )?;
+        let id = tx.last_insert_rowid();
+        tx.execute(
+            "UPDATE games SET last_played_at = ?1
+             WHERE id = ?2 AND (last_played_at IS NULL OR last_played_at < ?1)",
+            params![start, game_id],
+        )?;
+        tx.commit()?;
+        Ok(id)
+    })
+}
+
+/// Schreibt den aktuellen Stand einer laufenden Sitzung (absturzsicher: bei einem Absturz
+/// von DARKCORE bleibt die Spielzeit bis zum letzten Stand erhalten).
+pub fn update_tracked(db: &Database, id: i64, started_at: DateTime<Utc>, now: DateTime<Utc>) -> AppResult<()> {
+    let duration = (now - started_at).num_seconds().max(0);
+    db.with(|c| {
+        c.execute(
+            "UPDATE play_sessions SET ended_at = ?1, duration_secs = ?2 WHERE id = ?3",
+            params![iso(now), duration, id],
+        )
+    })?;
+    Ok(())
+}
+
+/// Beendet eine Sitzung. Zu kurze Sitzungen werden gelöscht. Gibt true zurück, wenn sie behalten wurde.
+pub fn finish_tracked(db: &Database, id: i64, started_at: DateTime<Utc>, now: DateTime<Utc>) -> AppResult<bool> {
+    if (now - started_at).num_seconds() < MIN_TRACKED_SECS {
+        db.with(|c| c.execute("DELETE FROM play_sessions WHERE id = ?1", [id]))?;
+        return Ok(false);
+    }
+    update_tracked(db, id, started_at, now)?;
+    Ok(true)
+}
+
+// ── Manuelle Einträge ────────────────────────────────────────
+
+pub fn add_manual(
+    db: &Database,
+    game_id: i64,
+    started_at: DateTime<Utc>,
+    duration_secs: i64,
+    note: &str,
+    now: DateTime<Utc>,
+) -> AppResult<i64> {
+    if !(60..=MAX_MANUAL_SECS).contains(&duration_secs) {
+        return Err(AppError::Invalid("Die Dauer muss zwischen 1 Minute und 24 Stunden liegen".into()));
+    }
+    if started_at > now {
+        return Err(AppError::Invalid("Der Startzeitpunkt liegt in der Zukunft".into()));
+    }
+    let note = note.trim();
+    if note.chars().count() > 200 {
+        return Err(AppError::Invalid("Die Notiz darf höchstens 200 Zeichen lang sein".into()));
+    }
+    let ended = started_at + chrono::Duration::seconds(duration_secs);
+    db.with(|c| {
+        let exists: i64 = c.query_row("SELECT COUNT(*) FROM games WHERE id = ?1", [game_id], |r| r.get(0))?;
+        if exists == 0 {
+            return Ok(None);
+        }
+        let tx = c.unchecked_transaction()?;
+        tx.execute(
+            "INSERT INTO play_sessions (game_id, started_at, ended_at, duration_secs, source, note)
+             VALUES (?1, ?2, ?3, ?4, 'manual', ?5)",
+            params![game_id, iso(started_at), iso(ended), duration_secs, note],
+        )?;
+        let id = tx.last_insert_rowid();
+        tx.execute(
+            "UPDATE games SET last_played_at = ?1
+             WHERE id = ?2 AND (last_played_at IS NULL OR last_played_at < ?1)",
+            params![iso(started_at), game_id],
+        )?;
+        tx.commit()?;
+        Ok(Some(id))
+    })?
+    .ok_or_else(|| AppError::NotFound(format!("Spiel #{game_id}")))
+}
+
+pub fn delete(db: &Database, id: i64) -> AppResult<()> {
+    let n = db.with(|c| c.execute("DELETE FROM play_sessions WHERE id = ?1", [id]))?;
+    if n == 0 {
+        return Err(AppError::NotFound(format!("Sitzung #{id}")));
+    }
+    Ok(())
+}
+
+// ── Lesen ────────────────────────────────────────────────────
+
+/// Sitzungsverlauf, neueste zuerst.
+pub fn list(db: &Database, game_id: Option<i64>, limit: i64, offset: i64) -> AppResult<Vec<Session>> {
+    db.with(|c| {
+        let mut stmt = c.prepare(
+            "SELECT s.id, s.game_id, g.name, s.started_at, s.ended_at, s.duration_secs, s.source, s.note
+             FROM play_sessions s JOIN games g ON g.id = s.game_id
+             WHERE (?1 IS NULL OR s.game_id = ?1)
+             ORDER BY s.started_at DESC, s.id DESC LIMIT ?2 OFFSET ?3",
+        )?;
+        let rows = stmt.query_map(params![game_id, limit.clamp(1, 500), offset.max(0)], row_to_session)?;
+        rows.collect()
+    })
+}
+
+pub fn for_stats(db: &Database, game_id: Option<i64>) -> AppResult<Vec<StatSession>> {
+    let raw: Vec<(i64, String, i64)> = db.with(|c| {
+        let mut stmt = c.prepare(
+            "SELECT game_id, started_at, duration_secs FROM play_sessions
+             WHERE (?1 IS NULL OR game_id = ?1) AND duration_secs > 0",
+        )?;
+        let rows = stmt.query_map([game_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
+        rows.collect()
+    })?;
+    Ok(raw
+        .into_iter()
+        .filter_map(|(game_id, start, duration_secs)| {
+            Some(StatSession { game_id, started_at: parse_iso(&start)?, duration_secs })
+        })
+        .collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::games::{self, GameInput};
+
+    fn game(db: &Database) -> i64 {
+        games::create(db, GameInput { name: "Test".into(), ..Default::default() }).unwrap()
+    }
+
+    fn t(s: &str) -> DateTime<Utc> {
+        parse_iso(s).unwrap()
+    }
+
+    #[test]
+    fn tracked_session_lifecycle() {
+        let db = Database::open_in_memory().unwrap();
+        let g = game(&db);
+        let start = t("2026-11-20T18:00:00Z");
+        let id = start_tracked(&db, g, start).unwrap();
+        update_tracked(&db, id, start, t("2026-11-20T18:30:00Z")).unwrap();
+        assert!(finish_tracked(&db, id, start, t("2026-11-20T19:00:00Z")).unwrap());
+
+        let s = &list(&db, Some(g), 10, 0).unwrap()[0];
+        assert_eq!(s.duration_secs, 3600);
+        assert_eq!(s.source, "tracked");
+        assert_eq!(s.ended_at, "2026-11-20T19:00:00Z");
+        assert_eq!(games::get(&db, g).unwrap().last_played_at.as_deref(), Some("2026-11-20T18:00:00Z"));
+    }
+
+    #[test]
+    fn short_tracked_sessions_are_discarded() {
+        let db = Database::open_in_memory().unwrap();
+        let g = game(&db);
+        let start = t("2026-11-20T18:00:00Z");
+        let id = start_tracked(&db, g, start).unwrap();
+        assert!(!finish_tracked(&db, id, start, t("2026-11-20T18:00:30Z")).unwrap());
+        assert!(list(&db, None, 10, 0).unwrap().is_empty());
+    }
+
+    #[test]
+    fn manual_entries_are_validated() {
+        let db = Database::open_in_memory().unwrap();
+        let g = game(&db);
+        let now = t("2026-11-20T20:00:00Z");
+        assert!(add_manual(&db, g, t("2026-11-20T10:00:00Z"), 30, "", now).is_err()); // zu kurz
+        assert!(add_manual(&db, g, t("2026-11-21T10:00:00Z"), 3600, "", now).is_err()); // Zukunft
+        assert!(matches!(add_manual(&db, 999, t("2026-11-20T10:00:00Z"), 3600, "", now), Err(AppError::NotFound(_))));
+        let id = add_manual(&db, g, t("2026-11-20T10:00:00Z"), 5400, " Ranked ", now).unwrap();
+        let s = &list(&db, None, 10, 0).unwrap()[0];
+        assert_eq!((s.id, s.duration_secs, s.note.as_str(), s.ended_at.as_str()), (id, 5400, "Ranked", "2026-11-20T11:30:00Z"));
+        delete(&db, id).unwrap();
+        assert!(matches!(delete(&db, id), Err(AppError::NotFound(_))));
+    }
+
+    #[test]
+    fn deleting_a_game_removes_its_sessions() {
+        let db = Database::open_in_memory().unwrap();
+        let g = game(&db);
+        add_manual(&db, g, t("2026-11-20T10:00:00Z"), 600, "", t("2026-11-20T20:00:00Z")).unwrap();
+        games::delete(&db, g).unwrap();
+        assert!(for_stats(&db, None).unwrap().is_empty());
+    }
+}

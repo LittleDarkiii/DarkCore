@@ -2,6 +2,7 @@
 
 pub mod games;
 mod migrations;
+pub mod sessions;
 pub mod settings;
 
 use crate::error::{AppError, AppResult};

@@ -1,0 +1,67 @@
+//! Commands für Statistiken, Spielsitzungen und den Spielzeit-Tracker.
+
+use crate::db::sessions::{self, Session};
+use crate::db::{self, Database};
+use crate::error::{AppError, AppResult};
+use crate::stats::{self, Stats};
+use crate::tracker::{TrackerService, TrackerStatus, SETTING_ENABLED};
+use tauri::State;
+
+/// Statistik für alle Spiele (game_id = null) oder ein einzelnes Spiel.
+#[tauri::command]
+pub fn get_stats(db: State<'_, Database>, game_id: Option<i64>) -> AppResult<Stats> {
+    let sessions = sessions::for_stats(&db, game_id)?;
+    Ok(stats::compute(&sessions, chrono::Local::now()))
+}
+
+#[tauri::command]
+pub fn list_sessions(
+    db: State<'_, Database>,
+    game_id: Option<i64>,
+    limit: Option<i64>,
+    offset: Option<i64>,
+) -> AppResult<Vec<Session>> {
+    sessions::list(&db, game_id, limit.unwrap_or(50), offset.unwrap_or(0))
+}
+
+/// Spielzeit von Hand eintragen. `started_at` als ISO-Zeitpunkt (z. B. aus dem Formular).
+#[tauri::command]
+pub fn add_manual_session(
+    db: State<'_, Database>,
+    game_id: i64,
+    started_at: String,
+    duration_minutes: i64,
+    note: Option<String>,
+) -> AppResult<i64> {
+    let start = sessions::parse_iso(&started_at).ok_or_else(|| AppError::Invalid("Ungültiger Startzeitpunkt".into()))?;
+    sessions::add_manual(
+        &db,
+        game_id,
+        start,
+        duration_minutes.saturating_mul(60),
+        note.as_deref().unwrap_or(""),
+        chrono::Utc::now(),
+    )
+}
+
+#[tauri::command]
+pub fn delete_session(db: State<'_, Database>, id: i64) -> AppResult<()> {
+    sessions::delete(&db, id)
+}
+
+#[tauri::command]
+pub fn tracker_status(tracker: State<'_, TrackerService>) -> TrackerStatus {
+    tracker.status()
+}
+
+/// Automatische Erfassung an-/ausschalten.
+#[tauri::command]
+pub fn set_tracking_enabled(
+    db: State<'_, Database>,
+    tracker: State<'_, TrackerService>,
+    enabled: bool,
+) -> AppResult<()> {
+    db::settings::set(&db, SETTING_ENABLED, if enabled { "1" } else { "0" })?;
+    tracker.poke();
+    Ok(())
+}

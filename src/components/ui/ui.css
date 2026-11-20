@@ -314,6 +314,83 @@ select.dc-input option {
   cursor: pointer;
 }
 
+/* ── Schalter ────────────────────────────────────────── */
+.dc-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dc-space-3);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--dc-text-secondary);
+  font-size: var(--dc-text-sm);
+  cursor: pointer;
+}
+.dc-toggle:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.dc-toggle__track {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: var(--dc-bg-elevated);
+  border: 1px solid var(--dc-border-strong);
+  transition: background var(--dc-dur) var(--dc-ease), border-color var(--dc-dur) var(--dc-ease);
+}
+.dc-toggle__thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--dc-text-secondary);
+  transition: transform var(--dc-dur) var(--dc-ease), background var(--dc-dur) var(--dc-ease);
+}
+.dc-toggle.is-on {
+  color: var(--dc-text-primary);
+}
+.dc-toggle.is-on .dc-toggle__track {
+  background: var(--dc-accent);
+  border-color: var(--dc-accent);
+}
+.dc-toggle.is-on .dc-toggle__thumb {
+  transform: translateX(16px);
+  background: #fff;
+}
+
+/* ── Segment-Auswahl (Tabs) ──────────────────────────── */
+.dc-segmented {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--dc-bg-secondary);
+  border: 1px solid var(--dc-border);
+  border-radius: var(--dc-radius-sm);
+}
+.dc-segmented button {
+  height: 26px;
+  padding: 0 var(--dc-space-3);
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--dc-text-secondary);
+  font-size: var(--dc-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background var(--dc-dur-fast) var(--dc-ease), color var(--dc-dur-fast) var(--dc-ease);
+}
+.dc-segmented button:hover {
+  color: var(--dc-text-primary);
+}
+.dc-segmented button.is-active {
+  background: var(--dc-bg-elevated);
+  color: var(--dc-text-primary);
+}
+
 /* ── Tags ────────────────────────────────────────────── */
 .dc-tags {
   display: flex;

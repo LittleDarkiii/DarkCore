@@ -26,14 +26,15 @@ const EMPTY: GameInput = {
   exePath: "",
   launchArgs: "",
   installPath: "",
+  processName: "",
   favorite: false,
   categories: [],
 };
 
 function toInput(game?: Game): GameInput {
   if (!game) return { ...EMPTY };
-  const { name, description, coverFile, exePath, launchArgs, installPath, favorite, categories } = game;
-  return { name, description, coverFile, exePath, launchArgs, installPath, favorite, categories };
+  const { name, description, coverFile, exePath, launchArgs, installPath, processName, favorite, categories } = game;
+  return { name, description, coverFile, exePath, launchArgs, installPath, processName, favorite, categories };
 }
 
 /** „C:\Games\Valorant\VALORANT.exe“ → Ordner + Name ohne Endung */
@@ -74,12 +75,14 @@ export function GameFormDialog({ open, game, onClose, onSaved }: GameFormDialogP
     });
     if (typeof path !== "string") return;
     const { dir, stem } = splitPath(path);
+    // Bei Verknüpfungen (.lnk/.url) ist der Ordner meist der Desktop – kein sinnvoller Installationspfad.
+    const isExe = path.toLowerCase().endsWith(".exe");
     setForm((f) => ({
       ...f,
       exePath: path,
       // Praktische Vorschläge, falls noch leer
       name: f.name || stem,
-      installPath: f.installPath || dir,
+      installPath: f.installPath || (isExe ? dir : ""),
     }));
 
     // Installiertes Steam-Spiel? Dann Cover direkt aus dem lokalen Steam-Cache übernehmen (offline).
@@ -238,6 +241,19 @@ export function GameFormDialog({ open, game, onClose, onSaved }: GameFormDialogP
               />
             </Field>
           </div>
+
+          <Field
+            label="Prozessname (optional)"
+            hint="Für die Spielzeit-Erfassung. Normalerweise nicht nötig: DARKCORE erkennt jedes Programm aus dem Installationsordner. Nur angeben, wenn das Spiel woanders liegt – z. B. VALORANT-Win64-Shipping.exe (siehe Task-Manager → Details)."
+          >
+            <input
+              className="dc-input"
+              value={form.processName}
+              maxLength={120}
+              placeholder="z. B. Spiel-Win64-Shipping.exe"
+              onChange={(e) => patch({ processName: e.target.value })}
+            />
+          </Field>
 
           <Field label="Kategorien" hint="Enter oder Komma zum Hinzufügen – z. B. Shooter, Koop, Competitive">
             <TagInput

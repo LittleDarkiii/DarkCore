@@ -541,7 +541,71 @@
   align-items: center;
 }
 
+/* Spielzeit auf dem Profil */
+.dc-gamestats {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: var(--dc-space-6);
+  align-items: start;
+}
+.dc-gamestats__numbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--dc-space-3);
+}
+.dc-gamestats__numbers div {
+  display: flex;
+  flex-direction: column;
+  padding: var(--dc-space-2) var(--dc-space-3);
+  background: var(--dc-bg-secondary);
+  border: 1px solid var(--dc-border);
+  border-radius: var(--dc-radius-sm);
+}
+.dc-gamestats__numbers span {
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-muted);
+}
+.dc-gamestats__numbers b {
+  font-family: var(--dc-font-display);
+  font-size: var(--dc-text-lg);
+  font-variant-numeric: tabular-nums;
+}
+.dc-warn-text {
+  color: var(--dc-warning);
+}
+
+/* „Läuft gerade“-Kennzeichnung */
+.dc-runbadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: var(--dc-space-3);
+  padding: 2px var(--dc-space-2);
+  border-radius: var(--dc-radius-sm);
+  background: var(--dc-accent);
+  color: #fff;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+.dc-runbadge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+  animation: dc-pulse 1.6s ease-in-out infinite;
+}
+.dc-gamecard__running {
+  position: absolute;
+  left: var(--dc-space-2);
+  bottom: var(--dc-space-2);
+  margin: 0;
+}
+
 @media (max-width: 1280px) {
+  .dc-gamestats {
+    grid-template-columns: 1fr;
+  }
   .dc-profile-grid {
     grid-template-columns: 1fr;
   }
