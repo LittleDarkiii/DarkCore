@@ -311,6 +311,17 @@ pub fn set_notes(db: &Database, id: i64, notes: &str) -> AppResult<()> {
     expect_changed(n, id)
 }
 
+/// Setzt nur das Cover (für die automatische Cover-Suche).
+pub fn set_cover(db: &Database, id: i64, cover_file: &str) -> AppResult<()> {
+    let n = db.with(|c| {
+        c.execute(
+            &format!("UPDATE games SET cover_file = ?1, updated_at = {NOW} WHERE id = ?2"),
+            params![cover_file, id],
+        )
+    })?;
+    expect_changed(n, id)
+}
+
 pub fn mark_played(db: &Database, id: i64) -> AppResult<()> {
     let n = db.with(|c| c.execute(&format!("UPDATE games SET last_played_at = {NOW} WHERE id = ?1"), [id]))?;
     expect_changed(n, id)

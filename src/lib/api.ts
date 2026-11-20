@@ -3,7 +3,9 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import type {
   AppInfo,
+  AutoCoverReport,
   CategoryCount,
+  CoverCandidate,
   CoverRef,
   Game,
   GameInput,
@@ -38,4 +40,12 @@ export const api = {
   launchGame: (id: number) => invoke<Game>("launch_game", { id }),
   openGameFolder: (id: number) => invoke<void>("open_game_folder", { id }),
   importCover: (source: string) => invoke<CoverRef>("import_cover", { source }),
+
+  // Automatische Cover (Steam)
+  /** Offline: Cover eines installierten Steam-Spiels aus dem Steam-Cache. */
+  detectCover: (exePath: string) => invoke<CoverRef | null>("detect_cover", { exePath }),
+  /** Online: Vorschläge aus dem Steam-Shop (überträgt nur den Namen). */
+  findCovers: (name: string, exePath: string) => invoke<CoverCandidate[]>("find_covers", { name, exePath }),
+  fetchCover: (appId: number) => invoke<CoverRef>("fetch_cover", { appId }),
+  autoFillCovers: () => invoke<AutoCoverReport>("auto_fill_covers"),
 };

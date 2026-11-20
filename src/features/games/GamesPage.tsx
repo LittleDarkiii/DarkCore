@@ -1,8 +1,11 @@
 // My Games – die Spielebibliothek mit Suche, Filtern und Sortierung.
 import { useMemo, useState } from "react";
-import { Gamepad2, Plus, Search, SearchX, Star } from "lucide-react";
+import { Gamepad2, Loader2, Plus, Search, SearchX, Star, Wand2 } from "lucide-react";
 import { Button, EmptyState, PageHeader } from "../../components/ui";
+import { api } from "../../lib/api";
+import { errorText } from "../../lib/format";
 import { useGames } from "../../lib/store/games";
+import { toast } from "../../lib/store/toasts";
 import type { Game } from "../../lib/types";
 import { GameCard } from "./GameCard";
 import { GameFormDialog } from "./GameFormDialog";
@@ -23,6 +26,31 @@ export function GamesPage() {
   const [category, setCategory] = useState("");
   const [sort, setSort] = useState<SortKey>("name");
   const [adding, setAdding] = useState(false);
+  const [fillingCovers, setFillingCovers] = useState(false);
+  const reload = useGames((s) => s.load);
+  const withoutCover = games.filter((g) => !g.coverFile).length;
+
+  /** Lädt automatisch Cover für alle Spiele ohne Bild und meldet das Ergebnis. */
+  async function fillCovers() {
+    setFillingCovers(true);
+    try {
+      const report = await api.autoFillCovers();
+      await reload();
+      if (report.updated) {
+        toast.success(`${report.updated} Cover geladen`);
+      }
+      if (report.notFound.length) {
+        toast.info(`Kein passendes Cover bei Steam: ${report.notFound.join(", ")} – bitte manuell wählen.`);
+      }
+      if (report.failed.length) {
+        toast.error(`Fehler beim Laden: ${report.failed.join(", ")}`);
+      }
+    } catch (e) {
+      toast.error(errorText(e));
+    } finally {
+      setFillingCovers(false);
+    }
+  }
 
   const categories = useMemo(
     () => [...new Set(games.flatMap((g) => g.categories))].sort((a, b) => a.localeCompare(b, "de")),
@@ -61,9 +89,22 @@ export function GamesPage() {
             : "Deine komplette Spielebibliothek an einem Ort."
         }
         actions={
-          <Button icon={<Plus />} onClick={() => setAdding(true)}>
-            Spiel hinzufügen
-          </Button>
+          <>
+            {withoutCover > 0 && (
+              <Button
+                variant="secondary"
+                icon={fillingCovers ? <Loader2 className="dc-spin" /> : <Wand2 />}
+                disabled={fillingCovers}
+                title="Sucht über Steam (lokal und online) Cover für alle Spiele ohne Bild. Übertragen werden nur Spielnamen."
+                onClick={() => void fillCovers()}
+              >
+                {fillingCovers ? "Suche Cover …" : `Cover laden (${withoutCover})`}
+              </Button>
+            )}
+            <Button icon={<Plus />} onClick={() => setAdding(true)}>
+              Spiel hinzufügen
+            </Button>
+          </>
         }
       />
 

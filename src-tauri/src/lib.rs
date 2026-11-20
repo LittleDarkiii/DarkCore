@@ -1,6 +1,7 @@
 //! DARKCORE Backend – verbindet Datenbank, Commands und Fenster.
 
 mod commands;
+mod covers;
 mod db;
 mod error;
 mod launcher;
@@ -38,6 +39,10 @@ pub fn run() {
             commands::games::launch_game,
             commands::games::open_game_folder,
             commands::games::import_cover,
+            commands::games::detect_cover,
+            commands::games::find_covers,
+            commands::games::fetch_cover,
+            commands::games::auto_fill_covers,
         ])
         .run(tauri::generate_context!())
         .expect("DARKCORE konnte nicht gestartet werden");

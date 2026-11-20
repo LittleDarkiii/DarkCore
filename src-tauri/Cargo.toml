@@ -23,6 +23,10 @@ thiserror = "2"
 tauri-plugin-dialog = "2"
 # Eindeutige Dateinamen für importierte Cover
 uuid = { version = "1", features = ["v4"] }
+# HTTP-Client für die Cover-Suche (nur auf Klick des Nutzers)
+ureq = { version = "2", features = ["json"] }
+# Windows-Registry lesen (z. B. Steam-Installationspfad)
+winreg = "0.56.0"
 
 # Release-Build: klein und schnell.
 [profile.release]

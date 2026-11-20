@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
@@ -11,14 +11,30 @@ interface ModalProps {
   width?: number;
 }
 
+/** Offene Dialoge, oberster zuletzt. Esc schließt nur den obersten (wichtig bei Dialog-im-Dialog). */
+const stack: string[] = [];
+
 /** Dialogfenster über der App. Schließt mit Esc oder Klick auf den dunklen Hintergrund. */
 export function Modal({ open, title, onClose, children, footer, width = 560 }: ModalProps) {
+  const id = useId();
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    stack.push(id);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && stack[stack.length - 1] === id) {
+        e.stopPropagation();
+        closeRef.current();
+      }
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      stack.splice(stack.indexOf(id), 1);
+    };
+  }, [open, id]);
 
   if (!open) return null;
 

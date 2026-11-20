@@ -56,3 +56,17 @@ export interface CoverRef {
   file: string;
   path: string;
 }
+
+export interface CoverCandidate {
+  appId: number;
+  title: string;
+  imageUrl: string;
+  /** Auf diesem PC installiert (über den EXE-Pfad erkannt). */
+  installed: boolean;
+}
+
+export interface AutoCoverReport {
+  updated: number;
+  notFound: string[];
+  failed: string[];
+}

@@ -1,13 +1,14 @@
 // Formular „Spiel hinzufügen“ / „Spiel bearbeiten“.
 import { useEffect, useState } from "react";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
-import { FileSearch, FolderOpen, ImagePlus, Trash2 } from "lucide-react";
+import { FileSearch, FolderOpen, ImagePlus, Trash2, Wand2 } from "lucide-react";
 import { Button, Field, Modal, TagInput } from "../../components/ui";
 import { api, isTauri } from "../../lib/api";
 import { errorText } from "../../lib/format";
 import { useGames } from "../../lib/store/games";
 import { toast } from "../../lib/store/toasts";
 import type { Game, GameInput } from "../../lib/types";
+import { CoverSearchDialog } from "./CoverSearchDialog";
 import { GameCover } from "./GameCover";
 
 interface GameFormDialogProps {
@@ -48,6 +49,7 @@ export function GameFormDialog({ open, game, onClose, onSaved }: GameFormDialogP
   const [coverPath, setCoverPath] = useState<string | null>(game?.coverPath ?? null);
   const [categorySuggestions, setCategorySuggestions] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [searchingCover, setSearchingCover] = useState(false);
 
   // Beim Öffnen Formular zurücksetzen und Kategorie-Vorschläge laden.
   useEffect(() => {
@@ -79,6 +81,20 @@ export function GameFormDialog({ open, game, onClose, onSaved }: GameFormDialogP
       name: f.name || stem,
       installPath: f.installPath || dir,
     }));
+
+    // Installiertes Steam-Spiel? Dann Cover direkt aus dem lokalen Steam-Cache übernehmen (offline).
+    if (!form.coverFile) {
+      try {
+        const cover = await api.detectCover(path);
+        if (cover) {
+          patch({ coverFile: cover.file });
+          setCoverPath(cover.path);
+          toast.info("Cover aus deiner Steam-Bibliothek übernommen");
+        }
+      } catch {
+        // Kein Cover gefunden – kein Problem, Nutzer kann manuell wählen.
+      }
+    }
   }
 
   async function pickFolder() {
@@ -146,9 +162,18 @@ export function GameFormDialog({ open, game, onClose, onSaved }: GameFormDialogP
       >
         <div className="dc-gameform__cover">
           <GameCover name={form.name} coverPath={coverPath} />
+          <Button
+            size="sm"
+            className="dc-gameform__autocover"
+            icon={<Wand2 />}
+            disabled={!form.name.trim() && !form.exePath}
+            onClick={() => setSearchingCover(true)}
+          >
+            Automatisch suchen
+          </Button>
           <div className="dc-gameform__coveractions">
             <Button size="sm" variant="secondary" icon={<ImagePlus />} onClick={() => void pickCover()}>
-              {coverPath ? "Ändern" : "Cover wählen"}
+              {coverPath ? "Eigenes Bild" : "Cover wählen"}
             </Button>
             {coverPath && (
               <button
@@ -239,6 +264,17 @@ export function GameFormDialog({ open, game, onClose, onSaved }: GameFormDialogP
           </label>
         </div>
       </form>
+
+      <CoverSearchDialog
+        open={searchingCover}
+        initialQuery={form.name}
+        exePath={form.exePath}
+        onClose={() => setSearchingCover(false)}
+        onPick={(cover) => {
+          patch({ coverFile: cover.file });
+          setCoverPath(cover.path);
+        }}
+      />
     </Modal>
   );
 }

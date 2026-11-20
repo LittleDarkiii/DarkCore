@@ -17,6 +17,9 @@ pub enum AppError {
     #[error("Start fehlgeschlagen: {0}")]
     Launch(String),
 
+    #[error("Netzwerkfehler: {0}")]
+    Network(String),
+
     #[error("Interner Fehler: {0}")]
     Internal(String),
 }

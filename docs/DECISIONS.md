@@ -75,6 +75,19 @@ Tabelle `game_notes`.
 **Warum:** Einfacher und für den Zweck (Crosshair-Codes, Taktiken, Erinnerungen) ausreichend.
 Persönliche Einstellungen liegen als geordnete Schlüssel/Wert-Liste in `game_settings`.
 
+### D-016 · Automatische Cover über Steam (Phase 3, Erweiterung)
+**Entscheidung:** Drei Wege, alle über `src-tauri/src/covers.rs`:
+1. **Offline beim EXE-Auswählen:** Liegt die EXE unter `steamapps\common\<Ordner>` (oder ist eine
+   `steam://rungameid/`-Verknüpfung), wird die App-ID über `appmanifest_*.acf` ermittelt und das Cover aus dem
+   lokalen Steam-Cache (`appcache\librarycache`) übernommen. Kein Netzwerkzugriff.
+2. **„Automatisch suchen“ im Formular:** Steam-Shop-Suche, Nutzer wählt das passende Bild aus.
+3. **„Cover laden“ in der Bibliothek:** für alle Spiele ohne Cover; Online-Treffer nur bei exakt passendem
+   Namen (lieber kein Cover als ein falsches).
+**Datenschutz:** Online-Zugriffe nur auf Klick; übertragen werden nur Spielname bzw. App-ID.
+**Grenze:** Spiele, die es nicht auf Steam gibt (z. B. Valorant, League of Legends), werden nicht gefunden.
+Mögliche Erweiterung: SteamGridDB mit eigenem, kostenlosem API-Schlüssel des Nutzers.
+**Verworfen:** IGDB/RAWG (Konto + Schlüssel nötig), Bilder von Websites „scrapen“ (unzuverlässig, rechtlich heikel).
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.
