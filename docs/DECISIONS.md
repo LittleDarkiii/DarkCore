@@ -145,6 +145,31 @@ Spielstart über DARKCORE wird nach 6 s gezielt geprüft. Änderungen meldet das
 Zeiträume in lokaler Zeit; eine Sitzung zählt zum Tag ihres Beginns; Wochen beginnen montags (KW nach ISO 8601).
 Spielzeit wird nie separat gespeichert, sondern immer aus den Sitzungen berechnet → keine Widersprüche.
 
+### D-024 · Launcher-Erkennung (Phase 6)
+**Entscheidung:** `src-tauri/src/launchers.rs` erkennt Steam, Riot Client, Epic, Ubisoft Connect, EA App, Battle.net
+und GOG Galaxy über Registry, „Programme deinstallieren“-Einträge und Launcher-Konfigurationsdateien. Ein eigener
+Pfad (Einstellung `launcher.<id>.path`) hat Vorrang. Statt Marken-Logos werden neutrale Kürzel gezeigt
+(keine geschützten Grafiken).
+
+### D-025 · Spiele-Scanner und App-Links (Phase 6)
+**Entscheidung:** `src-tauri/src/scanner.rs` liest nur lokale Launcher-Dateien:
+Steam (`libraryfolders.vdf` + `appmanifest_*.acf`, Hilfsprogramme gefiltert), Epic (`Manifests\*.item`, nur
+Kategorie „games“), Riot (`Metadata\<produkt>.live\*.product_settings.yaml`, nur „live“, Ordner muss existieren).
+Importierte Spiele starten über ihren Launcher: `steam://rungameid/…`, `com.epicgames.launcher://…`,
+Riot Client mit `--launch-product`. Herkunft wird in `games.source/external_id` gespeichert (kein Doppelimport).
+App-Links werden nur aus einer Erlaubt-Liste (`https`, `discord`, `steam`, `com.epicgames.launcher`, …) über den
+Explorer geöffnet – nie über die Kommandozeile.
+
+### D-026 · Quick Tools (Phase 6)
+- **Timer im Backend** (`timer.rs`): Windows drosselt Zeitgeber in minimierten Fenstern; der Backend-Thread ist pünktlich
+  und meldet sich per Windows-Benachrichtigung + Ereignis `timer://finished`. Stoppuhr läuft im Frontend (Anzeige).
+- **Taschenrechner ohne `eval`** (`lib/calculator.ts`): eigener Parser, Prozent wie im Alltag (200 + 10 % = 220),
+  getestet mit **Vitest** (`npm test`).
+- **Notizblock** (Tabelle `notes`) mit Autosave; **Schnellzugriffe** (Tabelle `shortcuts`) für Ordner, Programme, Links.
+- **Screenshots**: Quellen Windows (Known Folder), Xbox Game Bar, Steam (`userdata\…\screenshots`), eigene Ordner.
+  Anzeige über das Asset-Protokoll, das zur Laufzeit nur für diese Ordner freigegeben wird. Öffnen/Anzeigen nur für
+  Bilddateien innerhalb dieser Ordner. Kein Löschen (vermeidet versehentlichen Datenverlust).
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

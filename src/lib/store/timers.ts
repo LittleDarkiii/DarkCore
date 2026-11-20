@@ -1,0 +1,105 @@
+// Gaming-Timer (laufen im Backend) + Stoppuhr (läuft im Frontend, überlebt Seitenwechsel).
+import { listen } from "@tauri-apps/api/event";
+import { create } from "zustand";
+import { api, isTauri } from "../api";
+import { errorText } from "../format";
+import type { TimerInfo } from "../types";
+import { toast } from "./toasts";
+
+interface Stopwatch {
+  running: boolean;
+  /** Zeitpunkt (ms), seit dem die Uhr läuft */
+  startedAt: number | null;
+  /** Bereits gelaufene Zeit vor dem letzten Start (ms) */
+  carried: number;
+  laps: number[];
+}
+
+interface TimersState {
+  timers: TimerInfo[];
+  stopwatch: Stopwatch;
+  init: () => Promise<void>;
+  start: (label: string, secs: number) => Promise<void>;
+  cancel: (id: number) => Promise<void>;
+  swToggle: () => void;
+  swLap: () => void;
+  swReset: () => void;
+}
+
+/** Kurzer Signalton (ohne Audiodatei) */
+function beep() {
+  try {
+    const ctx = new AudioContext();
+    [0, 0.25, 0.5].forEach((t) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.18, ctx.currentTime + t);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.2);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(ctx.currentTime + t);
+      osc.stop(ctx.currentTime + t + 0.2);
+    });
+    window.setTimeout(() => void ctx.close(), 1200);
+  } catch {
+    /* Ton ist nur ein Extra */
+  }
+}
+
+let initialized = false;
+
+export const swElapsed = (sw: Stopwatch, now = Date.now()) =>
+  sw.carried + (sw.running && sw.startedAt ? now - sw.startedAt : 0);
+
+export const useTimers = create<TimersState>((set, get) => ({
+  timers: [],
+  stopwatch: { running: false, startedAt: null, carried: 0, laps: [] },
+
+  init: async () => {
+    if (!isTauri() || initialized) return;
+    initialized = true;
+    try {
+      set({ timers: await api.listTimers() });
+    } catch {
+      /* ignorieren */
+    }
+    await listen<TimerInfo>("timer://finished", (e) => {
+      set({ timers: get().timers.filter((t) => t.id !== e.payload.id) });
+      toast.info(`⏰ Timer abgelaufen: ${e.payload.label}`);
+      beep();
+    });
+  },
+
+  start: async (label, secs) => {
+    try {
+      const t = await api.startTimer(label, secs);
+      set({ timers: [...get().timers, t] });
+    } catch (e) {
+      toast.error(errorText(e));
+    }
+  },
+
+  cancel: async (id) => {
+    set({ timers: get().timers.filter((t) => t.id !== id) });
+    try {
+      await api.cancelTimer(id);
+    } catch {
+      /* war schon abgelaufen */
+    }
+  },
+
+  swToggle: () => {
+    const sw = get().stopwatch;
+    const now = Date.now();
+    set({
+      stopwatch: sw.running
+        ? { ...sw, running: false, startedAt: null, carried: swElapsed(sw, now) }
+        : { ...sw, running: true, startedAt: now },
+    });
+  },
+  swLap: () => {
+    const sw = get().stopwatch;
+    if (sw.running) set({ stopwatch: { ...sw, laps: [swElapsed(sw), ...sw.laps].slice(0, 20) } });
+  },
+  swReset: () => set({ stopwatch: { running: false, startedAt: null, carried: 0, laps: [] } }),
+}));

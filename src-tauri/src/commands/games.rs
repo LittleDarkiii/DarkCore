@@ -28,7 +28,9 @@ fn to_dto(game: Game, paths: &AppPaths) -> GameDto {
         .cover_file
         .as_ref()
         .map(|f| paths.covers_dir.join(f).display().to_string());
-    let exe_exists = !game.exe_path.is_empty() && Path::new(&game.exe_path).is_file();
+    // App-Links (steam://…) gelten als vorhanden – der Launcher kümmert sich um den Rest.
+    let exe_exists = !game.exe_path.is_empty()
+        && (Path::new(&game.exe_path).is_file() || crate::db::shortcuts::is_allowed_url(&game.exe_path));
     GameDto { game, cover_path, exe_exists }
 }
 
@@ -141,13 +143,13 @@ const COVER_MAX_BYTES: u64 = 15 * 1024 * 1024;
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CoverRef {
-    file: String,
+    pub(crate) file: String,
     path: String,
 }
 
 /// Kopiert eine Bilddatei in den DARKCORE-Cover-Ordner (neuer, eindeutiger Name).
 /// So bleibt das Cover erhalten, auch wenn das Original verschoben oder gelöscht wird.
-fn copy_into_covers(paths: &AppPaths, src: &Path) -> AppResult<CoverRef> {
+pub(crate) fn copy_into_covers(paths: &AppPaths, src: &Path) -> AppResult<CoverRef> {
     let ext = src
         .extension()
         .and_then(|e| e.to_str())

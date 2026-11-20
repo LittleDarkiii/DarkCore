@@ -65,8 +65,8 @@ pub fn steam_root() -> Option<PathBuf> {
     path.is_dir().then_some(path)
 }
 
-/// Liest den ersten Wert zu `"key"` aus einer Valve-KeyValues-Datei (.acf/.vdf).
-fn vdf_values<'a>(text: &'a str, key: &'a str) -> impl Iterator<Item = String> + 'a {
+/// Liest alle Werte zu `"key"` aus einer Valve-KeyValues-Datei (.acf/.vdf).
+pub fn vdf_values<'a>(text: &'a str, key: &'a str) -> impl Iterator<Item = String> + 'a {
     let needle = format!("\"{key}\"");
     text.lines().filter_map(move |line| {
         let line = line.trim();
@@ -80,6 +80,11 @@ fn vdf_values<'a>(text: &'a str, key: &'a str) -> impl Iterator<Item = String> +
 /// - `.url`-Verknüpfung mit `steam://rungameid/<id>`
 /// - EXE unterhalb von `…\steamapps\common\<Ordner>\` → passende `appmanifest_<id>.acf`
 pub fn detect_steam_app_id(exe_path: &str) -> Option<u32> {
+    // Direkter Steam-Link (z. B. vom Spiele-Scanner): steam://rungameid/730
+    if let Some(rest) = exe_path.trim().to_ascii_lowercase().strip_prefix("steam://rungameid/") {
+        let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
+        return digits.parse().ok();
+    }
     let path = Path::new(exe_path);
     let ext = path.extension()?.to_str()?.to_ascii_lowercase();
 

@@ -2,8 +2,10 @@
 
 pub mod games;
 mod migrations;
+pub mod notes;
 pub mod sessions;
 pub mod settings;
+pub mod shortcuts;
 
 use crate::error::{AppError, AppResult};
 use rusqlite::Connection;

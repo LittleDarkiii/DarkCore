@@ -1,6 +1,6 @@
 // My Games – die Spielebibliothek mit Suche, Filtern und Sortierung.
 import { useMemo, useState } from "react";
-import { Gamepad2, Loader2, Plus, Search, SearchX, Star, Wand2 } from "lucide-react";
+import { Gamepad2, Loader2, Plus, Radar, Search, SearchX, Star, Wand2 } from "lucide-react";
 import { Button, EmptyState, PageHeader } from "../../components/ui";
 import { api } from "../../lib/api";
 import { errorText } from "../../lib/format";
@@ -9,6 +9,7 @@ import { toast } from "../../lib/store/toasts";
 import type { Game } from "../../lib/types";
 import { GameCard } from "./GameCard";
 import { GameFormDialog } from "./GameFormDialog";
+import { ScanGamesDialog } from "./ScanGamesDialog";
 import "./games.css";
 
 type SortKey = "name" | "recent" | "added";
@@ -27,6 +28,7 @@ export function GamesPage() {
   const [sort, setSort] = useState<SortKey>("name");
   const [adding, setAdding] = useState(false);
   const [fillingCovers, setFillingCovers] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const reload = useGames((s) => s.load);
   const withoutCover = games.filter((g) => !g.coverFile).length;
 
@@ -101,6 +103,9 @@ export function GamesPage() {
                 {fillingCovers ? "Suche Cover …" : `Cover laden (${withoutCover})`}
               </Button>
             )}
+            <Button variant="secondary" icon={<Radar />} onClick={() => setScanning(true)}>
+              Spiele suchen
+            </Button>
             <Button icon={<Plus />} onClick={() => setAdding(true)}>
               Spiel hinzufügen
             </Button>
@@ -115,11 +120,16 @@ export function GamesPage() {
           <EmptyState
             icon={<Gamepad2 />}
             title="Deine Bibliothek ist noch leer"
-            text="Füge dein erstes Spiel hinzu: Wähle einfach die EXE-Datei aus – Name und Ordner werden automatisch vorgeschlagen."
+            text="Lass DARKCORE deine installierten Spiele von Steam, Epic und Riot finden – oder füge ein Spiel über seine EXE-Datei hinzu."
             action={
-              <Button icon={<Plus />} onClick={() => setAdding(true)}>
-                Erstes Spiel hinzufügen
-              </Button>
+              <div className="dc-row-gap">
+                <Button icon={<Radar />} onClick={() => setScanning(true)}>
+                  Spiele suchen
+                </Button>
+                <Button variant="secondary" icon={<Plus />} onClick={() => setAdding(true)}>
+                  Manuell hinzufügen
+                </Button>
+              </div>
             }
           />
         </div>
@@ -188,6 +198,7 @@ export function GamesPage() {
       )}
 
       <GameFormDialog open={adding} onClose={() => setAdding(false)} />
+      <ScanGamesDialog open={scanning} onClose={() => setScanning(false)} />
     </>
   );
 }

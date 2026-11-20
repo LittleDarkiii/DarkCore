@@ -8,6 +8,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("migrations/001_init.sql"),
     include_str!("migrations/002_games.sql"),
     include_str!("migrations/003_play_sessions.sql"),
+    include_str!("migrations/004_tools.sql"),
 ];
 
 #[cfg(test)]

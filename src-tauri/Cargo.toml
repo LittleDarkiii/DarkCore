@@ -37,6 +37,8 @@ wmi = "0.18.4"
 windows-sys = { version = "0.61.2", features = ["Win32_System_Performance", "Win32_Foundation"] }
 # Datum/Uhrzeit mit lokaler Zeitzone (Statistik nach Tagen/Wochen/Monaten)
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
+# Windows-Benachrichtigungen (z. B. wenn der Gaming-Timer abläuft)
+tauri-plugin-notification = "2"
 
 # Release-Build: klein und schnell.
 [profile.release]

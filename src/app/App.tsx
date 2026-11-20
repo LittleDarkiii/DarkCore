@@ -7,7 +7,10 @@ import { ComingSoonPage } from "../features/coming-soon/ComingSoonPage";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { GameProfilePage } from "../features/games/GameProfilePage";
 import { GamesPage } from "../features/games/GamesPage";
+import { LaunchersPage } from "../features/launchers/LaunchersPage";
 import { MonitorPage } from "../features/monitor/MonitorPage";
+import { ToolsPage } from "../features/tools/ToolsPage";
+import { useTimers } from "../lib/store/timers";
 import { SettingsPage } from "../features/settings/SettingsPage";
 import { StatisticsPage } from "../features/statistics/StatisticsPage";
 import { useGames } from "../lib/store/games";
@@ -19,8 +22,10 @@ import { NAV_ITEMS } from "./navigation";
 const PAGES: Record<string, ComponentType> = {
   dashboard: DashboardPage,
   games: GamesPage,
+  launchers: LaunchersPage,
   monitor: MonitorPage,
   statistics: StatisticsPage,
+  tools: ToolsPage,
   settings: SettingsPage,
 };
 
@@ -29,12 +34,14 @@ export function App() {
   const loaded = useSettings((s) => s.loaded);
   const loadGames = useGames((s) => s.load);
   const initTracker = useTracker((s) => s.init);
+  const initTimers = useTimers((s) => s.init);
 
   useEffect(() => {
     void loadSettings();
     void loadGames();
     void initTracker();
-  }, [loadSettings, loadGames, initTracker]);
+    void initTimers();
+  }, [loadSettings, loadGames, initTracker, initTimers]);
 
   // Kurz warten, bis Einstellungen geladen sind – verhindert Aufflackern (z. B. Sidebar-Breite).
   if (!loaded) return null;

@@ -5,9 +5,13 @@ mod covers;
 mod db;
 mod error;
 mod launcher;
+mod launchers;
 mod monitor;
 mod paths;
+mod scanner;
+mod screenshots;
 mod stats;
+mod timer;
 mod tracker;
 
 use tauri::Manager;
@@ -15,6 +19,7 @@ use tauri::Manager;
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             // Alle Daten liegen im Windows-App-Datenordner (%APPDATA%\com.darkcore.app\).
             let paths = paths::AppPaths::new(app.path().app_data_dir()?)?;
@@ -27,6 +32,7 @@ pub fn run() {
             app.manage(monitor::MonitorService::start());
             // Spielzeit-Tracker starten (prüft alle 15 s; abschaltbar).
             app.manage(tracker::TrackerService::start(app.handle().clone()));
+            app.manage(timer::TimerService::new(app.handle().clone()));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -58,6 +64,33 @@ pub fn run() {
             commands::stats::delete_session,
             commands::stats::tracker_status,
             commands::stats::set_tracking_enabled,
+            commands::launchers::list_launchers,
+            commands::launchers::launch_launcher,
+            commands::launchers::open_launcher_folder,
+            commands::launchers::set_launcher_path,
+            commands::launchers::scan_games,
+            commands::launchers::import_games,
+            commands::tools::list_notes,
+            commands::tools::create_note,
+            commands::tools::update_note,
+            commands::tools::set_note_pinned,
+            commands::tools::delete_note,
+            commands::tools::list_shortcuts,
+            commands::tools::create_shortcut,
+            commands::tools::update_shortcut,
+            commands::tools::delete_shortcut,
+            commands::tools::reorder_shortcuts,
+            commands::tools::open_shortcut,
+            commands::tools::discord_installed,
+            commands::tools::list_timers,
+            commands::tools::start_timer,
+            commands::tools::cancel_timer,
+            commands::tools::screenshot_sources,
+            commands::tools::list_screenshots,
+            commands::tools::open_screenshot,
+            commands::tools::reveal_screenshot,
+            commands::tools::add_screenshot_folder,
+            commands::tools::remove_screenshot_folder,
         ])
         .run(tauri::generate_context!())
         .expect("DARKCORE konnte nicht gestartet werden");

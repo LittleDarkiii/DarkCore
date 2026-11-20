@@ -7,13 +7,21 @@ import type {
   CategoryCount,
   CoverCandidate,
   CoverRef,
+  FoundGame,
   Game,
   GameInput,
   GameSetting,
+  LauncherInfo,
+  Note,
   PlaySession,
+  Screenshot,
+  ScreenshotSource,
   Settings,
+  Shortcut,
+  ShortcutInput,
   Snapshot,
   Stats,
+  TimerInfo,
   TrackerStatus,
 } from "./types";
 
@@ -68,6 +76,43 @@ export const api = {
   deleteSession: (id: number) => invoke<void>("delete_session", { id }),
   trackerStatus: () => invoke<TrackerStatus>("tracker_status"),
   setTrackingEnabled: (enabled: boolean) => invoke<void>("set_tracking_enabled", { enabled }),
+
+  // Launcher & Spiele-Scanner
+  listLaunchers: () => invoke<LauncherInfo[]>("list_launchers"),
+  launchLauncher: (id: string) => invoke<void>("launch_launcher", { id }),
+  openLauncherFolder: (id: string) => invoke<void>("open_launcher_folder", { id }),
+  setLauncherPath: (id: string, path: string | null) => invoke<void>("set_launcher_path", { id, path }),
+  scanGames: () => invoke<FoundGame[]>("scan_games"),
+  importGames: (games: FoundGame[]) => invoke<number>("import_games", { games }),
+
+  // Quick Tools – Notizblock
+  listNotes: () => invoke<Note[]>("list_notes"),
+  createNote: () => invoke<Note>("create_note"),
+  updateNote: (id: number, title: string, content: string) => invoke<Note>("update_note", { id, title, content }),
+  setNotePinned: (id: number, pinned: boolean) => invoke<Note>("set_note_pinned", { id, pinned }),
+  deleteNote: (id: number) => invoke<void>("delete_note", { id }),
+
+  // Quick Tools – Schnellzugriffe
+  listShortcuts: () => invoke<Shortcut[]>("list_shortcuts"),
+  createShortcut: (input: ShortcutInput) => invoke<Shortcut>("create_shortcut", { input }),
+  updateShortcut: (id: number, input: ShortcutInput) => invoke<Shortcut>("update_shortcut", { id, input }),
+  deleteShortcut: (id: number) => invoke<void>("delete_shortcut", { id }),
+  openShortcut: (id: number) => invoke<void>("open_shortcut", { id }),
+  discordInstalled: () => invoke<boolean>("discord_installed"),
+
+  // Quick Tools – Timer
+  listTimers: () => invoke<TimerInfo[]>("list_timers"),
+  startTimer: (label: string, durationSecs: number) => invoke<TimerInfo>("start_timer", { label, durationSecs }),
+  cancelTimer: (id: number) => invoke<void>("cancel_timer", { id }),
+
+  // Quick Tools – Screenshots
+  screenshotSources: () => invoke<ScreenshotSource[]>("screenshot_sources"),
+  listScreenshots: (sourceId?: string, limit?: number) =>
+    invoke<Screenshot[]>("list_screenshots", { sourceId: sourceId ?? null, limit: limit ?? null }),
+  openScreenshot: (path: string) => invoke<void>("open_screenshot", { path }),
+  revealScreenshot: (path: string) => invoke<void>("reveal_screenshot", { path }),
+  addScreenshotFolder: (path: string) => invoke<ScreenshotSource[]>("add_screenshot_folder", { path }),
+  removeScreenshotFolder: (path: string) => invoke<ScreenshotSource[]>("remove_screenshot_folder", { path }),
 
   // PC Monitor
   /** Neueste Hardwarewerte; null = Messung startet gerade. Hält die Messung aktiv. */

@@ -123,9 +123,9 @@ Alle Tabellen sind von Anfang an geplant. Migrationen legen sie Phase für Phase
 | `game_settings` | Persönliche Einstellungen pro Spiel (geordnete Schlüssel/Wert-Liste) | 3 ✓ |
 | `play_sessions` | Start, Ende, Dauer, Quelle (`tracked` / `manual`), Notiz; `games.process_name` für die Erkennung | 5 ✓ |
 | `perf_samples` | Verdichtete Hardware-Verläufe (1 Wert/Minute), optional `game_id` für späteres FPS-Tracking | 7 |
-| `notes` | Allgemeiner Notizblock | 6 |
-| `shortcuts` | Eigene Schnellzugriffe (Ordner, Programme, URLs) | 6 |
-| `launchers` | Erkannte/eingetragene Launcher + Pfade | 6 |
+| `notes` | Allgemeiner Notizblock (Titel, Inhalt, angeheftet) | 6 ✓ |
+| `shortcuts` | Eigene Schnellzugriffe (Ordner, Programme, erlaubte Links) | 6 ✓ |
+| Launcher-Pfade | werden automatisch erkannt; eigene Pfade als Einstellung `launcher.<id>.path` (keine eigene Tabelle) | 6 ✓ |
 | `dashboard_layouts` | Mehrere benannte Widget-Layouts (das aktive Layout liegt seit Phase 2 in `settings` → `dashboard.layout`) | 7 |
 
 Spielzeit wird **nie** fest gespeichert, sondern immer aus `play_sessions` berechnet → Statistiken sind

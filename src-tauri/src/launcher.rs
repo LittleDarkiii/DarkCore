@@ -1,5 +1,6 @@
 //! Programme, Spiele und Ordner starten.
 
+use crate::db::shortcuts::is_allowed_url;
 use crate::error::{AppError, AppResult};
 use std::os::windows::process::CommandExt;
 use std::path::Path;
@@ -18,6 +19,10 @@ pub fn launch(target: &str, args: &str, install_path: &str) -> AppResult<()> {
     let path = Path::new(target);
     if target.trim().is_empty() {
         return Err(AppError::Launch("Für dieses Spiel ist keine ausführbare Datei hinterlegt".into()));
+    }
+    // App-Links wie steam://rungameid/730 → an den zuständigen Launcher übergeben
+    if is_allowed_url(target) {
+        return open_url(target);
     }
     if !path.is_file() {
         return Err(AppError::Launch(format!("Datei nicht gefunden: {target}")));
@@ -62,6 +67,39 @@ fn shell_start(path: &Path, args: &str) -> AppResult<()> {
     let mut cmd = Command::new("cmd");
     cmd.raw_arg(format!("/C start \"\" \"{}\" {}", path.display(), args.trim()));
     cmd.creation_flags(CREATE_NO_WINDOW);
+    cmd.spawn().map_err(|e| AppError::Launch(e.to_string()))?;
+    Ok(())
+}
+
+/// Öffnet einen erlaubten Link (https://, discord://, steam:// …) mit dem zuständigen Programm.
+/// Der Explorer übernimmt das – ohne Kommandozeile, daher keine Probleme mit Sonderzeichen.
+pub fn open_url(url: &str) -> AppResult<()> {
+    if !is_allowed_url(url) {
+        return Err(AppError::Invalid("Diese Art von Link ist nicht erlaubt".into()));
+    }
+    Command::new("explorer")
+        .arg(url.trim())
+        .spawn()
+        .map_err(|e| AppError::Launch(e.to_string()))?;
+    Ok(())
+}
+
+/// Öffnet eine Datei mit dem Standardprogramm (z. B. ein Screenshot in der Fotos-App).
+pub fn open_file(path: &Path) -> AppResult<()> {
+    if !path.is_file() {
+        return Err(AppError::NotFound(format!("Datei {}", path.display())));
+    }
+    Command::new("explorer").arg(path).spawn().map_err(|e| AppError::Launch(e.to_string()))?;
+    Ok(())
+}
+
+/// Zeigt eine Datei im Explorer an (Ordner öffnen, Datei markiert).
+pub fn reveal_file(path: &Path) -> AppResult<()> {
+    if !path.is_file() {
+        return Err(AppError::NotFound(format!("Datei {}", path.display())));
+    }
+    let mut cmd = Command::new("explorer");
+    cmd.raw_arg(format!("/select,\"{}\"", path.display()));
     cmd.spawn().map_err(|e| AppError::Launch(e.to_string()))?;
     Ok(())
 }

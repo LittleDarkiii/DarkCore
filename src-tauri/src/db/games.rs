@@ -332,6 +332,26 @@ pub fn set_notes(db: &Database, id: i64, notes: &str) -> AppResult<()> {
     expect_changed(n, id)
 }
 
+/// Herkunft eines importierten Spiels merken (z. B. „steam“ + App-ID) – verhindert doppelten Import.
+pub fn set_origin(db: &Database, id: i64, source: &str, external_id: &str) -> AppResult<()> {
+    let n = db.with(|c| {
+        c.execute(
+            "UPDATE games SET source = ?1, external_id = ?2 WHERE id = ?3",
+            params![source, external_id, id],
+        )
+    })?;
+    expect_changed(n, id)
+}
+
+/// Alle bekannten Herkünfte (source, external_id) und Installationspfade – für den Abgleich beim Scannen.
+pub fn known_origins(db: &Database) -> AppResult<Vec<(String, Option<String>, String)>> {
+    db.with(|c| {
+        let mut stmt = c.prepare("SELECT source, external_id, install_path FROM games")?;
+        let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
+        rows.collect()
+    })
+}
+
 /// Setzt nur das Cover (für die automatische Cover-Suche).
 pub fn set_cover(db: &Database, id: i64, cover_file: &str) -> AppResult<()> {
     let n = db.with(|c| {

@@ -122,6 +122,76 @@ export interface CoverCandidate {
   installed: boolean;
 }
 
+// ── Launcher & Spiele-Scanner ──
+export interface LauncherInfo {
+  id: string;
+  name: string;
+  exePath: string | null;
+  installed: boolean;
+  running: boolean;
+  custom: boolean;
+}
+
+export interface FoundGame {
+  source: "steam" | "epic" | "riot";
+  externalId: string;
+  name: string;
+  installPath: string;
+  launchTarget: string;
+  launchArgs: string;
+  inLibrary: boolean;
+}
+
+// ── Quick Tools ──
+export interface Note {
+  id: number;
+  title: string;
+  content: string;
+  pinned: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type ShortcutKind = "folder" | "program" | "url";
+
+export interface Shortcut {
+  id: number;
+  name: string;
+  kind: ShortcutKind;
+  target: string;
+  args: string;
+  position: number;
+}
+
+export interface ShortcutInput {
+  name: string;
+  kind: ShortcutKind;
+  target: string;
+  args: string;
+}
+
+export interface TimerInfo {
+  id: number;
+  label: string;
+  durationSecs: number;
+  endsAt: string;
+}
+
+export interface ScreenshotSource {
+  id: string;
+  name: string;
+  path: string;
+  kind: "windows" | "xbox" | "steam" | "custom";
+}
+
+export interface Screenshot {
+  path: string;
+  name: string;
+  sourceId: string;
+  modified: number;
+  size: number;
+}
+
 // ── PC Monitor ── `null` = auf diesem System nicht messbar
 export interface CpuStats {
   model: string;

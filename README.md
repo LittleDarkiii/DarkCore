@@ -16,6 +16,9 @@ Beim ersten Mal dauert der Rust-Build einige Minuten, danach wenige Sekunden.
 npm run typecheck
 ```
 ```powershell
+npm test
+```
+```powershell
 cd src-tauri; cargo test
 ```
 
