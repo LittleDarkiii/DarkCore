@@ -6,6 +6,7 @@ use rusqlite::Connection;
 
 const MIGRATIONS: &[&str] = &[
     include_str!("migrations/001_init.sql"),
+    include_str!("migrations/002_games.sql"),
 ];
 
 #[cfg(test)]

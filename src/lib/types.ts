@@ -1,5 +1,5 @@
 // Gemeinsame Datentypen zwischen Frontend und Backend.
-// Muss mit den Rust-Strukturen in src-tauri/src/commands übereinstimmen.
+// Muss mit den Rust-Strukturen in src-tauri/src übereinstimmen.
 
 export interface AppInfo {
   name: string;
@@ -10,3 +10,49 @@ export interface AppInfo {
 }
 
 export type Settings = Record<string, string>;
+
+export interface Game {
+  id: number;
+  name: string;
+  description: string;
+  coverFile: string | null;
+  /** Vollständiger Dateipfad des Covers (für die Anzeige über convertFileSrc). */
+  coverPath: string | null;
+  exePath: string;
+  exeExists: boolean;
+  launchArgs: string;
+  installPath: string;
+  source: string;
+  favorite: boolean;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+  lastPlayedAt: string | null;
+  categories: string[];
+}
+
+export interface GameInput {
+  name: string;
+  description: string;
+  coverFile: string | null;
+  exePath: string;
+  launchArgs: string;
+  installPath: string;
+  favorite: boolean;
+  categories: string[];
+}
+
+export interface GameSetting {
+  key: string;
+  value: string;
+}
+
+export interface CategoryCount {
+  name: string;
+  gameCount: number;
+}
+
+export interface CoverRef {
+  file: string;
+  path: string;
+}

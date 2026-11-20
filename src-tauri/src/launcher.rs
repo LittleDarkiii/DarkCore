@@ -1,0 +1,99 @@
+//! Programme, Spiele und Ordner starten.
+
+use crate::error::{AppError, AppResult};
+use std::os::windows::process::CommandExt;
+use std::path::Path;
+use std::process::Command;
+
+/// Windows-Flag: kein schwarzes Konsolenfenster für Hilfsprozesse.
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+/// Windows-Fehlercode: „Der angeforderte Vorgang erfordert erhöhte Rechte“.
+const ERROR_ELEVATION_REQUIRED: i32 = 740;
+
+/// Startet ein Spiel.
+/// - `.exe` wird direkt gestartet (Arbeitsordner = Installationspfad bzw. EXE-Ordner).
+/// - Verknüpfungen (`.lnk`, `.url`) und Skripte überlässt DARKCORE der Windows-Shell.
+/// - Braucht die EXE Administratorrechte, übernimmt die Windows-Shell (UAC-Abfrage erscheint).
+pub fn launch(target: &str, args: &str, install_path: &str) -> AppResult<()> {
+    let path = Path::new(target);
+    if target.trim().is_empty() {
+        return Err(AppError::Launch("Für dieses Spiel ist keine ausführbare Datei hinterlegt".into()));
+    }
+    if !path.is_file() {
+        return Err(AppError::Launch(format!("Datei nicht gefunden: {target}")));
+    }
+
+    let is_exe = path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("exe"));
+    if !is_exe {
+        return shell_start(path, args);
+    }
+
+    let install = Path::new(install_path);
+    let working_dir = if !install_path.is_empty() && install.is_dir() {
+        install
+    } else {
+        path.parent().unwrap_or(Path::new("."))
+    };
+
+    let mut cmd = Command::new(path);
+    if !args.trim().is_empty() {
+        // Startparameter unverändert weitergeben (Windows-Kommandozeile).
+        cmd.raw_arg(args);
+    }
+    cmd.current_dir(working_dir);
+
+    match cmd.spawn() {
+        Ok(_) => Ok(()),
+        Err(e) if e.raw_os_error() == Some(ERROR_ELEVATION_REQUIRED) => shell_start(path, args),
+        Err(e) => Err(AppError::Launch(e.to_string())),
+    }
+}
+
+/// Startet eine Datei über die Windows-Shell (wie ein Doppelklick im Explorer).
+fn shell_start(path: &Path, args: &str) -> AppResult<()> {
+    // Sonderzeichen der Kommandozeile blockieren, damit Startparameter keine weiteren Befehle ausführen.
+    if args.contains(['&', '|', '<', '>', '^', '%', '"', '\n', '\r']) {
+        return Err(AppError::Launch(
+            "Startparameter enthalten Zeichen, die für Verknüpfungen nicht erlaubt sind (& | < > ^ % \")".into(),
+        ));
+    }
+    let mut cmd = Command::new("cmd");
+    cmd.raw_arg(format!("/C start \"\" \"{}\" {}", path.display(), args.trim()));
+    cmd.creation_flags(CREATE_NO_WINDOW);
+    cmd.spawn().map_err(|e| AppError::Launch(e.to_string()))?;
+    Ok(())
+}
+
+/// Öffnet einen Ordner im Windows-Explorer.
+pub fn open_folder(path: &Path) -> AppResult<()> {
+    if !path.is_dir() {
+        return Err(AppError::NotFound(format!("Ordner {}", path.display())));
+    }
+    Command::new("explorer")
+        .arg(path)
+        .spawn()
+        .map_err(|e| AppError::Launch(e.to_string()))?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn empty_and_missing_targets_are_rejected() {
+        assert!(matches!(launch("", "", ""), Err(AppError::Launch(_))));
+        assert!(matches!(launch("C:\\gibt\\es\\nicht.exe", "", ""), Err(AppError::Launch(_))));
+    }
+
+    #[test]
+    fn shell_start_blocks_command_injection() {
+        let tmp = std::env::temp_dir().join("darkcore-test.lnk");
+        std::fs::write(&tmp, b"").unwrap();
+        let result = launch(tmp.to_str().unwrap(), "-x & calc", "");
+        std::fs::remove_file(&tmp).ok();
+        assert!(matches!(result, Err(AppError::Launch(_))));
+    }
+}

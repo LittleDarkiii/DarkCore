@@ -11,6 +11,12 @@ pub enum AppError {
     #[error("Ungültige Eingabe: {0}")]
     Invalid(String),
 
+    #[error("Nicht gefunden: {0}")]
+    NotFound(String),
+
+    #[error("Start fehlgeschlagen: {0}")]
+    Launch(String),
+
     #[error("Interner Fehler: {0}")]
     Internal(String),
 }

@@ -1,13 +1,47 @@
-import { Star } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Play, Star } from "lucide-react";
 import { EmptyState } from "../../../components/ui";
+import { useGames } from "../../../lib/store/games";
+import { GameCover } from "../../games/GameCover";
 
-// Wird in Phase 3 mit den Favoriten der Spielebibliothek verbunden.
+/** Als Favorit markierte Spiele – mit Schnellstart. */
 export function FavoritesWidget() {
+  const navigate = useNavigate();
+  const { games, launch } = useGames();
+  const favorites = games.filter((g) => g.favorite).slice(0, 6);
+
+  if (!favorites.length) {
+    return (
+      <EmptyState
+        icon={<Star />}
+        title="Keine Favoriten"
+        text="Markiere Spiele in My Games mit einem Stern, damit sie hier erscheinen."
+      />
+    );
+  }
+
   return (
-    <EmptyState
-      icon={<Star />}
-      title="Keine Favoriten"
-      text="Markiere Spiele in My Games mit einem Stern, damit sie hier erscheinen."
-    />
+    <ul className="dc-favlist">
+      {favorites.map((g) => (
+        <li key={g.id} onClick={() => navigate(`/games/${g.id}`)}>
+          <GameCover name={g.name} coverPath={g.coverPath} className="dc-favlist__cover" />
+          <div className="dc-favlist__text">
+            <span className="dc-favlist__name">{g.name}</span>
+            <span className="dc-favlist__cats">{g.categories.join(" · ") || "Ohne Kategorie"}</span>
+          </div>
+          <button
+            className="dc-iconbtn"
+            title={g.exeExists ? "Spielen" : "Keine gültige EXE hinterlegt"}
+            disabled={!g.exeExists}
+            onClick={(e) => {
+              e.stopPropagation();
+              void launch(g.id);
+            }}
+          >
+            <Play />
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }

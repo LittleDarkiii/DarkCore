@@ -1,6 +1,7 @@
 // App-Rahmen: Titelleiste oben, Sidebar links, Seiteninhalt rechts.
 import { Outlet, useLocation } from "react-router-dom";
 import { useSettings } from "../../lib/store/settings";
+import { Toaster } from "../ui";
 import { Sidebar } from "./Sidebar";
 import { TitleBar } from "./TitleBar";
 import "./layout.css";
@@ -28,6 +29,7 @@ export function AppShell() {
           </div>
         </main>
       </div>
+      <Toaster />
     </div>
   );
 }

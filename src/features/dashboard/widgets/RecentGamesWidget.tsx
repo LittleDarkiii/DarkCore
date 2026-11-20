@@ -1,20 +1,61 @@
 import { useNavigate } from "react-router-dom";
-import { Gamepad2, Plus } from "lucide-react";
+import { Gamepad2, Play, Plus } from "lucide-react";
 import { Button, EmptyState } from "../../../components/ui";
+import { formatRelative } from "../../../lib/format";
+import { useGames } from "../../../lib/store/games";
+import { GameCover } from "../../games/GameCover";
 
-// Wird in Phase 3 mit der Spielebibliothek verbunden.
+/** Die zuletzt über DARKCORE gestarteten Spiele. */
 export function RecentGamesWidget() {
   const navigate = useNavigate();
+  const { games, launch } = useGames();
+  const recent = games
+    .filter((g) => g.lastPlayedAt)
+    .sort((a, b) => b.lastPlayedAt!.localeCompare(a.lastPlayedAt!))
+    .slice(0, 5);
+
+  if (!recent.length) {
+    return (
+      <EmptyState
+        icon={<Gamepad2 />}
+        title={games.length ? "Noch kein Spiel gestartet" : "Noch keine Spiele"}
+        text={
+          games.length
+            ? "Starte ein Spiel über DARKCORE – es erscheint dann hier."
+            : "Füge deine Spiele in My Games hinzu und starte sie direkt aus DARKCORE."
+        }
+        action={
+          <Button size="sm" icon={games.length ? <Gamepad2 /> : <Plus />} onClick={() => navigate("/games")}>
+            {games.length ? "Zur Bibliothek" : "Spiel hinzufügen"}
+          </Button>
+        }
+      />
+    );
+  }
+
   return (
-    <EmptyState
-      icon={<Gamepad2 />}
-      title="Noch keine Spiele gespielt"
-      text="Füge deine Spiele in My Games hinzu und starte sie direkt aus DARKCORE."
-      action={
-        <Button size="sm" icon={<Plus />} onClick={() => navigate("/games")}>
-          Spiel hinzufügen
-        </Button>
-      }
-    />
+    <div className="dc-recent">
+      {recent.map((g) => (
+        <div key={g.id} className="dc-recent__item" onClick={() => navigate(`/games/${g.id}`)}>
+          <GameCover name={g.name} coverPath={g.coverPath} />
+          <div className="dc-recent__shade">
+            <span className="dc-recent__name">{g.name}</span>
+            <span className="dc-recent__time">{formatRelative(g.lastPlayedAt)}</span>
+          </div>
+          {g.exeExists && (
+            <button
+              className="dc-recent__play"
+              title={`${g.name} spielen`}
+              onClick={(e) => {
+                e.stopPropagation();
+                void launch(g.id);
+              }}
+            >
+              <Play />
+            </button>
+          )}
+        </div>
+      ))}
+    </div>
   );
 }

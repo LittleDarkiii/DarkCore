@@ -1,0 +1,96 @@
+// Spielebibliothek im Speicher. Alle Seiten (My Games, Profile, Dashboard) teilen sich diese Liste.
+import { create } from "zustand";
+import { api, isTauri } from "../api";
+import { errorText } from "../format";
+import type { Game, GameInput } from "../types";
+import { toast } from "./toasts";
+
+interface GamesState {
+  games: Game[];
+  loaded: boolean;
+  error: string | null;
+  load: () => Promise<void>;
+  create: (input: GameInput) => Promise<Game>;
+  update: (id: number, input: GameInput) => Promise<Game>;
+  remove: (id: number) => Promise<void>;
+  toggleFavorite: (id: number) => Promise<void>;
+  setNotes: (id: number, notes: string) => Promise<void>;
+  launch: (id: number) => Promise<void>;
+}
+
+const byName = (a: Game, b: Game) => a.name.localeCompare(b.name, "de", { sensitivity: "base" });
+
+export const useGames = create<GamesState>((set, get) => {
+  /** Ersetzt (oder ergänzt) ein Spiel in der Liste. */
+  const upsert = (game: Game) => {
+    const others = get().games.filter((g) => g.id !== game.id);
+    set({ games: [...others, game].sort(byName) });
+  };
+
+  return {
+    games: [],
+    loaded: false,
+    error: null,
+
+    load: async () => {
+      if (!isTauri()) {
+        set({ loaded: true });
+        return;
+      }
+      try {
+        set({ games: await api.listGames(), loaded: true, error: null });
+      } catch (e) {
+        set({ loaded: true, error: errorText(e) });
+      }
+    },
+
+    create: async (input) => {
+      const game = await api.createGame(input);
+      upsert(game);
+      return game;
+    },
+
+    update: async (id, input) => {
+      const game = await api.updateGame(id, input);
+      upsert(game);
+      return game;
+    },
+
+    remove: async (id) => {
+      await api.deleteGame(id);
+      set({ games: get().games.filter((g) => g.id !== id) });
+    },
+
+    toggleFavorite: async (id) => {
+      const game = get().games.find((g) => g.id === id);
+      if (!game) return;
+      const favorite = !game.favorite;
+      upsert({ ...game, favorite });
+      try {
+        await api.setGameFavorite(id, favorite);
+      } catch (e) {
+        upsert(game);
+        toast.error(errorText(e));
+      }
+    },
+
+    setNotes: async (id, notes) => {
+      await api.setGameNotes(id, notes);
+      const game = get().games.find((g) => g.id === id);
+      if (game) upsert({ ...game, notes });
+    },
+
+    launch: async (id) => {
+      const name = get().games.find((g) => g.id === id)?.name ?? "Spiel";
+      try {
+        upsert(await api.launchGame(id));
+        toast.success(`${name} wird gestartet`);
+      } catch (e) {
+        toast.error(errorText(e));
+      }
+    },
+  };
+});
+
+/** Ein einzelnes Spiel aus der Liste (oder undefined). */
+export const useGame = (id: number) => useGames((s) => s.games.find((g) => g.id === id));

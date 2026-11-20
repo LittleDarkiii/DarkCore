@@ -1,0 +1,152 @@
+// My Games – die Spielebibliothek mit Suche, Filtern und Sortierung.
+import { useMemo, useState } from "react";
+import { Gamepad2, Plus, Search, SearchX, Star } from "lucide-react";
+import { Button, EmptyState, PageHeader } from "../../components/ui";
+import { useGames } from "../../lib/store/games";
+import type { Game } from "../../lib/types";
+import { GameCard } from "./GameCard";
+import { GameFormDialog } from "./GameFormDialog";
+import "./games.css";
+
+type SortKey = "name" | "recent" | "added";
+
+const SORTERS: Record<SortKey, (a: Game, b: Game) => number> = {
+  name: (a, b) => a.name.localeCompare(b.name, "de", { sensitivity: "base" }),
+  recent: (a, b) => (b.lastPlayedAt ?? "").localeCompare(a.lastPlayedAt ?? ""),
+  added: (a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id,
+};
+
+export function GamesPage() {
+  const { games, loaded, error } = useGames();
+  const [query, setQuery] = useState("");
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [category, setCategory] = useState("");
+  const [sort, setSort] = useState<SortKey>("name");
+  const [adding, setAdding] = useState(false);
+
+  const categories = useMemo(
+    () => [...new Set(games.flatMap((g) => g.categories))].sort((a, b) => a.localeCompare(b, "de")),
+    [games],
+  );
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return games
+      .filter((g) => !onlyFavorites || g.favorite)
+      .filter((g) => !category || g.categories.includes(category))
+      .filter(
+        (g) =>
+          !q ||
+          g.name.toLowerCase().includes(q) ||
+          g.categories.some((c) => c.toLowerCase().includes(q)),
+      )
+      .sort(SORTERS[sort]);
+  }, [games, query, onlyFavorites, category, sort]);
+
+  const filtersActive = Boolean(query || onlyFavorites || category);
+  const resetFilters = () => {
+    setQuery("");
+    setOnlyFavorites(false);
+    setCategory("");
+  };
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="Bibliothek"
+        title="My Games"
+        description={
+          games.length
+            ? `${games.length} ${games.length === 1 ? "Spiel" : "Spiele"} in deiner Bibliothek`
+            : "Deine komplette Spielebibliothek an einem Ort."
+        }
+        actions={
+          <Button icon={<Plus />} onClick={() => setAdding(true)}>
+            Spiel hinzufügen
+          </Button>
+        }
+      />
+
+      {error && <p className="dc-games__error">Bibliothek konnte nicht geladen werden: {error}</p>}
+
+      {loaded && games.length === 0 ? (
+        <div className="dc-games__empty">
+          <EmptyState
+            icon={<Gamepad2 />}
+            title="Deine Bibliothek ist noch leer"
+            text="Füge dein erstes Spiel hinzu: Wähle einfach die EXE-Datei aus – Name und Ordner werden automatisch vorgeschlagen."
+            action={
+              <Button icon={<Plus />} onClick={() => setAdding(true)}>
+                Erstes Spiel hinzufügen
+              </Button>
+            }
+          />
+        </div>
+      ) : (
+        <>
+          <div className="dc-toolbar">
+            <div className="dc-search">
+              <Search />
+              <input
+                className="dc-input"
+                placeholder="Spiele oder Kategorien suchen …"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </div>
+
+            <button
+              className={onlyFavorites ? "dc-filterbtn is-on" : "dc-filterbtn"}
+              onClick={() => setOnlyFavorites((v) => !v)}
+            >
+              <Star />
+              Favoriten
+            </button>
+
+            <select className="dc-input dc-toolbar__select" value={category} onChange={(e) => setCategory(e.target.value)}>
+              <option value="">Alle Kategorien</option>
+              {categories.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+
+            <select
+              className="dc-input dc-toolbar__select"
+              value={sort}
+              onChange={(e) => setSort(e.target.value as SortKey)}
+            >
+              <option value="name">Name A–Z</option>
+              <option value="recent">Zuletzt gespielt</option>
+              <option value="added">Zuletzt hinzugefügt</option>
+            </select>
+          </div>
+
+          {visible.length ? (
+            <div className="dc-gamegrid">
+              {visible.map((g) => (
+                <GameCard key={g.id} game={g} />
+              ))}
+            </div>
+          ) : (
+            filtersActive && (
+              <EmptyState
+                icon={<SearchX />}
+                title="Keine Treffer"
+                text="Kein Spiel passt zu deiner Suche oder deinen Filtern."
+                action={
+                  <Button size="sm" variant="secondary" onClick={resetFilters}>
+                    Filter zurücksetzen
+                  </Button>
+                }
+              />
+            )
+          )}
+        </>
+      )}
+
+      <GameFormDialog open={adding} onClose={() => setAdding(false)} />
+    </>
+  );
+}

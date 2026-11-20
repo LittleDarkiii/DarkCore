@@ -116,10 +116,9 @@ Alle Tabellen sind von Anfang an geplant. Migrationen legen sie Phase für Phase
 |---|---|---|
 | `meta` | Schema-Version | 1 |
 | `settings` | Schlüssel/Wert-Einstellungen (Name, Sprache, Akzentfarbe, …) | 1 |
-| `games` | Name, Beschreibung, Cover-Pfad, Installationspfad, EXE, Prozessname, Quelle (manual/steam/…), Favorit, Erstellt/Zuletzt gestartet | 3 |
-| `categories`, `game_categories` | Kategorien + Zuordnung (n:m) | 3 |
-| `game_notes` | Notizen pro Spiel | 3 |
-| `game_settings` | Persönliche Einstellungen pro Spiel (Schlüssel/Wert) | 3 |
+| `games` | Name, Beschreibung, Cover-Datei, EXE, Startparameter, Installationspfad, Quelle (manual/steam/…), Favorit, Notizen, Erstellt/Zuletzt gestartet | 3 ✓ |
+| `categories`, `game_categories` | Kategorien + Zuordnung (n:m); ungenutzte Kategorien werden automatisch entfernt | 3 ✓ |
+| `game_settings` | Persönliche Einstellungen pro Spiel (geordnete Schlüssel/Wert-Liste) | 3 ✓ |
 | `play_sessions` | Start, Ende, Dauer, Quelle (`tracked` / `manual`) | 5 |
 | `perf_samples` | Verdichtete Hardware-Verläufe (1 Wert/Minute), optional `game_id` für späteres FPS-Tracking | 7 |
 | `notes` | Allgemeiner Notizblock | 6 |

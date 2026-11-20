@@ -56,3 +56,25 @@ Widgets sind in `widgets/registry.tsx` registriert; `parseLayout` repariert vera
 ### D-011 · Timer pausieren im Hintergrund (Phase 2)
 **Entscheidung:** Zeitgesteuerte Aktualisierungen (z. B. Uhr) stoppen, wenn das Fenster verborgen/minimiert ist.
 **Warum:** Keine CPU-Last während des Spielens.
+
+### D-012 · Cover werden in den App-Ordner kopiert (Phase 3)
+**Entscheidung:** Gewählte Bilder werden nach `%APPDATA%\com.darkcore.app\covers\<uuid>.<ext>` kopiert und über
+das Tauri-Asset-Protokoll angezeigt (Freigabe nur für diesen Ordner). Verwaiste Cover werden beim Start entfernt.
+**Warum:** Das Cover bleibt erhalten, auch wenn das Original verschoben wird; Backups (Phase 8) enthalten alles.
+
+### D-013 · Spielstart-Strategie (Phase 3)
+**Entscheidung:** `.exe` wird direkt gestartet (Arbeitsordner = Installationspfad). Verknüpfungen (`.lnk`, `.url`),
+Skripte und EXEs mit Admin-Bedarf (Windows-Fehler 740) laufen über die Windows-Shell (`cmd /C start`), die
+ggf. die UAC-Abfrage zeigt. Für den Shell-Weg werden Sonderzeichen (`& | < > ^ % "`) in Startparametern blockiert.
+**Warum:** Funktioniert für normale Spiele, Launcher-Verknüpfungen (z. B. Steam-`.url`) und Admin-Spiele,
+ohne Befehlseinschleusung zu ermöglichen.
+
+### D-014 · Notizen als Feld am Spiel (Phase 3)
+**Entscheidung:** Eine Notiz pro Spiel (`games.notes`), automatisch gespeichert. Statt der ursprünglich geplanten
+Tabelle `game_notes`.
+**Warum:** Einfacher und für den Zweck (Crosshair-Codes, Taktiken, Erinnerungen) ausreichend.
+Persönliche Einstellungen liegen als geordnete Schlüssel/Wert-Liste in `game_settings`.
+
+### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
+**Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
+**Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

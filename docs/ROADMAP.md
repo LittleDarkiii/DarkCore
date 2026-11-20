@@ -19,7 +19,7 @@ Jede Phase endet mit: **funktioniert · getestet · dokumentiert**. Erst dann ge
 
 - [x] Phase 1 – Fundament
 - [x] Phase 2 – Design & Rahmen
-- [ ] Phase 3 – Spielebibliothek & Profile
+- [x] Phase 3 – Spielebibliothek & Profile
 - [ ] Phase 4 – PC Monitor
 - [ ] Phase 5 – Statistiken & Spielzeit
 - [ ] Phase 6 – Quick Tools & Launcher

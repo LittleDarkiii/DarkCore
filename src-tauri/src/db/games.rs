@@ -1,0 +1,458 @@
+//! Spielebibliothek: Spiele, Kategorien, Notizen und persönliche Einstellungen.
+
+use super::Database;
+use crate::error::{AppError, AppResult};
+use rusqlite::{params, Connection, OptionalExtension, Row};
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+
+const NOW: &str = "strftime('%Y-%m-%dT%H:%M:%SZ', 'now')";
+
+// ── Datentypen ───────────────────────────────────────────────
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Game {
+    pub id: i64,
+    pub name: String,
+    pub description: String,
+    pub cover_file: Option<String>,
+    pub exe_path: String,
+    pub launch_args: String,
+    pub install_path: String,
+    pub source: String,
+    pub favorite: bool,
+    pub notes: String,
+    pub created_at: String,
+    pub updated_at: String,
+    pub last_played_at: Option<String>,
+    pub categories: Vec<String>,
+}
+
+/// Was das Formular „Spiel hinzufügen/bearbeiten“ schickt.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GameInput {
+    pub name: String,
+    #[serde(default)]
+    pub description: String,
+    #[serde(default)]
+    pub cover_file: Option<String>,
+    #[serde(default)]
+    pub exe_path: String,
+    #[serde(default)]
+    pub launch_args: String,
+    #[serde(default)]
+    pub install_path: String,
+    #[serde(default)]
+    pub favorite: bool,
+    #[serde(default)]
+    pub categories: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct GameSetting {
+    pub key: String,
+    pub value: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CategoryCount {
+    pub name: String,
+    pub game_count: i64,
+}
+
+// ── Prüfungen ────────────────────────────────────────────────
+
+fn check_len(value: &str, max: usize, field: &str) -> AppResult<()> {
+    if value.chars().count() > max {
+        return Err(AppError::Invalid(format!("{field} darf höchstens {max} Zeichen lang sein")));
+    }
+    Ok(())
+}
+
+/// Bereinigt die Eingabe (Leerzeichen, doppelte Kategorien) und prüft Längen.
+fn normalize(mut input: GameInput) -> AppResult<GameInput> {
+    input.name = input.name.trim().to_string();
+    if input.name.is_empty() {
+        return Err(AppError::Invalid("Bitte einen Spielnamen eingeben".into()));
+    }
+    input.description = input.description.trim().to_string();
+    input.exe_path = input.exe_path.trim().trim_matches('"').to_string();
+    input.install_path = input.install_path.trim().trim_matches('"').to_string();
+    input.launch_args = input.launch_args.trim().to_string();
+    input.cover_file = input.cover_file.filter(|c| !c.trim().is_empty());
+
+    check_len(&input.name, 120, "Der Name")?;
+    check_len(&input.description, 5000, "Die Beschreibung")?;
+    check_len(&input.exe_path, 1000, "Der EXE-Pfad")?;
+    check_len(&input.install_path, 1000, "Der Installationspfad")?;
+    check_len(&input.launch_args, 500, "Die Startparameter")?;
+
+    let mut seen = std::collections::HashSet::new();
+    let mut categories = Vec::new();
+    for raw in input.categories {
+        let cat = raw.trim().to_string();
+        if cat.is_empty() || !seen.insert(cat.to_lowercase()) {
+            continue;
+        }
+        check_len(&cat, 40, "Eine Kategorie")?;
+        categories.push(cat);
+    }
+    if categories.len() > 10 {
+        return Err(AppError::Invalid("Höchstens 10 Kategorien pro Spiel".into()));
+    }
+    input.categories = categories;
+    Ok(input)
+}
+
+// ── Lesen ────────────────────────────────────────────────────
+
+const SELECT_GAME: &str = "SELECT id, name, description, cover_file, exe_path, launch_args, install_path,
+    source, favorite, notes, created_at, updated_at, last_played_at FROM games";
+
+fn row_to_game(r: &Row) -> rusqlite::Result<Game> {
+    Ok(Game {
+        id: r.get(0)?,
+        name: r.get(1)?,
+        description: r.get(2)?,
+        cover_file: r.get(3)?,
+        exe_path: r.get(4)?,
+        launch_args: r.get(5)?,
+        install_path: r.get(6)?,
+        source: r.get(7)?,
+        favorite: r.get(8)?,
+        notes: r.get(9)?,
+        created_at: r.get(10)?,
+        updated_at: r.get(11)?,
+        last_played_at: r.get(12)?,
+        categories: Vec::new(),
+    })
+}
+
+fn categories_by_game(c: &Connection) -> rusqlite::Result<HashMap<i64, Vec<String>>> {
+    let mut stmt = c.prepare(
+        "SELECT gc.game_id, ct.name FROM game_categories gc
+         JOIN categories ct ON ct.id = gc.category_id
+         ORDER BY ct.name COLLATE NOCASE",
+    )?;
+    let mut map: HashMap<i64, Vec<String>> = HashMap::new();
+    for row in stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))? {
+        let (id, name) = row?;
+        map.entry(id).or_default().push(name);
+    }
+    Ok(map)
+}
+
+pub fn list(db: &Database) -> AppResult<Vec<Game>> {
+    db.with(|c| {
+        let mut stmt = c.prepare(&format!("{SELECT_GAME} ORDER BY name COLLATE NOCASE"))?;
+        let mut games = stmt.query_map([], row_to_game)?.collect::<rusqlite::Result<Vec<_>>>()?;
+        let mut cats = categories_by_game(c)?;
+        for g in &mut games {
+            g.categories = cats.remove(&g.id).unwrap_or_default();
+        }
+        Ok(games)
+    })
+}
+
+pub fn get(db: &Database, id: i64) -> AppResult<Game> {
+    let game = db.with(|c| {
+        let game = c
+            .query_row(&format!("{SELECT_GAME} WHERE id = ?1"), [id], row_to_game)
+            .optional()?;
+        let Some(mut game) = game else { return Ok(None) };
+        let mut stmt = c.prepare(
+            "SELECT ct.name FROM game_categories gc JOIN categories ct ON ct.id = gc.category_id
+             WHERE gc.game_id = ?1 ORDER BY ct.name COLLATE NOCASE",
+        )?;
+        game.categories = stmt.query_map([id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
+        Ok(Some(game))
+    })?;
+    game.ok_or_else(|| AppError::NotFound(format!("Spiel #{id}")))
+}
+
+pub fn categories(db: &Database) -> AppResult<Vec<CategoryCount>> {
+    db.with(|c| {
+        let mut stmt = c.prepare(
+            "SELECT ct.name, COUNT(gc.game_id) FROM categories ct
+             LEFT JOIN game_categories gc ON gc.category_id = ct.id
+             GROUP BY ct.id ORDER BY ct.name COLLATE NOCASE",
+        )?;
+        let rows = stmt.query_map([], |r| Ok(CategoryCount { name: r.get(0)?, game_count: r.get(1)? }))?;
+        rows.collect()
+    })
+}
+
+/// Alle Cover-Dateinamen, die noch von einem Spiel benutzt werden.
+pub fn used_cover_files(db: &Database) -> AppResult<Vec<String>> {
+    db.with(|c| {
+        let mut stmt = c.prepare("SELECT cover_file FROM games WHERE cover_file IS NOT NULL")?;
+        let rows = stmt.query_map([], |r| r.get(0))?;
+        rows.collect()
+    })
+}
+
+// ── Schreiben ────────────────────────────────────────────────
+
+fn set_categories(c: &Connection, game_id: i64, categories: &[String]) -> rusqlite::Result<()> {
+    c.execute("DELETE FROM game_categories WHERE game_id = ?1", [game_id])?;
+    for name in categories {
+        c.execute("INSERT INTO categories (name) VALUES (?1) ON CONFLICT(name) DO NOTHING", [name])?;
+        let cat_id: i64 = c.query_row("SELECT id FROM categories WHERE name = ?1", [name], |r| r.get(0))?;
+        c.execute(
+            "INSERT OR IGNORE INTO game_categories (game_id, category_id) VALUES (?1, ?2)",
+            params![game_id, cat_id],
+        )?;
+    }
+    remove_unused_categories(c)
+}
+
+fn remove_unused_categories(c: &Connection) -> rusqlite::Result<()> {
+    c.execute(
+        "DELETE FROM categories WHERE id NOT IN (SELECT category_id FROM game_categories)",
+        [],
+    )?;
+    Ok(())
+}
+
+pub fn create(db: &Database, input: GameInput) -> AppResult<i64> {
+    let input = normalize(input)?;
+    db.with(|c| {
+        let tx = c.unchecked_transaction()?;
+        tx.execute(
+            "INSERT INTO games (name, description, cover_file, exe_path, launch_args, install_path, favorite)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![
+                input.name,
+                input.description,
+                input.cover_file,
+                input.exe_path,
+                input.launch_args,
+                input.install_path,
+                input.favorite
+            ],
+        )?;
+        let id = tx.last_insert_rowid();
+        set_categories(&tx, id, &input.categories)?;
+        tx.commit()?;
+        Ok(id)
+    })
+}
+
+/// Aktualisiert ein Spiel. Gibt den bisherigen Cover-Dateinamen zurück (zum Aufräumen).
+pub fn update(db: &Database, id: i64, input: GameInput) -> AppResult<Option<String>> {
+    let input = normalize(input)?;
+    let old_cover = db.with(|c| {
+        let tx = c.unchecked_transaction()?;
+        let old: Option<Option<String>> = tx
+            .query_row("SELECT cover_file FROM games WHERE id = ?1", [id], |r| r.get(0))
+            .optional()?;
+        let Some(old) = old else { return Ok(None) };
+        tx.execute(
+            &format!(
+                "UPDATE games SET name = ?1, description = ?2, cover_file = ?3, exe_path = ?4,
+                 launch_args = ?5, install_path = ?6, favorite = ?7, updated_at = {NOW} WHERE id = ?8"
+            ),
+            params![
+                input.name,
+                input.description,
+                input.cover_file,
+                input.exe_path,
+                input.launch_args,
+                input.install_path,
+                input.favorite,
+                id
+            ],
+        )?;
+        set_categories(&tx, id, &input.categories)?;
+        tx.commit()?;
+        Ok(Some(old))
+    })?;
+    old_cover.ok_or_else(|| AppError::NotFound(format!("Spiel #{id}")))
+}
+
+/// Löscht ein Spiel samt Kategorien-Zuordnung und Einstellungen. Gibt den Cover-Dateinamen zurück.
+pub fn delete(db: &Database, id: i64) -> AppResult<Option<String>> {
+    let cover = db.with(|c| {
+        let tx = c.unchecked_transaction()?;
+        let cover: Option<Option<String>> = tx
+            .query_row("SELECT cover_file FROM games WHERE id = ?1", [id], |r| r.get(0))
+            .optional()?;
+        tx.execute("DELETE FROM games WHERE id = ?1", [id])?;
+        remove_unused_categories(&tx)?;
+        tx.commit()?;
+        Ok(cover)
+    })?;
+    cover.ok_or_else(|| AppError::NotFound(format!("Spiel #{id}")))
+}
+
+fn expect_changed(changed: usize, id: i64) -> AppResult<()> {
+    if changed == 0 {
+        return Err(AppError::NotFound(format!("Spiel #{id}")));
+    }
+    Ok(())
+}
+
+pub fn set_favorite(db: &Database, id: i64, favorite: bool) -> AppResult<()> {
+    let n = db.with(|c| c.execute("UPDATE games SET favorite = ?1 WHERE id = ?2", params![favorite, id]))?;
+    expect_changed(n, id)
+}
+
+pub fn set_notes(db: &Database, id: i64, notes: &str) -> AppResult<()> {
+    check_len(notes, 20_000, "Die Notiz")?;
+    let n = db.with(|c| {
+        c.execute(
+            &format!("UPDATE games SET notes = ?1, updated_at = {NOW} WHERE id = ?2"),
+            params![notes, id],
+        )
+    })?;
+    expect_changed(n, id)
+}
+
+pub fn mark_played(db: &Database, id: i64) -> AppResult<()> {
+    let n = db.with(|c| c.execute(&format!("UPDATE games SET last_played_at = {NOW} WHERE id = ?1"), [id]))?;
+    expect_changed(n, id)
+}
+
+pub fn get_settings(db: &Database, id: i64) -> AppResult<Vec<GameSetting>> {
+    db.with(|c| {
+        let mut stmt = c.prepare("SELECT key, value FROM game_settings WHERE game_id = ?1 ORDER BY position")?;
+        let rows = stmt.query_map([id], |r| Ok(GameSetting { key: r.get(0)?, value: r.get(1)? }))?;
+        rows.collect()
+    })
+}
+
+/// Ersetzt alle persönlichen Einstellungen eines Spiels (Reihenfolge bleibt erhalten).
+pub fn set_settings(db: &Database, id: i64, settings: Vec<GameSetting>) -> AppResult<()> {
+    if settings.len() > 50 {
+        return Err(AppError::Invalid("Höchstens 50 Einstellungen pro Spiel".into()));
+    }
+    let mut clean = Vec::new();
+    for s in settings {
+        let key = s.key.trim().to_string();
+        if key.is_empty() {
+            continue;
+        }
+        check_len(&key, 60, "Ein Einstellungsname")?;
+        check_len(&s.value, 500, "Ein Einstellungswert")?;
+        clean.push(GameSetting { key, value: s.value.trim().to_string() });
+    }
+    get(db, id)?; // existiert das Spiel?
+    db.with(|c| {
+        let tx = c.unchecked_transaction()?;
+        tx.execute("DELETE FROM game_settings WHERE game_id = ?1", [id])?;
+        for (pos, s) in clean.iter().enumerate() {
+            tx.execute(
+                "INSERT INTO game_settings (game_id, position, key, value) VALUES (?1, ?2, ?3, ?4)",
+                params![id, pos as i64, s.key, s.value],
+            )?;
+        }
+        tx.commit()
+    })
+}
+
+// ── Tests ────────────────────────────────────────────────────
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn input(name: &str, cats: &[&str]) -> GameInput {
+        GameInput {
+            name: name.into(),
+            categories: cats.iter().map(|s| s.to_string()).collect(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn create_and_get_with_categories() {
+        let db = Database::open_in_memory().unwrap();
+        let id = create(&db, input("  Valorant ", &["Shooter", "shooter", " Competitive", ""])).unwrap();
+        let g = get(&db, id).unwrap();
+        assert_eq!(g.name, "Valorant");
+        assert_eq!(g.categories, vec!["Competitive", "Shooter"]);
+        assert!(!g.favorite);
+        assert!(g.last_played_at.is_none());
+    }
+
+    #[test]
+    fn rejects_empty_name() {
+        let db = Database::open_in_memory().unwrap();
+        assert!(matches!(create(&db, input("   ", &[])), Err(AppError::Invalid(_))));
+    }
+
+    #[test]
+    fn list_is_sorted_by_name() {
+        let db = Database::open_in_memory().unwrap();
+        create(&db, input("zelda", &[])).unwrap();
+        create(&db, input("Apex", &["Shooter"])).unwrap();
+        let names: Vec<_> = list(&db).unwrap().into_iter().map(|g| g.name).collect();
+        assert_eq!(names, vec!["Apex", "zelda"]);
+    }
+
+    #[test]
+    fn update_replaces_fields_and_returns_old_cover() {
+        let db = Database::open_in_memory().unwrap();
+        let mut i = input("Old", &["A"]);
+        i.cover_file = Some("old.png".into());
+        let id = create(&db, i).unwrap();
+
+        let mut new = input("New", &["B"]);
+        new.cover_file = Some("new.png".into());
+        new.favorite = true;
+        let old = update(&db, id, new).unwrap();
+        assert_eq!(old.as_deref(), Some("old.png"));
+
+        let g = get(&db, id).unwrap();
+        assert_eq!(g.name, "New");
+        assert!(g.favorite);
+        assert_eq!(g.categories, vec!["B"]);
+        // Kategorie "A" wird nicht mehr benutzt und ist verschwunden.
+        let cats: Vec<_> = categories(&db).unwrap().into_iter().map(|c| c.name).collect();
+        assert_eq!(cats, vec!["B"]);
+    }
+
+    #[test]
+    fn delete_cascades_and_reports_missing() {
+        let db = Database::open_in_memory().unwrap();
+        let id = create(&db, input("Game", &["X"])).unwrap();
+        set_settings(&db, id, vec![GameSetting { key: "DPI".into(), value: "800".into() }]).unwrap();
+        delete(&db, id).unwrap();
+        assert!(matches!(get(&db, id), Err(AppError::NotFound(_))));
+        assert!(categories(&db).unwrap().is_empty());
+        let left: i64 = db.with(|c| c.query_row("SELECT COUNT(*) FROM game_settings", [], |r| r.get(0))).unwrap();
+        assert_eq!(left, 0);
+        assert!(matches!(delete(&db, id), Err(AppError::NotFound(_))));
+    }
+
+    #[test]
+    fn favorite_notes_played_and_settings() {
+        let db = Database::open_in_memory().unwrap();
+        let id = create(&db, input("Game", &[])).unwrap();
+        set_favorite(&db, id, true).unwrap();
+        set_notes(&db, id, "Crosshair: 0;P;c;5").unwrap();
+        mark_played(&db, id).unwrap();
+        set_settings(
+            &db,
+            id,
+            vec![
+                GameSetting { key: "Sens".into(), value: "0.35".into() },
+                GameSetting { key: "  ".into(), value: "ignoriert".into() },
+                GameSetting { key: "DPI".into(), value: "800".into() },
+            ],
+        )
+        .unwrap();
+
+        let g = get(&db, id).unwrap();
+        assert!(g.favorite);
+        assert_eq!(g.notes, "Crosshair: 0;P;c;5");
+        assert!(g.last_played_at.is_some());
+        let keys: Vec<_> = get_settings(&db, id).unwrap().into_iter().map(|s| s.key).collect();
+        assert_eq!(keys, vec!["Sens", "DPI"]);
+
+        assert!(matches!(set_favorite(&db, 999, true), Err(AppError::NotFound(_))));
+    }
+}

@@ -7,47 +7,9 @@
 .dc-settings__wide {
   grid-column: 1 / -1;
 }
-
-.dc-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--dc-space-2);
-}
-.dc-field__label {
-  font-size: var(--dc-text-sm);
-  font-weight: 600;
-}
-.dc-field__row {
-  display: flex;
-  gap: var(--dc-space-3);
-}
-.dc-field__hint,
 .dc-muted {
   color: var(--dc-text-secondary);
   font-size: var(--dc-text-sm);
-}
-
-.dc-input {
-  flex: 1;
-  height: 36px;
-  min-width: 0;
-  padding: 0 var(--dc-space-3);
-  background: var(--dc-bg-secondary);
-  border: 1px solid var(--dc-border);
-  border-radius: var(--dc-radius-sm);
-  color: var(--dc-text-primary);
-  font: inherit;
-  outline: none;
-  transition: border-color var(--dc-dur-fast) var(--dc-ease);
-}
-.dc-input:hover {
-  border-color: var(--dc-border-strong);
-}
-.dc-input:focus {
-  border-color: var(--dc-accent);
-}
-.dc-input::placeholder {
-  color: var(--dc-text-muted);
 }
 
 .dc-kv {
@@ -62,6 +24,8 @@
 .dc-kv dd {
   margin: 0;
   font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .dc-code {

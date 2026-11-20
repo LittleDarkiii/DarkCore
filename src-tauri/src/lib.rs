@@ -3,22 +3,41 @@
 mod commands;
 mod db;
 mod error;
+mod launcher;
+mod paths;
 
 use tauri::Manager;
 
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
-            // Datenbank im Windows-App-Datenordner öffnen (%APPDATA%\com.darkcore.app\).
-            let data_dir = app.path().app_data_dir()?;
-            let database = db::Database::open(&data_dir.join("darkcore.db"))?;
+            // Alle Daten liegen im Windows-App-Datenordner (%APPDATA%\com.darkcore.app\).
+            let paths = paths::AppPaths::new(app.path().app_data_dir()?)?;
+            let database = db::Database::open(&paths.db_file())?;
+            // Übrig gebliebene Cover (z. B. aus abgebrochenen Dialogen) aufräumen.
+            let _ = commands::games::cleanup_orphan_covers(&database, &paths);
             app.manage(database);
+            app.manage(paths);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             commands::app::app_info,
             commands::settings::get_settings,
             commands::settings::set_setting,
+            commands::games::list_games,
+            commands::games::get_game,
+            commands::games::list_categories,
+            commands::games::create_game,
+            commands::games::update_game,
+            commands::games::delete_game,
+            commands::games::set_game_favorite,
+            commands::games::set_game_notes,
+            commands::games::get_game_settings,
+            commands::games::set_game_settings,
+            commands::games::launch_game,
+            commands::games::open_game_folder,
+            commands::games::import_cover,
         ])
         .run(tauri::generate_context!())
         .expect("DARKCORE konnte nicht gestartet werden");

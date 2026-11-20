@@ -1,13 +1,41 @@
 // EINZIGE Stelle, an der das Frontend das Backend aufruft.
 // Vorteil: Ändert sich ein Command, muss nur diese Datei angepasst werden.
-import { invoke } from "@tauri-apps/api/core";
-import type { AppInfo, Settings } from "./types";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import type {
+  AppInfo,
+  CategoryCount,
+  CoverRef,
+  Game,
+  GameInput,
+  GameSetting,
+  Settings,
+} from "./types";
 
 /** true, wenn die Seite innerhalb der DARKCORE-App läuft (nicht im normalen Browser). */
 export const isTauri = (): boolean => "__TAURI_INTERNALS__" in window;
 
+/** Wandelt einen lokalen Dateipfad in eine Bild-URL um, die die App anzeigen darf. */
+export const fileUrl = (path: string): string => convertFileSrc(path);
+
 export const api = {
+  // App & Einstellungen
   appInfo: () => invoke<AppInfo>("app_info"),
   getSettings: () => invoke<Settings>("get_settings"),
   setSetting: (key: string, value: string) => invoke<void>("set_setting", { key, value }),
+
+  // Spielebibliothek
+  listGames: () => invoke<Game[]>("list_games"),
+  getGame: (id: number) => invoke<Game>("get_game", { id }),
+  listCategories: () => invoke<CategoryCount[]>("list_categories"),
+  createGame: (input: GameInput) => invoke<Game>("create_game", { input }),
+  updateGame: (id: number, input: GameInput) => invoke<Game>("update_game", { id, input }),
+  deleteGame: (id: number) => invoke<void>("delete_game", { id }),
+  setGameFavorite: (id: number, favorite: boolean) => invoke<void>("set_game_favorite", { id, favorite }),
+  setGameNotes: (id: number, notes: string) => invoke<void>("set_game_notes", { id, notes }),
+  getGameSettings: (id: number) => invoke<GameSetting[]>("get_game_settings", { id }),
+  setGameSettings: (id: number, settings: GameSetting[]) =>
+    invoke<void>("set_game_settings", { id, settings }),
+  launchGame: (id: number) => invoke<Game>("launch_game", { id }),
+  openGameFolder: (id: number) => invoke<void>("open_game_folder", { id }),
+  importCover: (source: string) => invoke<CoverRef>("import_cover", { source }),
 };
