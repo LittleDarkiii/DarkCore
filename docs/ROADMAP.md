@@ -15,7 +15,7 @@ Jede Phase endet mit: **funktioniert · getestet · dokumentiert**. Erst dann ge
 | 9 | **Qualität** | Gesamttests, Fehlerbehebung, Performance-Messung (RAM/CPU von DARKCORE selbst) | Stabiler Dauerbetrieb |
 | 10 | **Release** | Icons, Windows-Installer (NSIS/MSI), Versionierung, **Cover-Dienst** (siehe unten) | `DARKCORE-Setup.exe` installieren |
 
-### Nächster Schritt: Cover-Dienst
+### Cover-Dienst (erledigt in 1.0.1)
 Damit Nutzer keinen eigenen SteamGridDB-Schlüssel brauchen:
 - Kleiner Proxy-Dienst (z. B. Cloudflare Worker / Vercel Function) mit dem Schlüssel des Entwicklers,
   Zwischenspeicher (Cache) und Anfragebegrenzung.
@@ -36,4 +36,4 @@ Damit Nutzer keinen eigenen SteamGridDB-Schlüssel brauchen:
 - [x] Phase 8 – Settings & Backup
 - [x] Phase 9 – Qualität ([Testbericht](TESTBERICHT.md))
 - [x] Phase 10 – Release: Installer, signierte Updates, [Version 1.0.0](https://github.com/LittleDarkiii/DarkCore-Releases/releases/tag/v1.0.0) ([Anleitung](RELEASE.md))
-- [ ] Offen: Cover-Dienst (siehe oben), erst nach Rückmeldung von SteamGridDB
+- [x] Cover-Dienst mit Erlaubnis von SteamGridDB ([cover-service](../cover-service/README.md)), ab Version 1.0.1

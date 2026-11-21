@@ -38,6 +38,10 @@ export const isTauri = (): boolean => "__TAURI_INTERNALS__" in window;
 
 /** Einstellung für den optionalen SteamGridDB-Schlüssel (muss zum Backend passen). */
 export const SGDB_KEY_SETTING = "covers.sgdbKey";
+/** „0“ = DARKCORE-Cover-Dienst aus (Standard: an). */
+export const COVER_SERVICE_SETTING = "covers.service";
+/** „0“ = beim Hinzufügen kein Cover automatisch laden (Standard: an). */
+export const COVER_AUTO_SETTING = "covers.autoOnAdd";
 
 /** Wandelt einen lokalen Dateipfad in eine Bild-URL um, die die App anzeigen darf. */
 export const fileUrl = (path: string): string => convertFileSrc(path);
@@ -72,6 +76,7 @@ export const api = {
   fetchCover: (c: CoverCandidate) =>
     invoke<CoverRef>("fetch_cover", { source: c.source, appId: c.appId, url: c.downloadUrl }),
   autoFillCovers: () => invoke<AutoCoverReport>("auto_fill_covers"),
+  autoCoverGame: (id: number) => invoke<Game | null>("auto_cover_game", { id }),
   /** Prüft einen SteamGridDB-API-Schlüssel (wirft bei ungültigem Schlüssel). */
   testSgdbKey: (key: string) => invoke<void>("test_sgdb_key", { key }),
 

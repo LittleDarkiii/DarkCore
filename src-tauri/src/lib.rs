@@ -117,6 +117,7 @@ pub fn run() {
             commands::games::find_covers,
             commands::games::fetch_cover,
             commands::games::auto_fill_covers,
+            commands::games::auto_cover_game,
             commands::games::test_sgdb_key,
             commands::monitor::monitor_snapshot,
             commands::performance::get_perf_history,

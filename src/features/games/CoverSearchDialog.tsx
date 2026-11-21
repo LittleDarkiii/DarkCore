@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { HardDrive, ImageOff, Loader2, Search, SearchX } from "lucide-react";
 import { Button, EmptyState, Modal } from "../../components/ui";
-import { api, SGDB_KEY_SETTING } from "../../lib/api";
+import { api, COVER_SERVICE_SETTING, SGDB_KEY_SETTING } from "../../lib/api";
 import { errorText } from "../../lib/format";
 import { useSetting } from "../../lib/store/settings";
 import { toast } from "../../lib/store/toasts";
@@ -23,7 +23,9 @@ export function CoverSearchDialog({ open, initialQuery, exePath, onPick, onClose
   const [error, setError] = useState<string | null>(null);
   const [broken, setBroken] = useState<Set<string>>(new Set());
   const [picking, setPicking] = useState<string | null>(null);
-  const hasSgdbKey = Boolean(useSetting(SGDB_KEY_SETTING).trim());
+  const ownKey = Boolean(useSetting(SGDB_KEY_SETTING).trim());
+  const serviceOn = useSetting(COVER_SERVICE_SETTING, "1") !== "0";
+  const hasSgdbKey = ownKey || serviceOn;
 
   const search = useCallback(
     async (term: string) => {
@@ -89,7 +91,7 @@ export function CoverSearchDialog({ open, initialQuery, exePath, onPick, onClose
       <p className="dc-coversearch__note">
         Quellen: Steam{hasSgdbKey ? " und SteamGridDB" : ""}. Übertragen wird nur der Suchbegriff – keine weiteren
         Daten.
-        {!hasSgdbKey && " Tipp: Mit einem SteamGridDB-Schlüssel (Einstellungen → Cover-Quellen) findest du auch Nicht-Steam-Spiele."}
+        {!hasSgdbKey && " Tipp: Schalte in Einstellungen → Cover-Quellen den Cover-Dienst ein, dann findest du auch Nicht-Steam-Spiele."}
       </p>
 
       {searching && (
@@ -110,7 +112,7 @@ export function CoverSearchDialog({ open, initialQuery, exePath, onPick, onClose
           text={
             hasSgdbKey
               ? "Versuche einen anderen Suchbegriff oder wähle über „Eigenes Bild“ ein Cover von deinem PC."
-              : "Spiele, die es nicht auf Steam gibt (z. B. Valorant), findest du mit einem SteamGridDB-Schlüssel – oder du wählst über „Eigenes Bild“ ein Cover von deinem PC."
+              : "Spiele, die es nicht auf Steam gibt (z. B. Valorant), findest du mit dem Cover-Dienst (Einstellungen → Cover-Quellen) – oder du wählst über „Eigenes Bild“ ein Cover von deinem PC."
           }
         />
       )}

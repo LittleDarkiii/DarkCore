@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/v2/search/autocomplete/:term", "destination": "/api/sgdb?op=search&term=:term" },
+    { "source": "/v2/grids/game/:id", "destination": "/api/sgdb?op=grids&id=:id" }
+  ],
+  "headers": [{ "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] }]
+}

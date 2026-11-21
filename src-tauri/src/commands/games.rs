@@ -1,6 +1,6 @@
 //! Commands der Spielebibliothek.
 
-use crate::covers::{self, CoverCandidate};
+use crate::covers::{self, CoverCandidate, SgdbAccess};
 use crate::db::games::{self as repo, CategoryCount, Game, GameInput, GameSetting};
 use crate::db::Database;
 use crate::error::{AppError, AppResult};
@@ -215,19 +215,23 @@ pub async fn detect_cover(app: AppHandle, exe_path: String) -> AppResult<Option<
 /// Einstellung, unter der der (optionale) SteamGridDB-Schlüssel des Nutzers liegt.
 pub const SGDB_KEY_SETTING: &str = "covers.sgdbKey";
 
-fn sgdb_key(db: &Database) -> Option<String> {
-    crate::db::settings::get(db, SGDB_KEY_SETTING)
-        .ok()
-        .flatten()
-        .map(|k| k.trim().to_string())
-        .filter(|k| !k.is_empty())
+/// „0“ = DARKCORE-Cover-Dienst nicht verwenden (Standard: an).
+pub const COVER_SERVICE_SETTING: &str = "covers.service";
+
+/// Zugang zu SteamGridDB: eigener Schlüssel (falls hinterlegt), sonst der DARKCORE-Cover-Dienst.
+fn sgdb_access(db: &Database) -> Option<SgdbAccess> {
+    let get = |key| crate::db::settings::get(db, key).ok().flatten().map(|v| v.trim().to_string());
+    if let Some(key) = get(SGDB_KEY_SETTING).filter(|k| !k.is_empty()) {
+        return Some(SgdbAccess::Own(key));
+    }
+    (get(COVER_SERVICE_SETTING).as_deref() != Some("0")).then_some(SgdbAccess::Service)
 }
 
-/// Cover-Vorschläge: installiertes Steam-Spiel, SteamGridDB (falls Schlüssel hinterlegt), Steam-Shop.
+/// Cover-Vorschläge: installiertes Steam-Spiel, SteamGridDB (Cover-Dienst oder eigener Schlüssel), Steam-Shop.
 #[tauri::command]
 pub async fn find_covers(app: AppHandle, name: String, exe_path: String) -> AppResult<Vec<CoverCandidate>> {
     blocking(move || {
-        let key = sgdb_key(&app.state::<Database>());
+        let access = sgdb_access(&app.state::<Database>());
         let mut installed = Vec::new();
         let mut sgdb = Vec::new();
         let mut steam = Vec::new();
@@ -237,10 +241,10 @@ pub async fn find_covers(app: AppHandle, name: String, exe_path: String) -> AppR
             installed.push(CoverCandidate::steam(app_id, name.trim().to_string(), true));
         }
 
-        if let Some(key) = &key {
-            let result = covers::sgdb_search(key, &name).and_then(|games| {
+        if let Some(access) = &access {
+            let result = covers::sgdb_search(access, &name).and_then(|games| {
                 let Some(game) = covers::sgdb_best_match(&games, &name, false) else { return Ok(Vec::new()) };
-                Ok(covers::sgdb_grids(key, game.id)?
+                Ok(covers::sgdb_grids(access, game.id)?
                     .into_iter()
                     .take(8)
                     .map(|g| CoverCandidate {
@@ -316,7 +320,7 @@ pub async fn test_sgdb_key(key: String) -> AppResult<()> {
 /// Sucht für ein einzelnes Spiel automatisch ein Cover – nur bei eindeutigem Treffer.
 /// Reihenfolge: installiertes Steam-Spiel → Steam-Shop (exakter Name) → SteamGridDB (exakter Name).
 /// `Ok(None)` = nichts Passendes gefunden, `Err` = technischer Fehler (z. B. offline).
-fn auto_cover_for(paths: &AppPaths, sgdb_key: Option<&str>, name: &str, exe_path: &str) -> AppResult<Option<CoverRef>> {
+fn auto_cover_for(paths: &AppPaths, sgdb: Option<&SgdbAccess>, name: &str, exe_path: &str) -> AppResult<Option<CoverRef>> {
     if let Some(app_id) = covers::detect_steam_app_id(exe_path) {
         if let Ok(cover) = fetch_steam_cover(paths, app_id) {
             return Ok(Some(cover));
@@ -339,10 +343,10 @@ fn auto_cover_for(paths: &AppPaths, sgdb_key: Option<&str>, name: &str, exe_path
         Err(e) => last_error = Some(e),
     }
 
-    if let Some(key) = sgdb_key {
-        let result = covers::sgdb_search(key, name).and_then(|games| {
+    if let Some(access) = sgdb {
+        let result = covers::sgdb_search(access, name).and_then(|games| {
             let Some(game) = covers::sgdb_best_match(&games, name, true) else { return Ok(None) };
-            let Some(grid) = covers::sgdb_grids(key, game.id)?.into_iter().next() else { return Ok(None) };
+            let Some(grid) = covers::sgdb_grids(access, game.id)?.into_iter().next() else { return Ok(None) };
             let (bytes, ext) = covers::download_image(&grid.url)?;
             write_into_covers(paths, &bytes, ext).map(Some)
         });
@@ -374,11 +378,11 @@ pub async fn auto_fill_covers(app: AppHandle) -> AppResult<AutoCoverReport> {
     blocking(move || {
         let db = app.state::<Database>();
         let paths = app.state::<AppPaths>();
-        let key = sgdb_key(&db);
+        let access = sgdb_access(&db);
         let mut report = AutoCoverReport::default();
 
         for game in repo::list(&db)?.into_iter().filter(|g| g.cover_file.is_none()) {
-            match auto_cover_for(&paths, key.as_deref(), &game.name, &game.exe_path) {
+            match auto_cover_for(&paths, access.as_ref(), &game.name, &game.exe_path) {
                 Ok(Some(cover)) => match repo::set_cover(&db, game.id, &cover.file) {
                     Ok(()) => report.updated += 1,
                     Err(_) => report.failed.push(game.name),
@@ -403,4 +407,24 @@ pub fn cleanup_orphan_covers(db: &Database, paths: &AppPaths) -> AppResult<usize
         }
     }
     Ok(removed)
+}
+
+/// Lädt für ein einzelnes (gerade hinzugefügtes) Spiel ohne Cover automatisch eines.
+/// Gibt das aktualisierte Spiel zurück, `None` = nichts Eindeutiges gefunden.
+#[tauri::command]
+pub async fn auto_cover_game(app: AppHandle, id: i64) -> AppResult<Option<GameDto>> {
+    blocking(move || {
+        let db = app.state::<Database>();
+        let paths = app.state::<AppPaths>();
+        let game = repo::get(&db, id)?;
+        if game.cover_file.is_some() {
+            return Ok(None);
+        }
+        let Some(cover) = auto_cover_for(&paths, sgdb_access(&db).as_ref(), &game.name, &game.exe_path)? else {
+            return Ok(None);
+        };
+        repo::set_cover(&db, id, &cover.file)?;
+        Ok(Some(to_dto(repo::get(&db, id)?, &paths)))
+    })
+    .await
 }

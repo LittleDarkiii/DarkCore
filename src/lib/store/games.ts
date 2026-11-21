@@ -1,9 +1,13 @@
 // Spielebibliothek im Speicher. Alle Seiten (My Games, Profile, Dashboard) teilen sich diese Liste.
 import { create } from "zustand";
-import { api, isTauri } from "../api";
+import { api, COVER_AUTO_SETTING, isTauri } from "../api";
 import { errorText } from "../format";
 import type { Game, GameInput } from "../types";
+import { useSettings } from "./settings";
 import { toast } from "./toasts";
+
+/** Automatisches Cover beim Hinzufügen eingeschaltet? (Einstellungen → Cover-Quellen) */
+export const autoCoverEnabled = (): boolean => useSettings.getState().values[COVER_AUTO_SETTING] !== "0";
 
 interface GamesState {
   games: Game[];
@@ -47,6 +51,13 @@ export const useGames = create<GamesState>((set, get) => {
     create: async (input) => {
       const game = await api.createGame(input);
       upsert(game);
+      // Ohne eigenes Bild im Hintergrund ein passendes Cover suchen (Fehler stören hier nicht)
+      if (!game.coverFile && autoCoverEnabled()) {
+        api
+          .autoCoverGame(game.id)
+          .then((updated) => updated && upsert(updated))
+          .catch(() => undefined);
+      }
       return game;
     },
 

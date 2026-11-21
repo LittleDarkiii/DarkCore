@@ -252,3 +252,19 @@
   background: var(--dc-accent);
   transition: width 0.2s ease;
 }
+
+.dc-linkbtn {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dc-text-secondary);
+  font: inherit;
+  font-size: var(--dc-text-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.dc-linkbtn:hover {
+  color: var(--dc-text-primary);
+}

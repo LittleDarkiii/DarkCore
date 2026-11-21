@@ -97,7 +97,7 @@ export function GamesPage() {
                 variant="secondary"
                 icon={fillingCovers ? <Loader2 className="dc-spin" /> : <Wand2 />}
                 disabled={fillingCovers}
-                title="Sucht über Steam (lokal und online) und – falls eingerichtet – SteamGridDB Cover für alle Spiele ohne Bild. Übertragen werden nur Spielnamen."
+                title="Sucht über Steam (lokal und online) und SteamGridDB (Cover-Dienst) Cover für alle Spiele ohne Bild. Übertragen werden nur Spielnamen."
                 onClick={() => void fillCovers()}
               >
                 {fillingCovers ? "Suche Cover …" : `Cover laden (${withoutCover})`}

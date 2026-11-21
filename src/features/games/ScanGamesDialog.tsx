@@ -4,7 +4,7 @@ import { Check, Loader2, Radar } from "lucide-react";
 import { Button, EmptyState, Modal } from "../../components/ui";
 import { api } from "../../lib/api";
 import { errorText } from "../../lib/format";
-import { useGames } from "../../lib/store/games";
+import { autoCoverEnabled, useGames } from "../../lib/store/games";
 import { toast } from "../../lib/store/toasts";
 import type { FoundGame } from "../../lib/types";
 
@@ -51,6 +51,16 @@ export function ScanGamesDialog({ open, onClose }: { open: boolean; onClose: () 
       await useGames.getState().load();
       toast.success(`${n} ${n === 1 ? "Spiel" : "Spiele"} hinzugefügt`);
       onClose();
+      // Cover für die neuen Spiele im Hintergrund laden
+      if (n > 0 && autoCoverEnabled()) {
+        api
+          .autoFillCovers()
+          .then((r) => {
+            if (r.updated) toast.success(`${r.updated} Cover automatisch geladen`);
+            return useGames.getState().load();
+          })
+          .catch(() => undefined);
+      }
     } catch (e) {
       toast.error(errorText(e));
     } finally {

@@ -11,7 +11,8 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-const USER_AGENT: &str = "DARKCORE/0.1";
+// Der Cover-Dienst erkennt die App am Präfix „DARKCORE/“.
+const USER_AGENT: &str = concat!("DARKCORE/", env!("CARGO_PKG_VERSION"));
 const TIMEOUT: Duration = Duration::from_secs(12);
 const MAX_IMAGE_BYTES: u64 = 15 * 1024 * 1024;
 const COVER_FILE: &str = "library_600x900.jpg";
@@ -211,6 +212,18 @@ pub fn download_steam_cover(app_id: u32) -> AppResult<Vec<u8>> {
 // ── SteamGridDB (optional, eigener API-Schlüssel) ────────────
 
 const SGDB_BASE: &str = "https://www.steamgriddb.com/api/v2";
+/// DARKCORE-Cover-Dienst: leitet an SteamGridDB weiter (mit dem Schlüssel des Entwicklers) und speichert
+/// Antworten zwischen. Nutzer brauchen so keinen eigenen Schlüssel. Quellcode: `cover-service/`.
+pub const COVER_SERVICE_BASE: &str = "https://darkcore-cover-service.vercel.app/v2";
+
+/// Wie DARKCORE SteamGridDB erreicht.
+#[derive(Debug, Clone)]
+pub enum SgdbAccess {
+    /// Eigener API-Schlüssel des Nutzers: direkt zu SteamGridDB.
+    Own(String),
+    /// Über den DARKCORE-Cover-Dienst (Standard).
+    Service,
+}
 
 #[derive(Deserialize)]
 struct SgdbResponse<T> {
@@ -235,13 +248,25 @@ pub struct SgdbGrid {
 }
 
 /// Führt eine SteamGridDB-Anfrage aus und entpackt die Antwort `{ success, data, errors }`.
-fn sgdb_get<T: serde::de::DeserializeOwned>(key: &str, path: &str, query: &[(&str, &str)]) -> AppResult<T> {
-    let mut req = agent()
-        .get(&format!("{SGDB_BASE}{path}"))
-        .set("Authorization", &format!("Bearer {}", key.trim()));
-    for (k, v) in query {
-        req = req.query(k, v);
-    }
+fn sgdb_get<T: serde::de::DeserializeOwned>(access: &SgdbAccess, path: &str, query: &[(&str, &str)]) -> AppResult<T> {
+    let mut req = match access {
+        SgdbAccess::Own(key) => {
+            let mut r = agent()
+                .get(&format!("{SGDB_BASE}{path}"))
+                .set("Authorization", &format!("Bearer {}", key.trim()));
+            for (k, v) in query {
+                r = r.query(k, v);
+            }
+            r
+        }
+        // Der Dienst setzt die Filter selbst. Ohne Parameter bleibt die Adresse gleich → Zwischenspeicher greift.
+        SgdbAccess::Service => agent().get(&format!("{COVER_SERVICE_BASE}{path}")),
+    };
+    req = req.set("Accept", "application/json");
+    let who = match access {
+        SgdbAccess::Own(_) => "SteamGridDB",
+        SgdbAccess::Service => "Cover-Dienst",
+    };
     let response = match req.call() {
         Ok(r) => r,
         // Fehlerantworten enthalten ebenfalls JSON mit einer Begründung.
@@ -252,20 +277,20 @@ fn sgdb_get<T: serde::de::DeserializeOwned>(key: &str, path: &str, query: &[(&st
                 .map(|b| b.errors.join(", "))
                 .filter(|s| !s.is_empty())
                 .unwrap_or_else(|| format!("Status {code}"));
-            return Err(match code {
-                401 | 403 => AppError::Invalid(format!("SteamGridDB-Schlüssel ungültig ({reason})")),
-                404 => AppError::NotFound(format!("SteamGridDB: {reason}")),
-                _ => AppError::Network(format!("SteamGridDB: {reason}")),
+            return Err(match (code, access) {
+                (401 | 403, SgdbAccess::Own(_)) => AppError::Invalid(format!("SteamGridDB-Schlüssel ungültig ({reason})")),
+                (404, _) => AppError::NotFound(format!("{who}: {reason}")),
+                _ => AppError::Network(format!("{who}: {reason}")),
             });
         }
         Err(e) => return Err(network_error(e)),
     };
     let body: SgdbResponse<T> = response
         .into_json()
-        .map_err(|e| AppError::Network(format!("Ungültige Antwort von SteamGridDB: {e}")))?;
+        .map_err(|e| AppError::Network(format!("Ungültige Antwort vom {who}: {e}")))?;
     match body.data {
         Some(data) if body.success => Ok(data),
-        _ => Err(AppError::Network(format!("SteamGridDB: {}", body.errors.join(", ")))),
+        _ => Err(AppError::Network(format!("{who}: {}", body.errors.join(", ")))),
     }
 }
 
@@ -275,10 +300,10 @@ pub fn sgdb_check_key(key: &str) -> AppResult<()> {
     if key.is_empty() || key.len() > 200 || !key.chars().all(|c| c.is_ascii_alphanumeric()) {
         return Err(AppError::Invalid("Der Schlüssel darf nur Buchstaben und Ziffern enthalten".into()));
     }
-    sgdb_get::<Vec<SgdbGame>>(key, "/search/autocomplete/test", &[]).map(|_| ())
+    sgdb_get::<Vec<SgdbGame>>(&SgdbAccess::Own(key.to_string()), "/search/autocomplete/test", &[]).map(|_| ())
 }
 
-pub fn sgdb_search(key: &str, term: &str) -> AppResult<Vec<SgdbGame>> {
+pub fn sgdb_search(access: &SgdbAccess, term: &str) -> AppResult<Vec<SgdbGame>> {
     let term = term.trim();
     if term.is_empty() {
         return Ok(Vec::new());
@@ -291,13 +316,13 @@ pub fn sgdb_search(key: &str, term: &str) -> AppResult<Vec<SgdbGame>> {
             _ => format!("%{b:02X}"),
         })
         .collect();
-    sgdb_get(key, &format!("/search/autocomplete/{encoded}"), &[])
+    sgdb_get(access, &format!("/search/autocomplete/{encoded}"), &[])
 }
 
 /// Hochformat-Cover (600×900 bzw. 342×482), nur statische Bilder, ohne NSFW/Humor.
-pub fn sgdb_grids(key: &str, game_id: u64) -> AppResult<Vec<SgdbGrid>> {
+pub fn sgdb_grids(access: &SgdbAccess, game_id: u64) -> AppResult<Vec<SgdbGrid>> {
     sgdb_get(
-        key,
+        access,
         &format!("/grids/game/{game_id}"),
         &[
             ("dimensions", "600x900,342x482"),
@@ -416,15 +441,29 @@ mod tests {
         assert!(matches!(sgdb_check_key("00000000000000000000000000000000"), Err(AppError::Invalid(_))));
     }
 
+    /// Live über den Cover-Dienst: `cargo test live_cover_service -- --ignored`
+    #[test]
+    #[ignore = "braucht Internet"]
+    fn live_cover_service() {
+        // Ohne eigenen Schlüssel über den DARKCORE-Cover-Dienst (auch mit Leerzeichen im Namen)
+        let games = sgdb_search(&SgdbAccess::Service, "Counter-Strike 2").unwrap();
+        let game = sgdb_best_match(&games, "Counter-Strike 2", false).expect("nichts gefunden");
+        let grids = sgdb_grids(&SgdbAccess::Service, game.id).unwrap();
+        assert!(!grids.is_empty());
+        let (bytes, ext) = download_image(&grids[0].url).unwrap();
+        println!("{}: {} Cover, erstes {} KB ({ext})", game.name, grids.len(), bytes.len() / 1024);
+    }
+
     /// Live mit echtem Schlüssel: `set STEAMGRIDDB_KEY=…` und `cargo test live_sgdb_real -- --ignored`
     #[test]
-    #[ignore]
+    #[ignore = "braucht Internet und STEAMGRIDDB_KEY"]
     fn live_sgdb_real_key() {
         let key = std::env::var("STEAMGRIDDB_KEY").expect("STEAMGRIDDB_KEY nicht gesetzt");
         sgdb_check_key(&key).unwrap();
-        let games = sgdb_search(&key, "Valorant").unwrap();
+        let access = SgdbAccess::Own(key);
+        let games = sgdb_search(&access, "Valorant").unwrap();
         let game = sgdb_best_match(&games, "Valorant", true).expect("Valorant nicht gefunden");
-        let grids = sgdb_grids(&key, game.id).unwrap();
+        let grids = sgdb_grids(&access, game.id).unwrap();
         assert!(!grids.is_empty());
         let (bytes, ext) = download_image(&grids[0].url).unwrap();
         println!("Valorant: {} Cover, erstes {} KB ({ext}), Vorschau-Host: {}", grids.len(), bytes.len() / 1024, grids[0].thumb);

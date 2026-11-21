@@ -251,6 +251,12 @@ und abschaltbar. Installiert wird nur nach Zustimmung, vorher entsteht ein Backu
 Kein kostenpflichtiges Code-Signing-Zertifikat, daher kann SmartScreen beim ersten Download warnen
 (im Release-README erklärt).
 
+### D-039 · Cover-Dienst statt eigener Schlüssel (1.0.1)
+SteamGridDB hat erlaubt, dass ein Schlüssel für alle DARKCORE-Nutzer verwendet wird. Eine Vercel-Funktion
+(`cover-service/`) hält den Schlüssel geheim und lässt nur Suche und Hochformat-Cover zu, mit festen Filtern.
+Antworten bleiben 7 Tage im CDN. Die App nutzt den Dienst standardmäßig (abschaltbar). Ein eigener Schlüssel
+geht weiter direkt zu SteamGridDB. Neue Spiele bekommen beim Hinzufügen automatisch ein Cover, auch das ist abschaltbar.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.
