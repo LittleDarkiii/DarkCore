@@ -257,6 +257,14 @@ SteamGridDB hat erlaubt, dass ein Schlüssel für alle DARKCORE-Nutzer verwendet
 Antworten bleiben 7 Tage im CDN. Die App nutzt den Dienst standardmäßig (abschaltbar). Ein eigener Schlüssel
 geht weiter direkt zu SteamGridDB. Neue Spiele bekommen beim Hinzufügen automatisch ein Cover, auch das ist abschaltbar.
 
+### D-040 · Eigener Bild-Kanal für Cover (1.0.3)
+In der installierten Version lehnte Tauris `asset:`-Protokoll vorhandene Cover mit 403 ab, weil es aufgelöste
+Windows-Pfade (`\?\C:\…`) mit der Freigabe-Regel vergleicht. Cover laufen jetzt über `dccover://`
+(`src-tauri/src/cover_protocol.rs`). Der Kanal liefert nur einfache Bild-Dateinamen direkt aus dem Cover-Ordner,
+keine Pfade und keine anderen Dateien, und ist mit Tests abgesichert. Zusätzlich entfernt der Start Verweise auf
+fehlende Cover-Dateien, damit „Cover laden“ diese Spiele wieder findet.
+**Lehre:** Jede Version vor dem Veröffentlichen installiert testen, nicht nur im Entwicklungsmodus.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

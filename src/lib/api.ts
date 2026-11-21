@@ -45,6 +45,8 @@ export const COVER_AUTO_SETTING = "covers.autoOnAdd";
 
 /** Wandelt einen lokalen Dateipfad in eine Bild-URL um, die die App anzeigen darf. */
 export const fileUrl = (path: string): string => convertFileSrc(path);
+/** Adresse eines Covers. Eigener Kanal „dccover“, der nur Dateien aus dem Cover-Ordner ausliefert. */
+export const coverUrl = (path: string): string => convertFileSrc(path.split(/[\\/]/).pop() ?? "", "dccover");
 
 export const api = {
   // App & Einstellungen

@@ -30,12 +30,17 @@ Diese Anleitung beschreibt, wie aus dem Code eine neue Version wird, die alle Nu
    Regel: `1.0.1` für Fehlerbehebungen, `1.1.0` für neue Funktionen, `2.0.0` für große Umbauten.
 2. **Testen:** `npm run typecheck`, `npm test`, `cd src-tauri; cargo test`.
 3. **Committen und pushen** (privates Code-Repository).
-4. **Veröffentlichen** (dauert etwa 5 Minuten):
+4. **Installiert testen:** `.\scriptselease.ps1 -Notes "…" -DryRun` baut nur. Dann
+   `src-tauri	argeteleaseundle
+sis\DARKCORE_x.y.z_x64-setup.exe` installieren und prüfen:
+   Cover, Statistiken, Monitor, Einstellungen. Manche Fehler gibt es nur in der installierten Version.
+5. **Veröffentlichen** (dauert etwa 5 Minuten):
    ```powershell
    .\scripts\release.ps1 -Notes "Neu: …  Behoben: …"
    ```
    Das Skript prüft die Versionsnummern, baut den signierten Installer, erzeugt `latest.json` und lädt alles als GitHub-Release hoch.
-5. **Fertig.** Installierte DARKCORE-Versionen finden das Update beim nächsten Start
+   Nach einem Probelauf reicht `-SkipBuild`.
+6. **Fertig.** Installierte DARKCORE-Versionen finden das Update beim nächsten Start
    oder über **Einstellungen → Über DARKCORE & Updates → Nach Updates suchen**.
 
 Nur ausprobieren, ohne hochzuladen: `.\scripts\release.ps1 -Notes "Test" -DryRun`

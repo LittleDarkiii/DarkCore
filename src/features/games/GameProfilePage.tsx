@@ -18,7 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { Button, Card, ConfirmDialog, EmptyState } from "../../components/ui";
-import { api, fileUrl } from "../../lib/api";
+import { api, coverUrl } from "../../lib/api";
 import { errorText, formatDate, formatDateTime, formatPlaytime, formatRelative } from "../../lib/format";
 import { useStats } from "../../lib/hooks/useStats";
 import { useGame, useGames } from "../../lib/store/games";
@@ -94,7 +94,7 @@ function Profile({ game }: { game: Game }) {
 
       <section className="dc-profile-hero">
         {game.coverPath && (
-          <div className="dc-profile-hero__bg" style={{ backgroundImage: `url("${fileUrl(game.coverPath)}")` }} />
+          <div className="dc-profile-hero__bg" style={{ backgroundImage: `url("${coverUrl(game.coverPath)}")` }} />
         )}
         <GameCover name={game.name} coverPath={game.coverPath} className="dc-profile-hero__cover" />
 

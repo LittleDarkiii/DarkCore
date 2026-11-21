@@ -398,6 +398,8 @@ pub async fn auto_fill_covers(app: AppHandle) -> AppResult<AutoCoverReport> {
 
 /// Entfernt Cover-Dateien, die keinem Spiel mehr gehören (z. B. Dialog abgebrochen).
 pub fn cleanup_orphan_covers(db: &Database, paths: &AppPaths) -> AppResult<usize> {
+    // Zuerst Spiele bereinigen, deren Cover-Datei fehlt (sonst bleibt ein kaputtes Bild stehen).
+    let _ = repo::clear_missing_covers(db, |f| paths.covers_dir.join(f).is_file());
     let used: std::collections::HashSet<String> = repo::used_cover_files(db)?.into_iter().collect();
     let mut removed = 0;
     for entry in std::fs::read_dir(&paths.covers_dir)?.flatten() {

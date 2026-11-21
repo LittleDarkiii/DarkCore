@@ -2,6 +2,7 @@
 
 mod backup;
 mod commands;
+mod cover_protocol;
 mod covers;
 mod db;
 mod error;
@@ -41,6 +42,11 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         // Neustart nach dem Installieren eines Updates
         .plugin(tauri_plugin_process::init())
+        // Cover-Bilder für die Oberfläche (nur Dateien aus dem Cover-Ordner, siehe cover_protocol.rs)
+        .register_uri_scheme_protocol("dccover", |ctx, request| {
+            let paths = ctx.app_handle().state::<paths::AppPaths>();
+            cover_protocol::respond(&paths.covers_dir, request.uri().path())
+        })
         .setup(|app| {
             // Alle Daten liegen im Windows-App-Datenordner (%APPDATA%\com.darkcore.app\).
             let paths = paths::AppPaths::new(app.path().app_data_dir()?)?;

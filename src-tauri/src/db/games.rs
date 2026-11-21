@@ -214,6 +214,19 @@ pub fn used_cover_files(db: &Database) -> AppResult<Vec<String>> {
 
 // ── Schreiben ────────────────────────────────────────────────
 
+/// Entfernt Verweise auf Cover-Dateien, die es nicht mehr gibt (Spiel zeigt dann den Platzhalter
+/// und kann wieder ein Cover bekommen). Gibt die Anzahl der bereinigten Spiele zurück.
+pub fn clear_missing_covers(db: &Database, exists: impl Fn(&str) -> bool) -> AppResult<usize> {
+    let missing: Vec<String> = used_cover_files(db)?.into_iter().filter(|f| !exists(f)).collect();
+    db.with(|c| {
+        let mut n = 0;
+        for file in &missing {
+            n += c.execute("UPDATE games SET cover_file = NULL WHERE cover_file = ?1", [file])?;
+        }
+        Ok(n)
+    })
+}
+
 fn set_categories(c: &Connection, game_id: i64, categories: &[String]) -> rusqlite::Result<()> {
     c.execute("DELETE FROM game_categories WHERE game_id = ?1", [game_id])?;
     for name in categories {
@@ -428,6 +441,13 @@ mod tests {
         assert_eq!(g.categories, vec!["Competitive", "Shooter"]);
         assert!(!g.favorite);
         assert!(g.last_played_at.is_none());
+
+        // Fehlende Cover-Datei → Verweis wird entfernt, vorhandene bleibt
+        set_cover(&db, id, "weg.png").unwrap();
+        assert_eq!(clear_missing_covers(&db, |f| f != "weg.png").unwrap(), 1);
+        assert!(get(&db, id).unwrap().cover_file.is_none());
+        set_cover(&db, id, "da.png").unwrap();
+        assert_eq!(clear_missing_covers(&db, |_| true).unwrap(), 0);
     }
 
     #[test]
