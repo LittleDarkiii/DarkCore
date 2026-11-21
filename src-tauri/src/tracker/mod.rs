@@ -16,6 +16,7 @@ use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
 use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
 use tauri::{AppHandle, Emitter, Manager};
+use tauri_plugin_notification::NotificationExt;
 
 /// Prüfintervall
 const INTERVAL: Duration = Duration::from_secs(15);
@@ -88,6 +89,16 @@ fn own_exe_name() -> String {
         .unwrap_or_default()
 }
 
+/// 4500 → „1 Std. 15 Min.“
+fn playtime_text(secs: i64) -> String {
+    let mins = secs.max(0) / 60;
+    match (mins / 60, mins % 60) {
+        (0, m) => format!("{m} Min."),
+        (h, 0) => format!("{h} Std."),
+        (h, m) => format!("{h} Std. {m} Min."),
+    }
+}
+
 /// Liest die laufenden Prozesse (nur Name, Pfad, Startzeit) und ordnet sie den Spielen zu.
 fn scan(sys: &mut System, targets: &[GameTarget], own: &str) -> HashMap<i64, u64> {
     sys.refresh_processes_specifics(
@@ -146,12 +157,22 @@ fn run(app: AppHandle, shared: Arc<Shared>) {
 
         let running = if enabled { scan(&mut sys, &targets, &own) } else { HashMap::new() };
 
-        // Beendete Spiele → Sitzung abschließen
+        // Beendete Spiele → Sitzung abschließen (und auf Wunsch die Spielzeit melden)
+        let notify = db::settings::get(&db, "notify.session").ok().flatten().as_deref() != Some("0");
         active.retain(|game_id, a| {
             if running.contains_key(game_id) {
                 return true;
             }
-            let _ = db::sessions::finish_tracked(&db, a.session_id, a.started_at, now);
+            let kept = db::sessions::finish_tracked(&db, a.session_id, a.started_at, now).unwrap_or(false);
+            if kept && notify {
+                let name = db::games::get(&db, *game_id).map(|g| g.name).unwrap_or_else(|_| "Spiel".into());
+                let _ = app
+                    .notification()
+                    .builder()
+                    .title("DARKCORE · Sitzung beendet")
+                    .body(format!("{name} · {} gespielt", playtime_text((now - a.started_at).num_seconds())))
+                    .show();
+            }
             false
         });
 
@@ -199,6 +220,14 @@ fn run(app: AppHandle, shared: Arc<Shared>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn playtime_text_is_readable() {
+        assert_eq!(playtime_text(59), "0 Min.");
+        assert_eq!(playtime_text(45 * 60), "45 Min.");
+        assert_eq!(playtime_text(2 * 3600), "2 Std.");
+        assert_eq!(playtime_text(4500), "1 Std. 15 Min.");
+    }
 
     /// Echter Test mit einem laufenden Prozess (ohne die Bibliothek des Nutzers anzufassen):
     /// `cargo test live_detects_real_process -- --ignored --nocapture`

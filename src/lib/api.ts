@@ -4,7 +4,10 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import type {
   AppInfo,
   AutoCoverReport,
+  BackupInfo,
+  BackupManifest,
   CategoryCount,
+  DbInfo,
   CoverCandidate,
   CoverRef,
   FoundGame,
@@ -130,6 +133,25 @@ export const api = {
   listLayouts: () => invoke<SavedLayout[]>("list_layouts"),
   saveLayout: (name: string, layout: string) => invoke<SavedLayout[]>("save_layout", { name, layout }),
   deleteLayout: (id: number) => invoke<SavedLayout[]>("delete_layout", { id }),
+
+  // Einstellungen – System
+  wasRestored: () => invoke<boolean>("was_restored"),
+  restartApp: () => invoke<void>("restart_app"),
+  listBackups: () => invoke<BackupInfo[]>("list_backups"),
+  createBackup: () => invoke<BackupInfo>("create_backup"),
+  deleteBackup: (fileName: string) => invoke<void>("delete_backup", { fileName }),
+  exportBackup: (fileName: string, target: string) => invoke<void>("export_backup", { fileName, target }),
+  inspectBackup: (path: string) => invoke<BackupManifest>("inspect_backup", { path }),
+  restoreBackup: (source: string) => invoke<BackupManifest>("restore_backup", { source }),
+  cancelRestore: () => invoke<void>("cancel_restore"),
+  openBackupFolder: () => invoke<void>("open_backup_folder"),
+  dbInfo: () => invoke<DbInfo>("db_info"),
+  dbOptimize: () => invoke<{ before: number; after: number }>("db_optimize"),
+  dbIntegrity: () => invoke<string>("db_integrity"),
+  openDataFolder: () => invoke<void>("open_data_folder"),
+  getAutostart: () => invoke<boolean>("get_autostart"),
+  setAutostart: (enabled: boolean) => invoke<boolean>("set_autostart", { enabled }),
+  testNotification: () => invoke<void>("test_notification"),
 
   // PC Monitor
   /** Neueste Hardwarewerte; null = Messung startet gerade. Hält die Messung aktiv. */

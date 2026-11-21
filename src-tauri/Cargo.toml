@@ -39,6 +39,10 @@ windows-sys = { version = "0.61.2", features = ["Win32_System_Performance", "Win
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
 # Windows-Benachrichtigungen (z. B. wenn der Gaming-Timer abläuft)
 tauri-plugin-notification = "2"
+# Autostart mit Windows
+tauri-plugin-autostart = "2"
+# Datensicherung als ZIP-Datei (nur Deflate – keine unnötigen Kompressionsverfahren)
+zip = { version = "9.8.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 # Release-Build: klein und schnell.
 [profile.release]

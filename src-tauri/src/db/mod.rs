@@ -2,7 +2,7 @@
 
 pub mod games;
 pub mod layouts;
-mod migrations;
+pub mod migrations;
 pub mod notes;
 pub mod perf;
 pub mod sessions;

@@ -241,6 +241,37 @@ export interface SavedLayout {
   createdAt: string;
 }
 
+// ── Einstellungen: Datensicherung & Datenbank ──
+export interface BackupManifest {
+  app: string;
+  appVersion: string;
+  schemaVersion: number;
+  createdAt: string;
+  kind: "manual" | "auto" | "safety";
+  games: number;
+  sessions: number;
+}
+
+export interface BackupInfo extends BackupManifest {
+  fileName: string;
+  path: string;
+  size: number;
+}
+
+export interface DbInfo {
+  path: string;
+  dataDir: string;
+  sizeBytes: number;
+  schemaVersion: number;
+  games: number;
+  sessions: number;
+  perfMinutes: number;
+  notes: number;
+  shortcuts: number;
+  covers: number;
+  coversBytes: number;
+}
+
 // ── PC Monitor ── `null` = auf diesem System nicht messbar
 export interface CpuStats {
   model: string;

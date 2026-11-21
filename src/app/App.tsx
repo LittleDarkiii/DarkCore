@@ -1,6 +1,8 @@
 // Einstiegspunkt der Oberfläche: lädt Grunddaten und verdrahtet alle Seiten.
 // HashRouter = Adressen wie "#/games". Funktioniert in installierten Tauri-Apps am zuverlässigsten.
-import { useEffect, type ComponentType } from "react";
+import { useEffect, useRef, type ComponentType } from "react";
+import { api, isTauri } from "../lib/api";
+import { toast } from "../lib/store/toasts";
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "../components/layout/AppShell";
 import { ComingSoonPage } from "../features/coming-soon/ComingSoonPage";
@@ -55,6 +57,24 @@ export function App() {
     void initTracker();
     void initTimers();
   }, [loadSettings, loadGames, initTracker, initTimers]);
+
+  // Einmalig nach dem Laden: gewählte Startseite öffnen und melden, falls ein Backup wiederhergestellt wurde.
+  const startPage = useSetting("ui.startPage", "dashboard");
+  const startHandled = useRef(false);
+  useEffect(() => {
+    if (!loaded || startHandled.current) return;
+    startHandled.current = true;
+    const target = NAV_ITEMS.find((n) => n.id === startPage);
+    if (target && target.path !== "/" && ["", "#", "#/"].includes(window.location.hash)) {
+      window.location.hash = `#${target.path}`;
+    }
+    if (isTauri()) {
+      api
+        .wasRestored()
+        .then((restored) => restored && toast.success("Backup erfolgreich wiederhergestellt"))
+        .catch(() => undefined);
+    }
+  }, [loaded, startPage]);
 
   // Kurz warten, bis Einstellungen geladen sind – verhindert Aufflackern (z. B. Sidebar-Breite).
   if (!loaded) return null;

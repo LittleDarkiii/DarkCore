@@ -1,5 +1,6 @@
 //! DARKCORE Backend – verbindet Datenbank, Commands und Fenster.
 
+mod backup;
 mod commands;
 mod covers;
 mod db;
@@ -16,18 +17,46 @@ mod tracker;
 
 use tauri::Manager;
 
+const AUTOSTART_ARG: &str = "--autostart";
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
+        // Autostart mit Windows; „--autostart“ zeigt beim Start, dass Windows die App geöffnet hat.
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec![AUTOSTART_ARG]),
+        ))
         .setup(|app| {
             // Alle Daten liegen im Windows-App-Datenordner (%APPDATA%\com.darkcore.app\).
             let paths = paths::AppPaths::new(app.path().app_data_dir()?)?;
+            // Vorbereitete Wiederherstellung übernehmen – BEVOR die Datenbank geöffnet wird.
+            let restored = backup::apply_pending(&paths).unwrap_or(false);
             let database = db::Database::open(&paths.db_file())?;
             // Übrig gebliebene Cover (z. B. aus abgebrochenen Dialogen) aufräumen.
             let _ = commands::games::cleanup_orphan_covers(&database, &paths);
+
+            // Von Windows automatisch gestartet? Dann (falls gewünscht) minimiert starten.
+            let autostarted = std::env::args().any(|a| a == AUTOSTART_ARG);
+            let minimized = db::settings::get(&database, "startup.minimized").ok().flatten().as_deref() != Some("0");
+            if autostarted && minimized {
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.minimize();
+                }
+            }
+
             app.manage(database);
             app.manage(paths);
+            app.manage(commands::system::StartupInfo { restored });
+
+            // Tägliches automatisches Backup – etwas verzögert, damit der Start schnell bleibt.
+            let handle = app.handle().clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_secs(30));
+                let version = handle.package_info().version.to_string();
+                let _ = backup::auto_backup_if_due(&handle.state::<db::Database>(), &handle.state::<paths::AppPaths>(), &version);
+            });
             // Mess-Dienst starten – er schläft, bis die Oberfläche Werte anfragt.
             app.manage(monitor::MonitorService::start(app.handle().clone()));
             // Spielzeit-Tracker starten (prüft alle 15 s; abschaltbar).
@@ -37,6 +66,23 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app::app_info,
+            commands::system::was_restored,
+            commands::system::restart_app,
+            commands::system::list_backups,
+            commands::system::create_backup,
+            commands::system::delete_backup,
+            commands::system::export_backup,
+            commands::system::inspect_backup,
+            commands::system::restore_backup,
+            commands::system::cancel_restore,
+            commands::system::open_backup_folder,
+            commands::system::db_info,
+            commands::system::db_optimize,
+            commands::system::db_integrity,
+            commands::system::open_data_folder,
+            commands::system::get_autostart,
+            commands::system::set_autostart,
+            commands::system::test_notification,
             commands::settings::get_settings,
             commands::settings::set_setting,
             commands::games::list_games,

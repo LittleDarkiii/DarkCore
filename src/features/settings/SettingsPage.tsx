@@ -1,83 +1,45 @@
-// Einstellungen – Phase 2: Profil (Name) + App-Informationen.
-// Weitere Bereiche (Autostart, Backup, Sprache …) folgen in Phase 8.
-import { useEffect, useState } from "react";
-import { Database, Info, User } from "lucide-react";
-import { Button, Card, PageHeader } from "../../components/ui";
-import { api, isTauri } from "../../lib/api";
-import { useSetting, useSettings } from "../../lib/store/settings";
-import type { AppInfo } from "../../lib/types";
+// Einstellungen – alle allgemeinen Optionen, Datensicherung, Datenbank und App-Infos.
+import { PageHeader } from "../../components/ui";
+import { BackupCard } from "./BackupCard";
 import { CoverSourcesCard } from "./CoverSourcesCard";
+import { AboutCard, DatabaseCard, GeneralCard, StartupCard } from "./SystemCards";
 import { TrackingCard } from "./TrackingCard";
 import "./settings.css";
 
+const SECTIONS = [
+  { id: "set-general", label: "Allgemein" },
+  { id: "set-data", label: "Spielzeit & Cover" },
+  { id: "set-backup", label: "Datensicherung" },
+  { id: "set-system", label: "Datenbank & Updates" },
+];
+
 export function SettingsPage() {
-  const savedName = useSetting("user.name");
-  const setSetting = useSettings((s) => s.set);
-  const [name, setName] = useState(savedName);
-  const [info, setInfo] = useState<AppInfo | null>(null);
-  const [infoError, setInfoError] = useState<string | null>(null);
-  const [justSaved, setJustSaved] = useState(false);
-
-  useEffect(() => {
-    if (!isTauri()) return;
-    api.appInfo().then(setInfo).catch((e) => setInfoError(String(e)));
-  }, []);
-
-  async function save() {
-    await setSetting("user.name", name.trim());
-    setJustSaved(true);
-    setTimeout(() => setJustSaved(false), 1500);
-  }
-
-  const dirty = name.trim() !== savedName;
+  const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   return (
     <>
-      <PageHeader eyebrow="System" title="Einstellungen" description="Profil und App-Informationen. Weitere Optionen folgen in Phase 8." />
+      <PageHeader eyebrow="System" title="Einstellungen" description="Alles an einem Ort – Änderungen werden sofort gespeichert." />
+
+      <nav className="dc-settings__nav" aria-label="Bereiche">
+        {SECTIONS.map((s) => (
+          <button key={s.id} className="dc-filterbtn" onClick={() => jump(s.id)}>
+            {s.label}
+          </button>
+        ))}
+      </nav>
 
       <div className="dc-settings">
-        <Card title="Profil" icon={<User />}>
-          <label className="dc-field">
-            <span className="dc-field__label">Spielername</span>
-            <div className="dc-field__row">
-              <input
-                className="dc-input"
-                value={name}
-                maxLength={32}
-                placeholder="Wie soll DARKCORE dich nennen?"
-                onChange={(e) => setName(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && dirty && void save()}
-              />
-              <Button onClick={() => void save()} disabled={!dirty && !justSaved}>
-                {justSaved ? "Gespeichert" : "Speichern"}
-              </Button>
-            </div>
-            <span className="dc-field__hint">Wird auf dem Dashboard für die Begrüßung verwendet.</span>
-          </label>
-        </Card>
-
-        <Card title="Über DARKCORE" icon={<Info />}>
-          {info ? (
-            <dl className="dc-kv">
-              <dt>Version</dt>
-              <dd>{info.version}</dd>
-              <dt>Plattform</dt>
-              <dd>{info.platform}</dd>
-              <dt>Datenbank-Schema</dt>
-              <dd>v{info.schemaVersion}</dd>
-            </dl>
-          ) : (
-            <p className="dc-muted">{infoError ?? (isTauri() ? "Lade …" : "Nur in der App verfügbar.")}</p>
-          )}
-        </Card>
-
+        <div id="set-general" className="dc-settings__anchor" />
+        <GeneralCard />
+        <StartupCard />
+        <div id="set-data" className="dc-settings__anchor" />
         <TrackingCard />
         <CoverSourcesCard />
-
-        <Card title="Datenspeicher" icon={<Database />} className="dc-settings__wide">
-          <p className="dc-muted">Alle Daten liegen ausschließlich lokal auf deinem PC:</p>
-          <code className="dc-code">{info?.dbPath ?? "—"}</code>
-        </Card>
+        <div id="set-backup" className="dc-settings__anchor" />
+        <BackupCard />
+        <div id="set-system" className="dc-settings__anchor" />
+        <DatabaseCard />
+        <AboutCard />
       </div>
     </>
   );

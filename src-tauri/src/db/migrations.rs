@@ -10,9 +10,10 @@ const MIGRATIONS: &[&str] = &[
     include_str!("migrations/003_play_sessions.sql"),
     include_str!("migrations/004_tools.sql"),
     include_str!("migrations/005_performance.sql"),
+    include_str!("migrations/006_settings.sql"),
 ];
 
-#[cfg(test)]
+/// Neueste Schema-Version, die diese App-Version kennt.
 pub fn latest() -> i64 {
     MIGRATIONS.len() as i64
 }

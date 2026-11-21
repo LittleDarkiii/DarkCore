@@ -7,7 +7,7 @@ import { useTracker } from "../../lib/store/tracker";
 export function TrackingCard() {
   const { status, setEnabled } = useTracker();
   return (
-    <Card title="Spielzeit-Erfassung" icon={<Timer />}>
+    <Card title="Spielzeit-Erfassung" icon={<Timer />} className="dc-settings__wide">
       <div className="dc-tracking">
         <Toggle
           checked={status.enabled}

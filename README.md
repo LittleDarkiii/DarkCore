@@ -35,3 +35,9 @@ Alle Daten liegen lokal in `%APPDATA%\com.darkcore.app\darkcore.db`.
 - [Architektur](docs/ARCHITECTURE.md)
 - [Entwicklungsplan](docs/ROADMAP.md)
 - [Entscheidungen](docs/DECISIONS.md)
+- [Update-Konzept](docs/UPDATES.md)
+
+## Datensicherung
+
+Backups (ZIP) liegen in `%APPDATA%\com.darkcore.app\backups\`. Erstellen, exportieren und wiederherstellen:
+**Einstellungen → Datensicherung**.

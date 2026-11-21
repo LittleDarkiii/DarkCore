@@ -7,7 +7,7 @@ use serde::Serialize;
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_notification::NotificationExt;
 
 pub const EVENT_FINISHED: &str = "timer://finished";
@@ -81,12 +81,19 @@ impl TimerService {
                 return;
             }
             timers.lock().unwrap_or_else(|e| e.into_inner()).retain(|e| e.info.id != done.id);
-            let _ = app
-                .notification()
-                .builder()
-                .title("DARKCORE · Timer abgelaufen")
-                .body(&done.label)
-                .show();
+            let notify = crate::db::settings::get(&app.state::<crate::db::Database>(), "notify.timer")
+                .ok()
+                .flatten()
+                .as_deref()
+                != Some("0");
+            if notify {
+                let _ = app
+                    .notification()
+                    .builder()
+                    .title("DARKCORE · Timer abgelaufen")
+                    .body(&done.label)
+                    .show();
+            }
             let _ = app.emit(EVENT_FINISHED, done);
         });
         Ok(info)

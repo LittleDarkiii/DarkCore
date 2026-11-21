@@ -2,10 +2,84 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--dc-space-5);
-  max-width: 1080px;
+  max-width: 1280px;
 }
 .dc-settings__wide {
   grid-column: 1 / -1;
+}
+.dc-settings .dc-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-4);
+}
+/* Einzelne Buttons nicht auf volle Breite ziehen */
+.dc-settings .dc-card__body > .dc-btn {
+  align-self: flex-start;
+}
+.dc-settings__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dc-space-2);
+  margin-bottom: var(--dc-space-5);
+}
+.dc-settings__nav .dc-filterbtn {
+  height: 32px;
+  font-size: var(--dc-text-sm);
+}
+/* Unsichtbare Sprungmarken über die volle Breite (Raster läuft normal weiter) */
+.dc-settings__anchor {
+  grid-column: 1 / -1;
+  height: 0;
+  scroll-margin-top: var(--dc-space-5);
+}
+.dc-settings__sub {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-2);
+  padding-top: var(--dc-space-3);
+  border-top: 1px solid var(--dc-border);
+  font-size: var(--dc-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dc-text-secondary);
+}
+.dc-settings__sub svg {
+  width: 14px;
+  height: 14px;
+  color: var(--dc-accent);
+}
+.dc-settings__left {
+  justify-content: flex-start;
+}
+.dc-togglelist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-3);
+}
+.dc-backup__actions {
+  width: auto;
+  white-space: nowrap;
+}
+.dc-update {
+  display: flex;
+  gap: var(--dc-space-3);
+  padding: var(--dc-space-3) var(--dc-space-4);
+  background: var(--dc-accent-soft);
+  border: 1px solid var(--dc-border);
+  border-radius: var(--dc-radius-sm);
+  font-size: var(--dc-text-sm);
+  color: var(--dc-text-secondary);
+}
+.dc-update svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--dc-accent);
+}
+.dc-update b {
+  color: var(--dc-text-primary);
 }
 .dc-muted {
   color: var(--dc-text-secondary);

@@ -198,6 +198,28 @@ Akzentfarbe (alle Vorauswahlen ≥ 4:1 Kontrast zur Kartenfläche).
 - Diagramm-Fläche wurde über Lücken (PC aus) gespannt → Fläche je zusammenhängendem Stück; einzelne Messpunkte als Punkt.
   (Erst mit echten Verlaufsdaten aufgefallen – Beispieldaten hatten keine Lücken.)
 
+### D-031 · Datensicherung als ZIP (Phase 8)
+**Entscheidung:** `src-tauri/src/backup.rs`. Ein Backup = ZIP mit `darkcore-backup.json` (App, Version, Schema, Datum,
+Art, Anzahl Spiele/Sitzungen), `darkcore.db` (konsistente Kopie per SQLite `VACUUM INTO`) und `covers/`.
+Wird erst als `.partial` geschrieben und dann umbenannt (nie halbe Backups). Ablage: `%APPDATA%\com.darkcore.app\backups\`.
+- **Automatisch:** 30 s nach dem Start, wenn das letzte automatische Backup älter als 24 h ist; die neuesten 7 bleiben.
+- **Export:** beliebiger Speicherort über „Speichern unter“.
+**Wiederherstellen in zwei Schritten:** (1) prüfen – kein fremdes Archiv, Schema nicht neuer als die App,
+`PRAGMA integrity_check` – und nach `restore-pending\` entpacken; vorher automatisches „Vor Wiederherstellung“-Backup.
+(2) Neustart → `apply_pending` ersetzt Datenbank und Cover, **bevor** die Datenbank geöffnet wird; danach laufen die
+Migrationen (ältere Backups werden so aktualisiert). Nur bekannte ZIP-Einträge mit sicheren Pfaden werden entpackt.
+**Getestet:** Rundlauf-Test + Live-Test mit einer Kopie der echten Daten (21 Spiele, 2,9 MB, 0,16 s).
+
+### D-032 · Autostart und Benachrichtigungen (Phase 8)
+**Entscheidung:** `tauri-plugin-autostart` (Windows-Registry „Run“) mit Startargument `--autostart`; ist
+„minimiert starten“ an, wird das Fenster dann minimiert. Benachrichtigungen (Timer, Sitzungsende mit Spielzeit)
+sind einzeln abschaltbar (`notify.timer`, `notify.session`). Startseite wählbar (`ui.startPage`).
+**Sprache:** Derzeit nur Deutsch; die Auswahl ist sichtbar, aber gesperrt (ehrlich statt Attrappe).
+
+### D-033 · Updates (Konzept, Phase 8 → Umsetzung Phase 10)
+Siehe [UPDATES.md](UPDATES.md): Tauri Updater mit signierten Updates, Zustimmung des Nutzers, Backup vor dem Update,
+öffentliches Release-Repository nötig, da der Code privat bleibt.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.
