@@ -33,6 +33,11 @@ Diese Anleitung beschreibt, wie aus dem Code eine neue Version wird, die alle Nu
 4. **Installiert testen:** `.\scripts\release.ps1 -Notes "…" -DryRun` baut nur. Dann
    `src-tauri\target\release\bundle\nsis\DARKCORE_x.y.z_x64-setup.exe` installieren und prüfen:
    Cover, Statistiken, Monitor, Einstellungen. Manche Fehler gibt es nur in der installierten Version.
+
+   > ⚠️ **Installer und App immer selbst per Doppelklick oder über das Startmenü starten, nie aus Claude heraus.**
+   > Die Claude-Desktop-App läuft in einer Windows-Sandbox (MSIX). Programme, die Claude startet, speichern ihre Daten
+   > in einer versteckten Kopie (`%LOCALAPPDATA%\Packages\Claude_…\LocalCache\Roaming\com.darkcore.app`) statt in
+   > `%APPDATA%\com.darkcore.app`. Danach wirkt die Bibliothek beim normalen Start leer (passiert am 21.11.2026).
 5. **Veröffentlichen** (dauert etwa 5 Minuten):
    ```powershell
    .\scripts\release.ps1 -Notes "Neu: …  Behoben: …"
