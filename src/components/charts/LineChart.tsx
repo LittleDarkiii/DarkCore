@@ -82,20 +82,27 @@ export function LineChart({
   const x = (slot: number) => PAD.left + slot * step;
   const y = (v: number) => PAD.top + h - (Math.min(v, top) / top) * h;
 
-  const pathFor = (values: (number | null)[]) => {
+  /** Zerlegt eine Serie in zusammenhängende Stücke (Lücken = keine Messung, z. B. PC aus). */
+  const segmentsOf = (values: (number | null)[]) => {
     const offset = slots - values.length;
-    let d = "";
-    let pen = false;
+    const segments: [number, number][][] = [];
+    let current: [number, number][] = [];
     values.forEach((v, i) => {
       if (v == null) {
-        pen = false;
-        return;
+        if (current.length) segments.push(current);
+        current = [];
+      } else {
+        current.push([x(offset + i), y(v)]);
       }
-      d += `${pen ? "L" : "M"}${x(offset + i).toFixed(1)},${y(v).toFixed(1)}`;
-      pen = true;
     });
-    return d;
+    if (current.length) segments.push(current);
+    return segments;
   };
+  const linePath = (seg: [number, number][]) =>
+    seg.map(([px, py], i) => `${i ? "L" : "M"}${px.toFixed(1)},${py.toFixed(1)}`).join("");
+  /** Fläche je Stück einzeln schließen – sonst würde sie über Lücken hinweg gespannt. */
+  const areaPath = (seg: [number, number][]) =>
+    `${linePath(seg)}L${seg[seg.length - 1]![0].toFixed(1)},${y(0)}L${seg[0]![0].toFixed(1)},${y(0)}Z`;
 
   const grid = [0, 0.5, 1].map((f) => top * f);
   const longest = Math.max(0, ...series.map((s) => s.values.length));
@@ -151,18 +158,28 @@ export function LineChart({
 
           {/* Flächen + Linien */}
           {series.map((s, i) => {
-            const line = pathFor(s.values);
-            const offset = slots - s.values.length;
-            const firstIdx = s.values.findIndex((v) => v != null);
-            const lastIdx = s.values.length - 1;
-            const area =
-              line && firstIdx >= 0 && s.values[lastIdx] != null
-                ? `${line}L${x(offset + lastIdx).toFixed(1)},${y(0)}L${x(offset + firstIdx).toFixed(1)},${y(0)}Z`
-                : "";
+            const segments = segmentsOf(s.values);
             return (
               <g key={s.label}>
-                {area && <path d={area} fill={`url(#dc-fill-${uid}-${i})`} />}
-                <path d={line} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+                {segments
+                  .filter((seg) => seg.length > 1)
+                  .map((seg, k) => (
+                    <path key={`a${k}`} d={areaPath(seg)} fill={`url(#dc-fill-${uid}-${i})`} />
+                  ))}
+                <path
+                  d={segments.map(linePath).join("")}
+                  fill="none"
+                  stroke={s.color}
+                  strokeWidth={2}
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                />
+                {/* Einzelne Messpunkte zwischen Lücken als Punkt zeigen, sonst wären sie unsichtbar */}
+                {segments
+                  .filter((seg) => seg.length === 1)
+                  .map((seg, k) => (
+                    <circle key={`p${k}`} cx={seg[0]![0]} cy={seg[0]![1]} r={2.5} fill={s.color} />
+                  ))}
               </g>
             );
           })}

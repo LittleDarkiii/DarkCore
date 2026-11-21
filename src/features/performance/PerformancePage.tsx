@@ -148,10 +148,7 @@ export function PerformancePage() {
 function Charts({ history, range }: { history: PerfHistory; range: PerfRange }) {
   const p = history.points;
   const short = range === "1h" || range === "6h" || range === "24h";
-  const label = (slot: number) => {
-    const t = new Date((p[slot]?.t ?? history.from) * 1000);
-    return short ? dayTimeFmt.format(t) : dayTimeFmt.format(t);
-  };
+  const label = (slot: number) => dayTimeFmt.format(new Date((p[slot]?.t ?? history.from) * 1000));
   const axisStart = short ? timeFmt.format(new Date(history.from * 1000)) : dayFmt.format(new Date(history.from * 1000));
   const common = { slots: p.length, axisStart, axisEnd: "jetzt", slotLabel: label };
   const hasCpuTemp = p.some((x) => x.cpuTemp != null);

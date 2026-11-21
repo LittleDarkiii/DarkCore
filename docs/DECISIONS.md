@@ -170,6 +170,34 @@ Explorer geöffnet – nie über die Kommandozeile.
   Anzeige über das Asset-Protokoll, das zur Laufzeit nur für diese Ordner freigegeben wird. Öffnen/Anzeigen nur für
   Bilddateien innerhalb dieser Ordner. Kein Löschen (vermeidet versehentlichen Datenverlust).
 
+### D-027 · Leistungsverlauf (Phase 7)
+**Entscheidung:** Der Mess-Dienst hat zwei Betriebsarten: **Live** (Monitor sichtbar, 1 Messung/s) und
+**Verlauf** (sonst 1 Messung alle 5 s). Messungen werden zu **Minutenwerten** verdichtet (Durchschnitt + Maximum,
+mindestens 3 Messungen) und in `perf_samples` gespeichert (`ts` = Minutenbeginn in Unix-Sekunden).
+Eine Minute zählt zu einem Spiel, wenn es in mindestens der Hälfte der Messungen lief.
+Aufbewahrung 30 Tage (stündliches Aufräumen), abschaltbar (`perf.recording`), löschbar.
+Für Diagramme verdichtet das Backend auf ≤ 180 Punkte; Zeiträume ohne Daten bleiben als Lücke sichtbar.
+**FPS-Vorbereitung:** Spalte `metrics` (JSON) für spätere Bildraten, ohne Schemaänderung.
+
+### D-028 · Akzentfarben und Diagrammfarben (Phase 7)
+**Entscheidung:** Akzentfarbe, Design (4 Hintergrund-Sets) und Animationen werden zur Laufzeit als CSS-Variablen
+gesetzt (`lib/theme.ts`). Die Schriftfarbe auf Akzentflächen (`--dc-on-accent`) wird automatisch gewählt
+(Weiß, wenn Kontrast ≥ 3:1, sonst fast Schwarz).
+**Diagramme:** Mehrere Serien behalten das geprüfte Paar Rot/Blau (`--dc-chart-1/2`), weil der Paletten-Validator für
+die meisten Akzentfarben keine farbsehschwäche-sichere Zweitfarbe fand. Einzelne Linien/Säulen übernehmen die
+Akzentfarbe (alle Vorauswahlen ≥ 4:1 Kontrast zur Kartenfläche).
+
+### D-029 · Customization Studio (Phase 7)
+- Widgets: Reihenfolge per Drag & Drop (HTML5), ein/aus, Breite aus `allowedSpans`; Live-Vorschau im 12er-Raster.
+  Neue Widgets sind standardmäßig **aus** (`defaultEnabled: false`), damit sich das Dashboard nicht ungefragt ändert.
+- Benannte Layouts in `dashboard_layouts`; das aktive Layout bleibt in `settings → dashboard.layout`.
+- Sidebar-Bereiche ausblendbar (`ui.sidebar.hidden`); Dashboard, Customization und Einstellungen bleiben immer sichtbar.
+
+### D-030 · Gefundene Fehler in Phase 7
+- Seitenwechsel behielt die Scroll-Position → jede Seite beginnt oben.
+- Diagramm-Fläche wurde über Lücken (PC aus) gespannt → Fläche je zusammenhängendem Stück; einzelne Messpunkte als Punkt.
+  (Erst mit echten Verlaufsdaten aufgefallen – Beispieldaten hatten keine Lücken.)
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.
