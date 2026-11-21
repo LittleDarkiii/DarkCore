@@ -138,7 +138,7 @@ export const api = {
   wasRestored: () => invoke<boolean>("was_restored"),
   restartApp: () => invoke<void>("restart_app"),
   listBackups: () => invoke<BackupInfo[]>("list_backups"),
-  createBackup: () => invoke<BackupInfo>("create_backup"),
+  createBackup: (kind: "manual" | "update" = "manual") => invoke<BackupInfo>("create_backup", { kind }),
   deleteBackup: (fileName: string) => invoke<void>("delete_backup", { fileName }),
   exportBackup: (fileName: string, target: string) => invoke<void>("export_backup", { fileName, target }),
   inspectBackup: (path: string) => invoke<BackupManifest>("inspect_backup", { path }),

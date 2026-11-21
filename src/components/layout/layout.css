@@ -201,3 +201,38 @@
 .dc-sidebar__toggle:hover {
   color: var(--dc-text-primary);
 }
+
+/* ── Update-Hinweis ──────────────────────────────────── */
+.dc-banner--update {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-3);
+}
+.dc-banner--update > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--dc-accent);
+  flex-shrink: 0;
+}
+.dc-banner--update > span {
+  flex: 1;
+}
+.dc-banner__close {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--dc-radius-sm);
+  background: transparent;
+  color: var(--dc-text-secondary);
+  cursor: pointer;
+}
+.dc-banner__close:hover {
+  background: var(--dc-bg-hover, rgba(255, 255, 255, 0.06));
+  color: var(--dc-text-primary);
+}
+.dc-banner__close svg {
+  width: 16px;
+  height: 16px;
+}

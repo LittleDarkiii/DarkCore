@@ -237,6 +237,20 @@ Messungen „offen“ müssen daher mit DARKCORE im Vordergrund erfolgen.
 Clippy ohne Meldungen, TypeScript strict, 60 Rust- + 10 Frontend-Tests, 8 Live-Tests gegen das echte System.
 Ergebnisse und Messwerte: [TESTBERICHT.md](TESTBERICHT.md).
 
+### D-037 · Installer ohne Administratorrechte (Phase 10)
+NSIS mit `installMode: currentUser`: Installation nach `%LOCALAPPDATA%\DARKCORE`, keine UAC-Abfrage,
+Updates laufen ebenfalls ohne Admin. Ein Installer-Hook entfernt beim Deinstallieren den Autostart-Eintrag,
+bei Updates nicht. Daten in `%APPDATA%\com.darkcore.app` bleiben beim Deinstallieren erhalten,
+damit eine Neuinstallation nichts verliert.
+
+### D-038 · Signierte Updates über ein öffentliches Release-Repository (Phase 10)
+Der Code bleibt privat. Downloads und `latest.json` liegen im öffentlichen Repository `DarkCore-Releases`.
+Jedes Update ist mit dem privaten Schlüssel (nur lokal, `~/.tauri/darkcore.key`) signiert, und die App
+prüft die Signatur mit dem eingebauten öffentlichen Schlüssel. Geprüft wird einmal pro Start, 8 s verzögert
+und abschaltbar. Installiert wird nur nach Zustimmung, vorher entsteht ein Backup „Vor Update“.
+Kein kostenpflichtiges Code-Signing-Zertifikat, daher kann SmartScreen beim ersten Download warnen
+(im Release-README erklärt).
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

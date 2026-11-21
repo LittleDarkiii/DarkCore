@@ -21,6 +21,8 @@ import { useGames } from "../lib/store/games";
 import { useSetting, useSettings } from "../lib/store/settings";
 import { applyTheme } from "../lib/theme";
 import { useTracker } from "../lib/store/tracker";
+import { useUpdates } from "../lib/store/updates";
+import { UPDATE_AUTO_SETTING } from "../features/settings/UpdateCard";
 import { NAV_ITEMS } from "./navigation";
 
 /** Seiten, die bereits fertig gebaut sind. Alle anderen zeigen ihren Entwicklungsplan. */
@@ -87,6 +89,16 @@ export function App() {
         .catch(() => undefined);
     }
   }, [loaded, startPage]);
+
+  // Einmal pro Start nach Updates suchen (abschaltbar). Etwas verzögert, damit der Start schnell bleibt.
+  const autoUpdate = useSetting(UPDATE_AUTO_SETTING, "1") !== "0";
+  const updateChecked = useRef(false);
+  useEffect(() => {
+    if (!loaded || !autoUpdate || updateChecked.current || !isTauri()) return;
+    updateChecked.current = true;
+    const t = window.setTimeout(() => void useUpdates.getState().checkNow(), 8000);
+    return () => window.clearTimeout(t);
+  }, [loaded, autoUpdate]);
 
   // Kurz warten, bis Einstellungen geladen sind – verhindert Aufflackern (z. B. Sidebar-Breite).
   if (!loaded) return null;

@@ -247,7 +247,7 @@ export interface BackupManifest {
   appVersion: string;
   schemaVersion: number;
   createdAt: string;
-  kind: "manual" | "auto" | "safety";
+  kind: "manual" | "auto" | "safety" | "update";
   games: number;
   sessions: number;
 }

@@ -5,6 +5,7 @@ import { useSettings } from "../../lib/store/settings";
 import { ErrorBoundary, Toaster } from "../ui";
 import { Sidebar } from "./Sidebar";
 import { TitleBar } from "./TitleBar";
+import { UpdateBanner } from "./UpdateBanner";
 import "./layout.css";
 
 export function AppShell() {
@@ -30,6 +31,7 @@ export function AppShell() {
                 : "Browser-Vorschau – keine Verbindung zum Backend. Für echte Daten „npm run app“ starten."}
             </div>
           )}
+          <UpdateBanner />
           {/* key = Pfad → bei jedem Seitenwechsel spielt die Einblend-Animation erneut. */}
           <div key={location.pathname} className="dc-page">
             <ErrorBoundary>

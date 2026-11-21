@@ -1,19 +1,19 @@
 # DARKCORE – Update-Konzept
 
-> Stand: Phase 8 · Umsetzung in Phase 10 (zusammen mit dem ersten Installer).
+> Stand: Phase 10 · **umgesetzt** in Version 1.0.0. Veröffentlichen einer neuen Version: [RELEASE.md](RELEASE.md).
 
 ## Ziele
 1. **Sicher:** Nur Updates, die mit dem DARKCORE-Schlüssel signiert sind, werden installiert.
 2. **Transparent:** Der Nutzer sieht Version und Neuerungen und entscheidet selbst („Jetzt installieren“ / „Später“).
 3. **Datenerhaltend:** Updates ersetzen nur das Programm – Daten in `%APPDATA%\com.darkcore.app\` bleiben unangetastet.
-4. **Sparsam:** Höchstens eine Prüfung pro Start (frühestens alle 24 h), keine Hintergrunddienste.
+4. **Sparsam:** Höchstens eine Prüfung pro Start, keine Hintergrunddienste.
 
 ## Technik: Tauri Updater (`tauri-plugin-updater`)
 
 ```
 DARKCORE (installiert)                      Update-Server (statisch)
 ──────────────────────                      ────────────────────────
-Start → nach 30 s:  GET latest.json  ──────▶ latest.json
+Start → nach 8 s:   GET latest.json  ──────▶ latest.json
                     { version, notes,         (Version, Notizen,
                       url, signature }         Download-URL, Signatur)
 Neue Version?  → Hinweis + Neuerungen
@@ -23,7 +23,7 @@ Zustimmung     → Download (NSIS-Installer)
                → Installer starten, App neu starten
 ```
 
-### Schritte für Phase 10
+### Umsetzung (erledigt in Phase 10)
 1. **Signaturschlüssel erzeugen:** `npx tauri signer generate -w ~/.tauri/darkcore.key`
    - Der **private** Schlüssel bleibt nur beim Entwickler (niemals ins Repository!).
    - Der **öffentliche** Schlüssel kommt in `tauri.conf.json → plugins.updater.pubkey`.

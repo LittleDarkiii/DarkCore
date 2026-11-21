@@ -1,0 +1,59 @@
+# DARKCORE – Neue Version veröffentlichen
+
+Diese Anleitung beschreibt, wie aus dem Code eine neue Version wird, die alle Nutzer automatisch als Update angeboten bekommen.
+
+## Überblick
+
+| Was | Wo |
+|---|---|
+| Code (privat) | `github.com/LittleDarkiii/DarkCore` |
+| Downloads (öffentlich, kein Code) | `github.com/LittleDarkiii/DarkCore-Releases` |
+| Signaturschlüssel (privat) | `C:\Users\<du>\.tauri\darkcore.key` |
+| Öffentlicher Schlüssel | in `src-tauri/tauri.conf.json` unter `plugins.updater.pubkey` |
+| Update-Adresse | `https://github.com/LittleDarkiii/DarkCore-Releases/releases/latest/download/latest.json` |
+
+## ⚠️ Der Signaturschlüssel
+
+- `darkcore.key` ist der **private** Schlüssel. Nur damit signierte Updates akzeptiert DARKCORE.
+- **Niemals** ins Repository, in einen Chat oder an andere weitergeben (`*.key` steht in `.gitignore`).
+- **Sicher aufbewahren**, zum Beispiel auf einem USB-Stick oder in einem Passwort-Manager.
+  Geht er verloren, können bestehende Installationen **keine Updates mehr** bekommen.
+  Nutzer müssten DARKCORE dann einmal von Hand neu installieren.
+
+## Schritt für Schritt
+
+1. **Version erhöhen** in allen drei Dateien (gleiche Nummer!):
+   - `package.json` → `"version"`
+   - `src-tauri/Cargo.toml` → `version`
+   - `src-tauri/tauri.conf.json` → `"version"`
+
+   Regel: `1.0.1` für Fehlerbehebungen, `1.1.0` für neue Funktionen, `2.0.0` für große Umbauten.
+2. **Testen:** `npm run typecheck`, `npm test`, `cd src-tauri; cargo test`.
+3. **Committen und pushen** (privates Code-Repository).
+4. **Veröffentlichen** (dauert etwa 5 Minuten):
+   ```powershell
+   .\scripts\release.ps1 -Notes "Neu: …  Behoben: …"
+   ```
+   Das Skript prüft die Versionsnummern, baut den signierten Installer, erzeugt `latest.json` und lädt alles als GitHub-Release hoch.
+5. **Fertig.** Installierte DARKCORE-Versionen finden das Update beim nächsten Start
+   oder über **Einstellungen → Über DARKCORE & Updates → Nach Updates suchen**.
+
+Nur ausprobieren, ohne hochzuladen: `.\scripts\release.ps1 -Notes "Test" -DryRun`
+
+## Was passiert beim Nutzer?
+
+1. DARKCORE lädt etwa 8 Sekunden nach dem Start `latest.json`. Das lässt sich in den Einstellungen abschalten.
+2. Ist die Version neuer, erscheint oben ein Hinweis. In den Einstellungen stehen die Neuerungen.
+3. Nach dem Klick auf „Jetzt installieren“ läuft Folgendes ab:
+   1. Ein Backup „Vor Update“ wird erstellt.
+   2. Der Installer wird geladen, und die Signatur wird geprüft.
+   3. Das Update wird installiert, danach startet DARKCORE neu.
+4. Daten in `%APPDATA%\com.darkcore.app\` bleiben unangetastet. Neue Datenbank-Migrationen laufen beim ersten Start.
+
+## Installer-Einstellungen (`tauri.conf.json → bundle.windows.nsis`)
+
+- `installMode: currentUser`: keine Administratorrechte, Installation nach `%LOCALAPPDATA%\DARKCORE`.
+- Startmenü-Ordner „DARKCORE“ und Desktop-Verknüpfung.
+- Sprache Deutsch (Englisch als Reserve).
+- Hook `src-tauri/installer/hooks.nsh`: Beim Deinstallieren wird der Autostart-Eintrag entfernt, bei Updates nicht.
+- Bei Updates läuft der Installer im Modus `passive`: nur ein Fortschrittsbalken, keine Fragen.

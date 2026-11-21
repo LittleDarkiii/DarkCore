@@ -2,8 +2,9 @@
 import { PageHeader } from "../../components/ui";
 import { BackupCard } from "./BackupCard";
 import { CoverSourcesCard } from "./CoverSourcesCard";
-import { AboutCard, DatabaseCard, GeneralCard, StartupCard } from "./SystemCards";
+import { DatabaseCard, GeneralCard, StartupCard } from "./SystemCards";
 import { TrackingCard } from "./TrackingCard";
+import { UpdateCard } from "./UpdateCard";
 import "./settings.css";
 
 const SECTIONS = [
@@ -39,7 +40,7 @@ export function SettingsPage() {
         <BackupCard />
         <div id="set-system" className="dc-settings__anchor" />
         <DatabaseCard />
-        <AboutCard />
+        <UpdateCard />
       </div>
     </>
   );

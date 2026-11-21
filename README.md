@@ -2,6 +2,8 @@
 
 Windows-Desktop-App (Tauri 2 · Rust · React · TypeScript · SQLite).
 
+**Download für Nutzer:** [DarkCore-Releases](https://github.com/LittleDarkiii/DarkCore-Releases/releases/latest)
+
 ## Starten (Entwicklung)
 
 ```powershell
@@ -36,6 +38,7 @@ Alle Daten liegen lokal in `%APPDATA%\com.darkcore.app\darkcore.db`.
 - [Entwicklungsplan](docs/ROADMAP.md)
 - [Entscheidungen](docs/DECISIONS.md)
 - [Update-Konzept](docs/UPDATES.md)
+- [Neue Version veröffentlichen](docs/RELEASE.md)
 
 ## Datensicherung
 

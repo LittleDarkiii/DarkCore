@@ -9,7 +9,7 @@ import { useSetting, useSettings } from "../../lib/store/settings";
 import { toast } from "../../lib/store/toasts";
 import type { BackupInfo, BackupManifest } from "../../lib/types";
 
-const KIND_LABEL = { manual: "Manuell", auto: "Automatisch", safety: "Vor Wiederherstellung" };
+const KIND_LABEL = { manual: "Manuell", auto: "Automatisch", safety: "Vor Wiederherstellung", update: "Vor Update" };
 
 export function BackupCard() {
   const [backups, setBackups] = useState<BackupInfo[]>([]);

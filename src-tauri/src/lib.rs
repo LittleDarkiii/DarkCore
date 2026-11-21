@@ -37,6 +37,10 @@ pub fn run() {
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec![AUTOSTART_ARG]),
         ))
+        // Updates: prüft die signierte latest.json im öffentlichen Release-Repository
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        // Neustart nach dem Installieren eines Updates
+        .plugin(tauri_plugin_process::init())
         .setup(|app| {
             // Alle Daten liegen im Windows-App-Datenordner (%APPDATA%\com.darkcore.app\).
             let paths = paths::AppPaths::new(app.path().app_data_dir()?)?;

@@ -72,6 +72,7 @@ pub fn create(db: &Database, paths: &AppPaths, kind: &str, app_version: &str) ->
     let prefix = match kind {
         "auto" => "Auto",
         "safety" => "Vor-Wiederherstellung",
+        "update" => "Vor-Update",
         _ => "Backup",
     };
     let stamp = chrono::Local::now().format("%Y-%m-%d_%H-%M-%S");

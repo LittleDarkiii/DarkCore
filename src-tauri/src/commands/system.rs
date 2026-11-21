@@ -46,8 +46,10 @@ pub fn list_backups(paths: State<'_, AppPaths>) -> Vec<BackupInfo> {
 }
 
 #[tauri::command]
-pub async fn create_backup(app: AppHandle) -> AppResult<BackupInfo> {
-    blocking(move || backup::create(&app.state::<Database>(), &app.state::<AppPaths>(), "manual", &version(&app))).await
+/// `kind`: „manual“ (Standard) oder „update“ (automatisch vor dem Installieren eines Updates).
+pub async fn create_backup(app: AppHandle, kind: Option<String>) -> AppResult<BackupInfo> {
+    let kind = if kind.as_deref() == Some("update") { "update" } else { "manual" };
+    blocking(move || backup::create(&app.state::<Database>(), &app.state::<AppPaths>(), kind, &version(&app))).await
 }
 
 #[tauri::command]

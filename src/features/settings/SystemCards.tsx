@@ -1,13 +1,13 @@
-// Einstellungen: Allgemein, Start & Benachrichtigungen, Datenbank, Über & Updates.
+// Einstellungen: Allgemein, Start & Benachrichtigungen, Datenbank.
 import { useCallback, useEffect, useState } from "react";
-import { Bell, Database, FolderOpen, Info, Loader2, Power, ShieldCheck, SlidersHorizontal, Sparkles, Wrench } from "lucide-react";
+import { Bell, Database, FolderOpen, Loader2, Power, ShieldCheck, SlidersHorizontal, Wrench } from "lucide-react";
 import { HIDDEN_SETTING, NAV_ITEMS, parseHidden } from "../../app/navigation";
 import { Button, Card, Field, Toggle } from "../../components/ui";
 import { api, isTauri } from "../../lib/api";
 import { errorText, formatBytes } from "../../lib/format";
 import { useSetting, useSettings } from "../../lib/store/settings";
 import { toast } from "../../lib/store/toasts";
-import type { AppInfo, DbInfo } from "../../lib/types";
+import type { DbInfo } from "../../lib/types";
 
 // ── Allgemein ────────────────────────────────────────────────
 
@@ -185,36 +185,6 @@ export function DatabaseCard() {
         <Button size="sm" variant="ghost" icon={<FolderOpen />} onClick={() => void api.openDataFolder().catch((e) => toast.error(errorText(e)))} disabled={!info}>
           Ordner öffnen
         </Button>
-      </div>
-    </Card>
-  );
-}
-
-// ── Über & Updates ───────────────────────────────────────────
-
-export function AboutCard() {
-  const [info, setInfo] = useState<AppInfo | null>(null);
-  useEffect(() => {
-    if (isTauri()) api.appInfo().then(setInfo).catch(() => undefined);
-  }, []);
-
-  return (
-    <Card title="Über DARKCORE & Updates" icon={<Info />}>
-      <dl className="dc-kv">
-        <dt>Version</dt>
-        <dd>{info?.version ?? "—"}</dd>
-        <dt>Plattform</dt>
-        <dd>{info?.platform ?? "—"}</dd>
-        <dt>Datenschutz</dt>
-        <dd>Alle Daten bleiben lokal. Kein Konto, keine Telemetrie.</dd>
-      </dl>
-      <div className="dc-update">
-        <Sparkles />
-        <p>
-          <b>Updates</b> werden mit der ersten veröffentlichten Version eingerichtet: DARKCORE prüft dann beim Start auf
-          neue Versionen, zeigt dir die Neuerungen und installiert sie erst nach deiner Zustimmung. Jedes Update ist
-          digital signiert. Deine Daten bleiben bei Updates erhalten.
-        </p>
       </div>
     </Card>
   );
