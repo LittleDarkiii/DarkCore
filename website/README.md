@@ -24,6 +24,3 @@ python -m http.server 4321 --bind 127.0.0.1 --directory website
 ```
 Dann http://127.0.0.1:4321 öffnen.
 
-## Noch offen
-
-Im Impressum und in der Datenschutzerklärung die rot umrandeten Platzhalter (`[Vorname Nachname]` …) durch echte Angaben ersetzen.
