@@ -220,6 +220,23 @@ sind einzeln abschaltbar (`notify.timer`, `notify.session`). Startseite wählbar
 Siehe [UPDATES.md](UPDATES.md): Tauri Updater mit signierten Updates, Zustimmung des Nutzers, Backup vor dem Update,
 öffentliches Release-Repository nötig, da der Code privat bleibt.
 
+### D-034 · Energiesparmodus beim Minimieren (Phase 9)
+**Entscheidung:** `src-tauri/src/power.rs` reagiert auf Minimieren/Wiederherstellen: `SetIsVisible(false)` +
+`TrySuspend` + `MemoryUsageTargetLevel = Low` – beim Wiederherstellen umgekehrt. Das Frontend lädt beim
+Sichtbarwerden Tracker-Status, Timer und Bibliothek neu (verpasste Ereignisse).
+**Gemessen:** minimiert 1,25 % → **0,04 %** CPU (Release-Build). Alles Wichtige (Spielzeit, Timer, Verlauf,
+Backups) läuft im Backend und ist nicht betroffen.
+**Hinweis:** Chromium meldet eine Seite auch als „hidden“, wenn das Fenster von anderen Fenstern **verdeckt** ist –
+Messungen „offen“ müssen daher mit DARKCORE im Vordergrund erfolgen.
+
+### D-035 · Nur eine Instanz (Phase 9)
+**Entscheidung:** `tauri-plugin-single-instance`. Ein zweiter Start bringt das vorhandene Fenster nach vorn.
+**Warum:** Zwei Instanzen hätten zwei Spielzeit-Tracker → doppelte Sitzungen.
+
+### D-036 · Qualitätssicherung (Phase 9)
+Clippy ohne Meldungen, TypeScript strict, 60 Rust- + 10 Frontend-Tests, 8 Live-Tests gegen das echte System.
+Ergebnisse und Messwerte: [TESTBERICHT.md](TESTBERICHT.md).
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

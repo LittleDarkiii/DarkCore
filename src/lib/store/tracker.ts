@@ -16,6 +16,8 @@ interface TrackerState {
   setEnabled: (enabled: boolean) => Promise<void>;
   /** Nach manuellen Änderungen (Eintrag hinzugefügt/gelöscht) aufrufen. */
   bump: () => void;
+  /** Aktuellen Stand neu holen (z. B. nach dem Wiederherstellen des Fensters). */
+  refresh: () => Promise<void>;
 }
 
 let listening = false;
@@ -54,6 +56,15 @@ export const useTracker = create<TrackerState>((set, get) => ({
   },
 
   bump: () => set({ revision: get().revision + 1 }),
+
+  refresh: async () => {
+    if (!isTauri()) return;
+    try {
+      set({ status: await api.trackerStatus(), revision: get().revision + 1 });
+    } catch {
+      /* ignorieren */
+    }
+  },
 }));
 
 /** Läuft dieses Spiel gerade? Gibt den Startzeitpunkt zurück. */

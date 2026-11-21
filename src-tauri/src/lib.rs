@@ -9,6 +9,7 @@ mod launcher;
 mod launchers;
 mod monitor;
 mod paths;
+mod power;
 mod scanner;
 mod screenshots;
 mod stats;
@@ -21,6 +22,14 @@ const AUTOSTART_ARG: &str = "--autostart";
 
 pub fn run() {
     tauri::Builder::default()
+        // Muss als erstes Plugin registriert werden: Ein zweiter Start öffnet nur das vorhandene Fenster.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+        }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         // Autostart mit Windows; „--autostart“ zeigt beim Start, dass Windows die App geöffnet hat.
@@ -37,11 +46,13 @@ pub fn run() {
             // Übrig gebliebene Cover (z. B. aus abgebrochenen Dialogen) aufräumen.
             let _ = commands::games::cleanup_orphan_covers(&database, &paths);
 
-            // Von Windows automatisch gestartet? Dann (falls gewünscht) minimiert starten.
-            let autostarted = std::env::args().any(|a| a == AUTOSTART_ARG);
-            let minimized = db::settings::get(&database, "startup.minimized").ok().flatten().as_deref() != Some("0");
-            if autostarted && minimized {
-                if let Some(window) = app.get_webview_window("main") {
+            if let Some(window) = app.get_webview_window("main") {
+                // Minimiert → Oberfläche schläft (spart CPU/RAM beim Spielen)
+                power::install(window.clone());
+                // Von Windows automatisch gestartet? Dann (falls gewünscht) minimiert starten.
+                let autostarted = std::env::args().any(|a| a == AUTOSTART_ARG);
+                let minimized = db::settings::get(&database, "startup.minimized").ok().flatten().as_deref() != Some("0");
+                if autostarted && minimized {
                     let _ = window.minimize();
                 }
             }

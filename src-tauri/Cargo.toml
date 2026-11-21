@@ -43,6 +43,12 @@ tauri-plugin-notification = "2"
 tauri-plugin-autostart = "2"
 # Datensicherung als ZIP-Datei (nur Deflate – keine unnötigen Kompressionsverfahren)
 zip = { version = "9.8.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+# Nur eine DARKCORE-Instanz gleichzeitig (sonst würde Spielzeit doppelt gezählt)
+tauri-plugin-single-instance = "2"
+# Direkter Zugriff auf WebView2: Oberfläche beim Minimieren schlafen legen (spart CPU und RAM beim Spielen).
+# Versionen müssen zu denen passen, die Tauri selbst verwendet (siehe Cargo.lock).
+webview2-com = "0.39.1"
+windows-core = "0.62"
 
 # Release-Build: klein und schnell.
 [profile.release]

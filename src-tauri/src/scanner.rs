@@ -207,7 +207,7 @@ pub fn scan_riot() -> Vec<FoundGame> {
 /// Alle Quellen zusammen, alphabetisch sortiert.
 pub fn scan_all() -> Vec<FoundGame> {
     let mut all: Vec<FoundGame> = [scan_steam(), scan_epic(), scan_riot()].concat();
-    all.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    all.sort_by_key(|a| a.name.to_lowercase());
     all
 }
 

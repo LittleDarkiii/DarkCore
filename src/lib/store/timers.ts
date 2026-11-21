@@ -19,6 +19,8 @@ interface TimersState {
   timers: TimerInfo[];
   stopwatch: Stopwatch;
   init: () => Promise<void>;
+  /** Laufende Timer neu holen (z. B. nach dem Wiederherstellen des Fensters). */
+  refresh: () => Promise<void>;
   start: (label: string, secs: number) => Promise<void>;
   cancel: (id: number) => Promise<void>;
   swToggle: () => void;
@@ -68,6 +70,15 @@ export const useTimers = create<TimersState>((set, get) => ({
       toast.info(`⏰ Timer abgelaufen: ${e.payload.label}`);
       beep();
     });
+  },
+
+  refresh: async () => {
+    if (!isTauri()) return;
+    try {
+      set({ timers: await api.listTimers() });
+    } catch {
+      /* ignorieren */
+    }
   },
 
   start: async (label, secs) => {

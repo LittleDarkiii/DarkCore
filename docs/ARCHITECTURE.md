@@ -8,7 +8,7 @@
 
 | Bereich | Technologie | Warum |
 |---|---|---|
-| Desktop-Hülle | **Tauri 2** | Nutzt das in Windows eingebaute WebView2 (Edge-Engine) statt einen eigenen Chrome mitzuliefern. Ergebnis: ~30–60 MB RAM, Installer ~10 MB. |
+| Desktop-Hülle | **Tauri 2** | Nutzt das in Windows eingebaute WebView2 (Edge-Engine) statt einen eigenen Chrome mitzuliefern. Gemessen: Hauptprozess ~47 MB, Installer 2,96 MB, minimiert 0,04 % CPU (siehe [TESTBERICHT.md](TESTBERICHT.md)). |
 | Backend (Systemzugriff) | **Rust** | Schnell, sparsam, sicher. Liest Hardwarewerte, startet Spiele, überwacht Prozesse, schreibt die Datenbank. |
 | Oberfläche | **React 18 + TypeScript** | React baut die UI aus wiederverwendbaren Bausteinen („Komponenten“). TypeScript findet Tippfehler schon beim Schreiben. |
 | Build-Tool | **Vite** | Startet die Entwicklungsansicht in < 1 s, Änderungen erscheinen sofort. |
@@ -135,8 +135,9 @@ immer konsistent und nachvollziehbar.
 
 ## 5. Ressourcen-Strategie (wichtig für deinen PC)
 
-1. **Hardware-Abfrage nur bei Bedarf:** Der Monitor misst nur, wenn eine Seite/ein Widget ihn anzeigt
-   (Standard 1×/Sekunde). Ist DARKCORE minimiert → Messung pausiert.
+1. **Hardware-Abfrage nur bei Bedarf:** Live-Messung (1×/s) nur, wenn eine Seite/ein Widget sie anzeigt;
+   sonst nur die Verlaufsaufzeichnung (1×/5 s, abschaltbar).
+1a. **Energiesparmodus:** Minimiert wird die Oberfläche eingefroren (`power.rs`) → 0,04 % CPU.
 2. **Spielzeit-Tracker** prüft die Prozessliste nur alle 15 Sekunden und nur auf bekannte EXE-Namen –
    praktisch 0 % CPU.
 3. **Keine Animationen im Hintergrund**, nur kurze CSS-Übergänge (GPU-schonend).

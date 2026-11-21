@@ -46,6 +46,18 @@ export function App() {
   const theme = useSetting("ui.theme", "darkcore");
   const motion = useSetting("ui.motion", "1") !== "0";
 
+  // Minimiert friert DARKCORE die Oberfläche ein (Energiesparmodus). Danach verpasste Änderungen nachladen.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      void useTracker.getState().refresh();
+      void useTimers.getState().refresh();
+      void useGames.getState().load();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+
   // Akzentfarbe, Design und Animationen sofort anwenden (auch bei Änderungen im Customization Studio)
   useEffect(() => {
     applyTheme({ accent, theme, motion });

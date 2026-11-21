@@ -129,7 +129,7 @@ pub fn list(sources: &[ScreenshotSource], only: Option<&str>, limit: usize) -> V
     for s in sources.iter().filter(|s| only.is_none_or(|id| id == s.id)) {
         walk(Path::new(&s.path), 0, s.kind == "steam", &s.id, &mut all);
     }
-    all.sort_by(|a, b| b.modified.cmp(&a.modified));
+    all.sort_by_key(|a| std::cmp::Reverse(a.modified));
     all.dedup_by(|a, b| a.path.eq_ignore_ascii_case(&b.path));
     all.truncate(limit);
     all
