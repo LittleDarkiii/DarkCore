@@ -259,7 +259,7 @@ geht weiter direkt zu SteamGridDB. Neue Spiele bekommen beim Hinzufügen automat
 
 ### D-040 · Eigener Bild-Kanal für Cover (1.0.3)
 In der installierten Version lehnte Tauris `asset:`-Protokoll vorhandene Cover mit 403 ab, weil es aufgelöste
-Windows-Pfade (`\?\C:\…`) mit der Freigabe-Regel vergleicht. Cover laufen jetzt über `dccover://`
+Windows-Pfade (`\\?\C:\…`) mit der Freigabe-Regel vergleicht. Cover laufen jetzt über `dccover://`
 (`src-tauri/src/cover_protocol.rs`). Der Kanal liefert nur einfache Bild-Dateinamen direkt aus dem Cover-Ordner,
 keine Pfade und keine anderen Dateien, und ist mit Tests abgesichert. Zusätzlich entfernt der Start Verweise auf
 fehlende Cover-Dateien, damit „Cover laden“ diese Spiele wieder findet.
