@@ -31,8 +31,12 @@ if (-not $SkipBuild) {
     $env:TAURI_SIGNING_PRIVATE_KEY = Get-Content $KeyPath -Raw
     $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ""
     $env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"
-    npm run app:build
-    if ($LASTEXITCODE -ne 0) { throw "Build fehlgeschlagen" }
+    # npm schreibt Hinweise nach stderr – das ist kein Fehler, entscheidend ist der Exit-Code
+    $ErrorActionPreference = "Continue"
+    npm run app:build 2>&1 | ForEach-Object { "$_" }
+    $ok = $LASTEXITCODE -eq 0
+    $ErrorActionPreference = "Stop"
+    if (-not $ok) { throw "Build fehlgeschlagen" }
 }
 
 # 3. Dateien finden
@@ -63,6 +67,9 @@ Write-Host "latest.json erstellt: $latestPath" -ForegroundColor Green
 if ($DryRun) { Write-Host "Probelauf – nichts hochgeladen."; return }
 
 # 5. GitHub-Release im öffentlichen Repository anlegen
-gh release create $tag $installer $sigFile $latestPath --repo $Repo --title "DARKCORE $version" --notes $Notes
-if ($LASTEXITCODE -ne 0) { throw "Veröffentlichen fehlgeschlagen" }
+$ErrorActionPreference = "Continue"
+gh release create $tag $installer $sigFile $latestPath --repo $Repo --title "DARKCORE $version" --notes $Notes 2>&1 | ForEach-Object { "$_" }
+$ok = $LASTEXITCODE -eq 0
+$ErrorActionPreference = "Stop"
+if (-not $ok) { throw "Veröffentlichen fehlgeschlagen" }
 Write-Host "Veröffentlicht: https://github.com/$Repo/releases/tag/$tag" -ForegroundColor Green

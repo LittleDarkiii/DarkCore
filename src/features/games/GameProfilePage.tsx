@@ -246,7 +246,11 @@ function Profile({ game }: { game: Game }) {
       <ConfirmDialog
         open={confirmDelete}
         title="Spiel entfernen?"
-        message={`„${game.name}“ wird mit Notizen und Einstellungen aus DARKCORE entfernt. Das Spiel selbst bleibt auf deinem PC installiert.`}
+        message={
+          stats && stats.totalSecs > 0
+            ? `„${game.name}“ wird mit Notizen, Einstellungen und der erfassten Spielzeit (${formatPlaytime(stats.totalSecs)}) aus DARKCORE entfernt. Die Spielzeit lässt sich danach nur über ein Backup zurückholen. Das Spiel selbst bleibt auf deinem PC installiert.`
+            : `„${game.name}“ wird mit Notizen und Einstellungen aus DARKCORE entfernt. Das Spiel selbst bleibt auf deinem PC installiert.`
+        }
         confirmLabel="Entfernen"
         onConfirm={deleteGame}
         onClose={() => setConfirmDelete(false)}
