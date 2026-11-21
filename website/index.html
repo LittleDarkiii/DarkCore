@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DARKCORE – Gaming Command Center für Windows</title>
+  <meta name="description" content="DARKCORE bündelt deine Spiele, deine Spielzeit, deinen PC-Monitor und praktische Werkzeuge in einer schlanken Windows-App. Alle Daten bleiben auf deinem PC.">
+  <meta name="theme-color" content="#090909">
+  <meta property="og:title" content="DARKCORE – Gaming Command Center">
+  <meta property="og:description" content="Spielebibliothek, Spielzeit, PC-Monitor und Quick Tools in einer App. Lokal, schlank, ohne Konto.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="preload" href="assets/fonts/oxanium-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<!-- Kleine Symbole, einmal definiert und unten mit <use> wiederverwendet -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+    <symbol id="i-library" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="16" rx="1"/><path d="m17 5.5 3.5-1 2 15-3.4.9z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 5 12L17 12h4"/></symbol>
+    <symbol id="i-rocket" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-3 1-5 3-6M14 4c3.5 0 6 2.5 6 6-2 4-6 7-9 8l-5-5c1-3 4-7 8-9z"/><circle cx="14.5" cy="9.5" r="1.5"/></symbol>
+    <symbol id="i-tools" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></symbol>
+    <symbol id="i-layout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16m0 4v-4h-4"/></symbol>
+    <symbol id="i-house" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-6h4v6"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9S14.5 18.5 12 21c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/></symbol>
+  </defs>
+</svg>
+
+<header class="nav">
+  <div class="wrap nav__inner">
+    <a class="brand" href="#top"><img src="assets/icon.png" alt="" width="28" height="28">DARKCORE</a>
+    <nav class="nav__links" aria-label="Hauptnavigation">
+      <a href="#was-ist-darkcore">Was ist DARKCORE?</a>
+      <a href="#funktionen">Funktionen</a>
+      <a href="#datenschutz">Deine Daten</a>
+      <a href="#installation">Installation</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn btn--primary btn--sm" href="https://github.com/LittleDarkiii/DarkCore-Releases/releases/latest">
+      <svg aria-hidden="true"><use href="#i-download"/></svg>Download
+    </a>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ── Hero ─────────────────────────────────────── -->
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero__text">
+        <p class="eyebrow">Gaming Command Center für Windows</p>
+        <h1>Dein ganzes Gaming.<br><span>Eine Zentrale.</span></h1>
+        <p class="hero__lead">
+          DARKCORE bringt deine Spiele, deine Spielzeit, die Werte deines PCs und praktische Werkzeuge
+          in eine schlanke App. Alles bleibt auf deinem Rechner, ganz ohne Konto.
+        </p>
+        <div class="hero__cta">
+          <a class="btn btn--primary" href="https://github.com/LittleDarkiii/DarkCore-Releases/releases/latest">
+            <svg aria-hidden="true"><use href="#i-download"/></svg>DARKCORE herunterladen
+          </a>
+          <a class="btn" href="#funktionen">Funktionen ansehen</a>
+        </div>
+        <p class="hero__meta">Windows 10 und 11 (64-Bit) · Installer ca. 3,4 MB · keine Administratorrechte nötig</p>
+      </div>
+
+      <!-- Nachgebaute Ansicht des Dashboards – zeigt den Aufbau, keine echten Messwerte -->
+      <figure class="preview" aria-label="Vereinfachte Ansicht des DARKCORE-Dashboards">
+        <div class="window">
+          <div class="window__bar"><i></i>DARKCORE</div>
+          <div class="window__body">
+            <div class="side" aria-hidden="true">
+              <span class="on"><b></b>Dashboard</span>
+              <span><b></b>Spiele</span>
+              <span><b></b>Statistiken</span>
+              <span><b></b>PC Monitor</span>
+              <span><b></b>Performance</span>
+              <span><b></b>Launcher</span>
+              <span><b></b>Quick Tools</span>
+              <span><b></b>Einstellungen</span>
+            </div>
+            <div class="dash" aria-hidden="true">
+              <div class="dash__hello"><strong>Guten Abend</strong><small>Dashboard</small></div>
+              <div class="tile tile--wide">
+                <div class="tile__k">Zuletzt gespielt</div>
+                <div class="covers"><i></i><i></i><i></i><i></i><i></i></div>
+              </div>
+              <div class="tile">
+                <div class="tile__k">CPU</div>
+                <svg class="tile__line" viewBox="0 0 100 44" preserveAspectRatio="none" width="100%">
+                  <polyline fill="none" stroke="#e04444" stroke-width="2" vector-effect="non-scaling-stroke" points="0,30 12,26 24,32 36,18 48,22 60,12 72,20 84,16 100,24"/>
+                </svg>
+              </div>
+              <div class="tile">
+                <div class="tile__k">Spielzeit diese Woche</div>
+                <div class="tile__bars"><i style="height:30%"></i><i style="height:55%"></i><i style="height:20%"></i><i style="height:75%"></i><i style="height:45%"></i><i style="height:95%"></i><i style="height:60%"></i></div>
+              </div>
+              <div class="tile">
+                <div class="tile__k">Arbeitsspeicher</div>
+                <div class="meter"><i style="width:58%"></i></div>
+                <div class="tile__k" style="margin-top:16px">Grafikkarte</div>
+                <div class="meter"><i style="width:34%"></i></div>
+              </div>
+              <div class="tile tile--hide-sm">
+                <div class="tile__k">Quick Tools</div>
+                <div class="meter" style="background:none;height:auto;margin-top:12px;color:#a3a3a3;font-size:12px">Timer · Rechner · Notizen</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <figcaption class="preview__label">Vereinfachte Darstellung des Dashboards</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ── Was ist DARKCORE ─────────────────────────── -->
+  <section class="section" id="was-ist-darkcore">
+    <div class="wrap intro">
+      <div class="intro__text">
+        <p class="eyebrow">Was ist DARKCORE?</p>
+        <h2>Eine App statt zehn Fenster.</h2>
+        <p style="margin-top:20px">
+          Wer am PC spielt, hat seine Spiele meist auf viele Launcher verteilt: Steam, Epic, Riot, Battle.net und mehr.
+          Dazu kommen Task-Manager, Timer, Notizen und der Screenshot-Ordner.
+        </p>
+        <p>
+          <strong>DARKCORE fasst das alles an einem Ort zusammen.</strong> Du siehst alle Spiele mit Cover in einer
+          Bibliothek, startest sie mit einem Klick und erfährst, wie lange du was gespielt hast.
+          Nebenbei behältst du CPU, Grafikkarte und Arbeitsspeicher im Blick.
+        </p>
+        <p>
+          Dabei bleibt DARKCORE leise: Während du spielst, liegt die App minimiert im Hintergrund
+          und braucht praktisch keine Rechenleistung.
+        </p>
+      </div>
+      <ul class="checks">
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg><div><b>Alle Launcher an einem Ort</b><span>Spiele aus 7 Launchern finden, importieren und direkt starten.</span></div></li>
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg><div><b>Spielzeit läuft automatisch mit</b><span>DARKCORE erkennt laufende Spiele selbst, du musst nichts eintragen.</span></div></li>
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg><div><b>Deine Daten gehören dir</b><span>Kein Konto, keine Werbung, keine Nutzungsstatistik. Alles liegt auf deinem PC.</span></div></li>
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg><div><b>Bleibt aktuell</b><span>Neue Versionen werden in der App angeboten und mit einem Klick installiert.</span></div></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ── Funktionen ───────────────────────────────── -->
+  <section class="section" id="funktionen">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="eyebrow">Funktionen</p>
+        <h2>Alles, was du beim Zocken brauchst.</h2>
+        <p class="muted">Acht Bereiche, eine Oberfläche, komplett auf Deutsch.</p>
+      </div>
+      <div class="features">
+        <article class="feature">
+          <div class="feature__icon"><svg aria-hidden="true"><use href="#i-library"/></svg></div>
+          <h3>Spielebibliothek</h3>
+          <p>Alle Spiele mit Cover an einem Ort. Kategorien, Favoriten, Suche und Filter helfen beim Sortieren.</p>
+          <ul>
+            <li>Cover werden automatisch geladen (über SteamGridDB)</li>
+            <li>Eigene Profilseite mit Notizen für jedes Spiel</li>
+            <li>Start mit einem Klick</li>
+          </ul>
+        </article>
+        <article class="feature">
+          <div class="feature__icon"><svg aria-hidden="true"><use href="#i-clock"/></svg></div>
+          <h3>Spielzeit &amp; Statistiken</h3>
+          <p>DARKCORE merkt selbst, wann ein Spiel läuft, und zählt die Zeit mit.</p>
+          <ul>
+            <li>Auswertung nach Tag, Woche und Monat</li>
+            <li>Rekorde und meistgespielte Spiele</li>
+            <li>Zeiten auch nachträglich von Hand eintragen</li>
+          </ul>
+        </article>
+        <article class="feature">
+          <div class="feature__icon"><svg aria-hidden="true"><use href="#i-pulse"/></svg></div>
+          <h3>PC Monitor</h3>
+          <p>Live-Werte von CPU, Grafikkarte, Arbeitsspeicher, Laufwerken und Netzwerk mit Verlaufsdiagrammen.</p>
+          <ul>
+            <li>Ausführliche GPU-Werte bei NVIDIA-Karten</li>
+            <li>Verläufe speichern und später vergleichen</li>
+            <li>Zeigt „Nicht verfügbar“ statt erfundener Werte</li>
+          </ul>
+        </article>
+        <article class="feature">
+          <div class="feature__icon"><svg aria-hidden="true"><use href="#i-rocket"/></svg></div>
+          <h3>Launcher</h3>
+          <p>DARKCORE erkennt installierte Launcher, startet sie und findet die Spiele darin.</p>
+          <div class="launchers">
+            <span>Steam</span><span>Epic Games</span><span>Riot Client</span><span>Battle.net</span>
+            <span>EA App</span><span>Ubisoft Connect</span><span>GOG Galaxy</span>
+          </div>
+        </article>
+        <article class="feature">
+          <div class="feature__icon"><svg aria-hidden="true"><use href="#i-tools"/></svg></div>
+          <h3>Quick Tools</h3>
+          <p>Kleine Helfer, die du beim Spielen oft brauchst, ohne ein weiteres Programm zu öffnen.</p>
+          <ul>
+            <li>Gaming-Timer mit Benachrichtigung</li>
+            <li>Taschenrechner und Notizblock</li>
+            <li>Screenshot-Galerie, Schnellzugriffe, Discord</li>
+          </ul>
+        </article>
+        <article class="feature">
+          <div class="feature__icon"><svg aria-hidden="true"><use href="#i-layout"/></svg></div>
+          <h3>Dein Dashboard</h3>
+          <p>Stell dir die Startseite so zusammen, wie du sie willst.</p>
+          <ul>
+            <li>Widgets verschieben, vergrößern, ausblenden</li>
+            <li>Layouts speichern und wechseln</li>
+            <li>Eigene Akzentfarbe und Seitenleiste</li>
+          </ul>
+        </article>
+        <article class="feature">
+          <div class="feature__icon"><svg aria-hidden="true"><use href="#i-shield"/></svg></div>
+          <h3>Backups</h3>
+          <p>Deine Bibliothek, Spielzeiten und Cover werden jeden Tag automatisch gesichert.</p>
+          <ul>
+            <li>Backups von Hand erstellen und exportieren</li>
+            <li>Mit wenigen Klicks wiederherstellen</li>
+            <li>Vor jedem Update entsteht ein eigenes Backup</li>
+          </ul>
+        </article>
+        <article class="feature">
+          <div class="feature__icon"><svg aria-hidden="true"><use href="#i-refresh"/></svg></div>
+          <h3>Automatische Updates</h3>
+          <p>DARKCORE prüft beim Start, ob es eine neue Version gibt, und zeigt dir die Neuerungen.</p>
+          <ul>
+            <li>Jedes Update ist digital signiert</li>
+            <li>Installation mit einem Klick, ohne Datenverlust</li>
+            <li>Lässt sich in den Einstellungen abschalten</li>
+          </ul>
+        </article>
+        <article class="feature">
+          <div class="feature__icon"><svg aria-hidden="true"><use href="#i-house"/></svg></div>
+          <h3>Startet mit Windows</h3>
+          <p>Auf Wunsch öffnet sich DARKCORE beim Hochfahren minimiert und ist sofort bereit.</p>
+          <ul>
+            <li>Autostart ein- und ausschaltbar</li>
+            <li>Ein zweiter Start öffnet nur das vorhandene Fenster</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Leicht beim Spielen ──────────────────────── -->
+  <section class="section">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="eyebrow">Leicht beim Spielen</p>
+        <h2>Deine Leistung gehört dem Spiel.</h2>
+        <p class="muted">
+          Minimierst du DARKCORE, wird die Oberfläche eingefroren. Nur die Spielzeit-Erkennung läuft im Hintergrund weiter.
+        </p>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <div class="stat__n">0,04<small>%</small></div>
+          <div class="stat__k">CPU-Last minimiert</div>
+          <div class="stat__d">Also praktisch nichts, während du spielst.</div>
+        </div>
+        <div class="stat">
+          <div class="stat__n">&lt; 1<small>%</small></div>
+          <div class="stat__k">CPU-Last mit offenem Dashboard</div>
+          <div class="stat__d">Auch mit laufenden Live-Werten.</div>
+        </div>
+        <div class="stat">
+          <div class="stat__n">3,4<small>MB</small></div>
+          <div class="stat__k">Download</div>
+          <div class="stat__d">In Sekunden heruntergeladen und installiert.</div>
+        </div>
+      </div>
+      <p class="footnote">
+        Gemessen mit den Windows-Prozesszählern auf einem AMD Ryzen 5 4500 mit GTX 1070 und 16 GB RAM unter Windows 10,
+        einschließlich aller Unterprozesse. Auf anderen PCs können die Werte abweichen.
+      </p>
+    </div>
+  </section>
+
+  <!-- ── Datenschutz ──────────────────────────────── -->
+  <section class="section" id="datenschutz">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="eyebrow">Deine Daten</p>
+        <h2>Bleibt auf deinem PC.</h2>
+        <p class="muted">DARKCORE braucht kein Konto und sammelt keine Nutzungsdaten. Hier steht genau, was lokal bleibt und was das Internet nutzt.</p>
+      </div>
+      <div class="privacy">
+        <div class="privacy__box privacy__box--local">
+          <h3><svg aria-hidden="true"><use href="#i-house"/></svg>Nur auf deinem PC</h3>
+          <ul>
+            <li><b>Bibliothek, Spielzeiten, Notizen und Einstellungen</b> liegen in einer Datenbank in deinem Windows-Benutzerordner.</li>
+            <li><b>Cover und Backups</b> werden ebenfalls nur lokal gespeichert.</li>
+            <li><b>Kein Anti-Cheat-Risiko:</b> DARKCORE installiert keinen Treiber und greift nicht in Spiele ein. Es liest nur, welche Programme laufen.</li>
+          </ul>
+        </div>
+        <div class="privacy__box privacy__box--net">
+          <h3><svg aria-hidden="true"><use href="#i-globe"/></svg>Nutzt das Internet</h3>
+          <ul>
+            <li><b>Update-Prüfung:</b> DARKCORE fragt bei GitHub nach, ob es eine neue Version gibt. Lässt sich abschalten.</li>
+            <li><b>Cover-Suche:</b> Der Name des Spiels wird an den DARKCORE-Cover-Dienst geschickt, der passende Bilder von SteamGridDB holt. Lässt sich abschalten.</li>
+            <li><b>Sonst nichts.</b> Keine Werbung, kein Tracking, keine Nutzungsstatistik.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Installation ─────────────────────────────── -->
+  <section class="section" id="installation">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="eyebrow">Installation</p>
+        <h2>In einer Minute startklar.</h2>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <h3>Herunterladen</h3>
+          <p>Lade die Datei <b>DARKCORE_…_x64-setup.exe</b> von der Download-Seite herunter.</p>
+        </div>
+        <div class="step">
+          <h3>Installieren</h3>
+          <p>Starte die Datei. DARKCORE installiert sich nur für dein Windows-Konto, ohne Administratorrechte.</p>
+        </div>
+        <div class="step">
+          <h3>Spiele hinzufügen</h3>
+          <p>Lass DARKCORE deine Launcher durchsuchen oder füge Spiele von Hand hinzu. Die Cover kommen automatisch.</p>
+        </div>
+      </div>
+      <div class="requirements">
+        <span><b>System:</b> Windows 10 oder 11, 64-Bit</span>
+        <span><b>Sprache:</b> Deutsch</span>
+        <span><b>Konto:</b> nicht nötig</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── FAQ ──────────────────────────────────────── -->
+  <section class="section" id="faq">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="eyebrow">FAQ</p>
+        <h2>Häufige Fragen</h2>
+      </div>
+      <div class="faq">
+        <details>
+          <summary>Windows zeigt „Der Computer wurde durch Windows geschützt“. Ist das gefährlich?</summary>
+          <p>
+            Diese Meldung erscheint bei neuen Programmen, die Windows noch nicht oft gesehen hat. Lade DARKCORE nur über
+            den Download-Button auf dieser Seite herunter. Klicke dann auf <b>„Weitere Informationen“</b> und
+            <b>„Trotzdem ausführen“</b>.
+          </p>
+        </details>
+        <details>
+          <summary>Kann ich wegen DARKCORE in Online-Spielen gebannt werden?</summary>
+          <p>
+            DARKCORE verändert keine Spiele, liest nicht aus ihrem Speicher und installiert keinen Treiber.
+            Es schaut nur in die Liste der laufenden Programme, wie der Task-Manager.
+          </p>
+        </details>
+        <details>
+          <summary>Bremst DARKCORE meine Spiele aus?</summary>
+          <p>
+            Nein. Ist das Fenster minimiert, wird die Oberfläche eingefroren. Die Messung ergab dabei 0,04 % CPU-Last.
+          </p>
+        </details>
+        <details>
+          <summary>Was passiert mit meinen Daten bei einem Update?</summary>
+          <p>
+            Sie bleiben erhalten. Vor jedem Update legt DARKCORE zusätzlich automatisch ein Backup an.
+            Updates sind digital signiert, deshalb installiert DARKCORE nur echte Versionen.
+          </p>
+        </details>
+        <details>
+          <summary>Wie deinstalliere ich DARKCORE?</summary>
+          <p>
+            Über <b>Windows-Einstellungen → Apps</b>, wie jedes andere Programm. Deine Daten bleiben dabei im Ordner
+            <b>%APPDATA%\com.darkcore.app</b> erhalten. So hast du nach einer Neuinstallation alles wieder.
+          </p>
+        </details>
+        <details>
+          <summary>Woher kommen die Cover?</summary>
+          <p>
+            Von <a href="https://www.steamgriddb.com" rel="noopener">SteamGridDB</a>, einer Community-Datenbank für Spielebilder.
+            Du kannst auch eigene Bilder wählen oder die Cover-Suche abschalten.
+          </p>
+        </details>
+        <details>
+          <summary>Gibt es DARKCORE für macOS oder Linux?</summary>
+          <p>Nein, DARKCORE ist derzeit nur für Windows erhältlich.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Abschluss ────────────────────────────────── -->
+  <section class="final">
+    <div class="wrap">
+      <img src="assets/icon.png" alt="" width="72" height="72">
+      <h2>Bereit für deine Zentrale?</h2>
+      <p>Lade DARKCORE herunter und hol dir alle Spiele an einen Ort.</p>
+      <a class="btn btn--primary" href="https://github.com/LittleDarkiii/DarkCore-Releases/releases/latest">
+        <svg aria-hidden="true"><use href="#i-download"/></svg>DARKCORE herunterladen
+      </a>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__inner">
+    <span>© 2026 DARKCORE · LittleDarkiii</span>
+    <nav aria-label="Rechtliches">
+      <a href="https://github.com/LittleDarkiii/DarkCore-Releases/releases">Alle Versionen</a>
+      <a href="impressum.html">Impressum</a>
+      <a href="datenschutz.html">Datenschutz</a>
+    </nav>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -4,6 +4,8 @@ Windows-Desktop-App (Tauri 2 · Rust · React · TypeScript · SQLite).
 
 **Download für Nutzer:** [DarkCore-Releases](https://github.com/LittleDarkiii/DarkCore-Releases/releases/latest)
 
+**Website:** [darkcore-website.vercel.app](https://darkcore-website.vercel.app) (Quelltext in [`website/`](website/README.md))
+
 ## Starten (Entwicklung)
 
 ```powershell
