@@ -25,6 +25,19 @@ if ($version -ne $tauriVersion -or $version -ne $cargoVersion) {
 $tag = "v$version"
 Write-Host "DARKCORE $version wird vorbereitet …" -ForegroundColor Cyan
 
+# 1b. Muss neuer sein als die veröffentlichte Version.
+#     Sonst würde die Website eine ältere Version anbieten, und die App fände kein Update.
+$latestUrl = "https://github.com/$Repo/releases/latest/download/latest.json"
+try {
+    $published = (Invoke-RestMethod -Uri $latestUrl -TimeoutSec 15).version
+    if ([version]$version -le [version]$published) {
+        throw "Version $version ist nicht neuer als die veröffentlichte Version $published. Bitte zuerst die Versionsnummer erhöhen."
+    }
+    Write-Host "Veröffentlicht ist $published → neu wird $version" -ForegroundColor Gray
+} catch [System.Net.WebException] {
+    Write-Warning "Konnte die veröffentlichte Version nicht abfragen ($($_.Exception.Message)). Prüfung übersprungen."
+}
+
 # 2. Signierter Build
 if (-not $SkipBuild) {
     if (-not (Test-Path $KeyPath)) { throw "Signaturschlüssel fehlt: $KeyPath" }
@@ -68,8 +81,23 @@ if ($DryRun) { Write-Host "Probelauf – nichts hochgeladen."; return }
 
 # 5. GitHub-Release im öffentlichen Repository anlegen
 $ErrorActionPreference = "Continue"
-gh release create $tag $installer $sigFile $latestPath --repo $Repo --title "DARKCORE $version" --notes $Notes 2>&1 | ForEach-Object { "$_" }
+# --latest: Dieses Release wird „Latest“. Davon hängen Update-Prüfung der App und Download der Website ab.
+gh release create $tag $installer $sigFile $latestPath --repo $Repo --title "DARKCORE $version" --notes $Notes --latest 2>&1 | ForEach-Object { "$_" }
 $ok = $LASTEXITCODE -eq 0
 $ErrorActionPreference = "Stop"
 if (-not $ok) { throw "Veröffentlichen fehlgeschlagen" }
 Write-Host "Veröffentlicht: https://github.com/$Repo/releases/tag/$tag" -ForegroundColor Green
+
+# 6. Kontrolle: Sehen App und Website die neue Version? (GitHub braucht manchmal einige Sekunden)
+$seen = $null
+foreach ($try in 1..6) {
+    try { $seen = (Invoke-RestMethod -Uri $latestUrl -TimeoutSec 15 -Headers @{ "Cache-Control" = "no-cache" }).version } catch { }
+    if ($seen -eq $version) { break }
+    Start-Sleep -Seconds 5
+}
+if ($seen -eq $version) {
+    Write-Host "Update-Adresse liefert $version – installierte DARKCORE-Versionen finden das Update." -ForegroundColor Green
+    Write-Host "Die Website (https://darkcore-website.vercel.app/#download) zeigt $version spätestens nach etwa 10 Minuten." -ForegroundColor Green
+} else {
+    Write-Warning "Update-Adresse liefert noch '$seen' statt $version. Bitte auf GitHub prüfen, ob das Release als 'Latest' markiert ist."
+}

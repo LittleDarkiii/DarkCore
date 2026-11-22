@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -11,6 +12,8 @@ export default defineConfig({
     strictPort: true,
     watch: { ignored: ["**/src-tauri/**"] },
   },
+  // Vitest testet nur die App (src/). Website und Cover-Dienst haben eigene Tests (node --test).
+  test: { include: ["src/**/*.test.{ts,tsx}"] },
   build: {
     // WebView2 ist ein moderner Chromium – kein Code für alte Browser nötig.
     target: "chrome120",

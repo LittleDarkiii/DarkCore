@@ -44,14 +44,18 @@ Diese Anleitung beschreibt, wie aus dem Code eine neue Version wird, die alle Nu
    ```
    Das Skript prüft die Versionsnummern, baut den signierten Installer, erzeugt `latest.json` und lädt alles als GitHub-Release hoch.
    Nach einem Probelauf reicht `-SkipBuild`.
-6. **Fertig.** Installierte DARKCORE-Versionen finden das Update beim nächsten Start
+6. **Fertig.** Installierte DARKCORE-Versionen finden das Update beim nächsten Start, spätestens nach 6 Stunden Laufzeit,
    oder über **Einstellungen → Über DARKCORE & Updates → Nach Updates suchen**.
+   Die **Website** zeigt die neue Version samt Download nach spätestens etwa 10 Minuten. Dort muss nichts geändert werden.
+
+   Das Skript bricht ab, wenn die Versionsnummer nicht höher ist als die veröffentlichte. Am Ende prüft es,
+   ob die Update-Adresse die neue Version liefert.
 
 Nur ausprobieren, ohne hochzuladen: `.\scripts\release.ps1 -Notes "Test" -DryRun`
 
 ## Was passiert beim Nutzer?
 
-1. DARKCORE lädt etwa 8 Sekunden nach dem Start `latest.json`. Das lässt sich in den Einstellungen abschalten.
+1. DARKCORE lädt etwa 8 Sekunden nach dem Start `latest.json` und danach alle 6 Stunden erneut. Das lässt sich in den Einstellungen abschalten.
 2. Ist die Version neuer, erscheint oben ein Hinweis. In den Einstellungen stehen die Neuerungen.
 3. Nach dem Klick auf „Jetzt installieren“ läuft Folgendes ab:
    1. Ein Backup „Vor Update“ wird erstellt.

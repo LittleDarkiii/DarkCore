@@ -265,6 +265,24 @@ keine Pfade und keine anderen Dateien, und ist mit Tests abgesichert. Zusätzlic
 fehlende Cover-Dateien, damit „Cover laden“ diese Spiele wieder findet.
 **Lehre:** Jede Version vor dem Veröffentlichen installiert testen, nicht nur im Entwicklungsmodus.
 
+### D-041 · Download direkt über die Website, Quelle bleibt GitHub Releases
+`/download` auf der Website leitet auf den Installer des neuesten Releases weiter, und `/api/release` liefert
+Version, Datum, Größe und Neuerungen. Beides liest **dieselbe `latest.json`** wie das Update-System der App.
+So gibt es eine einzige Quelle. Weil `latest.json` über `releases/latest/download/…` geladen wird, nutzt die
+Website keine GitHub-API: kein Schlüssel, kein API-Limit. Vercel-CDN-Cache 10 Minuten. Weitergeleitet wird nur
+auf `.exe`-Dateien aus dem eigenen Release-Repository. Fällt GitHub aus, geht `/download` zur Release-Seite.
+Verworfen: Links von Hand pflegen (veralten), Installer bei Vercel spiegeln (doppelte Ablage, Größenlimits).
+
+### D-042 · DARKCORE bleibt kostenlos und Closed Source
+Kein Premium, keine Abos, keine eingeschränkten Funktionen. Das steht dezent auf der Website (Hinweis, FAQ, Download-Bereich).
+Der Quellcode bleibt privat. Öffentlich sind nur Installer, Signatur und `latest.json` in `DarkCore-Releases`.
+
+### D-043 · Erneute Update-Prüfung alle 6 Stunden (1.0.4)
+Viele Nutzer starten DARKCORE mit Windows und lassen es tagelang laufen. Bisher fiel ein neues Release erst nach
+einem Neustart auf. Jetzt prüft die App alle 6 Stunden erneut, außerdem beim Zurückholen aus dem minimierten
+Zustand, wenn die letzte Prüfung so lange her ist. Ist schon ein Update gefunden, fragt sie nicht erneut.
+Kein neues System: Es wird dieselbe Funktion `checkNow()` genutzt.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

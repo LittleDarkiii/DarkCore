@@ -1,10 +1,23 @@
 # DARKCORE Website
 
-Statische Seite ohne Build-Schritt: `index.html`, `impressum.html`, `datenschutz.html`, `assets/`.
+Statische Seite ohne Build-Schritt (`index.html`, `impressum.html`, `datenschutz.html`, `assets/`) plus zwei kleine Vercel-Funktionen in `api/`.
 
 - Farben und Schriften wie in der App (`src/styles/tokens.css`). Die Schriften liegen in `assets/fonts/` und werden **nicht** von Google geladen.
-- Kein JavaScript, keine Cookies, kein Tracking.
-- Die Download-Buttons zeigen immer auf `github.com/LittleDarkiii/DarkCore-Releases/releases/latest`. Bei neuen Versionen muss hier nichts geändert werden.
+- Keine Cookies, kein Tracking. Einziges Skript: `assets/download.js` (Versionsanzeige).
+
+## Download und Versionsanzeige
+
+| Adresse | Was passiert |
+|---|---|
+| `/download` | Startet sofort den Download des aktuellen Installers (Weiterleitung auf die Datei im neuesten GitHub-Release). |
+| `/api/release` | Version, Datum, Dateiname, Größe und Neuerungen als JSON für die Anzeige auf der Seite. |
+
+- **Quelle** ist `latest.json` im neuesten Release von `LittleDarkiii/DarkCore-Releases`, also dieselbe Datei, die auch das Update-System der App nutzt.
+  `scripts/release.ps1` veröffentlicht sie. **Bei neuen Versionen muss an der Website nichts geändert werden.**
+- Das Vercel-CDN merkt sich die Angaben 10 Minuten (`/download`: 5 Minuten). Ein neues Release erscheint also spätestens nach etwa 10 Minuten.
+- Ist GitHub nicht erreichbar, führt `/download` zur Release-Seite auf GitHub, und die Seite zeigt neutrale Texte statt einer Versionsnummer.
+- Weitergeleitet wird nur auf `.exe`-Dateien aus dem eigenen Release-Repository (siehe `api/_lib/release.js`).
+- Es werden keine Schlüssel oder Zugangsdaten gebraucht.
 
 ## Online
 
@@ -17,10 +30,14 @@ npx vercel@66.6.0 deploy --prod --yes
 ```
 `.vercelignore` sorgt dafür, dass nur die Seite selbst hochgeladen wird.
 
-## Lokal ansehen
+## Lokal ansehen und testen
 
 ```powershell
-python -m http.server 4321 --bind 127.0.0.1 --directory website
+cd website; node dev/server.js
 ```
-Dann http://127.0.0.1:4321 öffnen.
+Dann http://127.0.0.1:4321 öffnen. Der kleine Server in `dev/` spielt Vercel nach, inklusive `/download` und `/api/release`.
+
+```powershell
+cd website; node --test dev/release.test.js
+```
 

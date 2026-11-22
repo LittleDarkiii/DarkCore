@@ -1,12 +1,14 @@
 # DARKCORE – Update-Konzept
 
 > Stand: Phase 10 · **umgesetzt** in Version 1.0.0. Veröffentlichen einer neuen Version: [RELEASE.md](RELEASE.md).
+>
+> Dieselbe `latest.json` nutzt auch die Website (`website/api/`) für Download-Link, Versionsnummer und Dateigröße.
 
 ## Ziele
 1. **Sicher:** Nur Updates, die mit dem DARKCORE-Schlüssel signiert sind, werden installiert.
 2. **Transparent:** Der Nutzer sieht Version und Neuerungen und entscheidet selbst („Jetzt installieren“ / „Später“).
 3. **Datenerhaltend:** Updates ersetzen nur das Programm – Daten in `%APPDATA%\com.darkcore.app\` bleiben unangetastet.
-4. **Sparsam:** Höchstens eine Prüfung pro Start, keine Hintergrunddienste.
+4. **Sparsam:** Eine Prüfung kurz nach dem Start, danach höchstens alle 6 Stunden (ab 1.0.4, für Nutzer mit Autostart). Kein eigener Hintergrunddienst.
 
 ## Technik: Tauri Updater (`tauri-plugin-updater`)
 
@@ -14,6 +16,7 @@
 DARKCORE (installiert)                      Update-Server (statisch)
 ──────────────────────                      ────────────────────────
 Start → nach 8 s:   GET latest.json  ──────▶ latest.json
+(danach alle 6 h)
                     { version, notes,         (Version, Notizen,
                       url, signature }         Download-URL, Signatur)
 Neue Version?  → Hinweis + Neuerungen

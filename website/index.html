@@ -4,14 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DARKCORE – Gaming Command Center für Windows</title>
-  <meta name="description" content="DARKCORE bündelt deine Spiele, deine Spielzeit, deinen PC-Monitor und praktische Werkzeuge in einer schlanken Windows-App. Alle Daten bleiben auf deinem PC.">
+  <meta name="description" content="Kostenlos: DARKCORE bündelt deine Spiele, deine Spielzeit, deinen PC-Monitor und praktische Werkzeuge in einer schlanken Windows-App. Alle Daten bleiben auf deinem PC.">
   <meta name="theme-color" content="#090909">
   <meta property="og:title" content="DARKCORE – Gaming Command Center">
-  <meta property="og:description" content="Spielebibliothek, Spielzeit, PC-Monitor und Quick Tools in einer App. Lokal, schlank, ohne Konto.">
+  <meta property="og:description" content="Spielebibliothek, Spielzeit, PC-Monitor und Quick Tools in einer App. Kostenlos, lokal, ohne Konto.">
   <meta property="og:type" content="website">
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="preload" href="assets/fonts/oxanium-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/download.js" defer></script>
 </head>
 <body>
 
@@ -40,10 +41,11 @@
       <a href="#was-ist-darkcore">Was ist DARKCORE?</a>
       <a href="#funktionen">Funktionen</a>
       <a href="#datenschutz">Deine Daten</a>
+      <a href="#download">Download</a>
       <a href="#installation">Installation</a>
       <a href="#faq">FAQ</a>
     </nav>
-    <a class="btn btn--primary btn--sm" href="https://github.com/LittleDarkiii/DarkCore-Releases/releases/latest">
+    <a class="btn btn--primary btn--sm" href="#download">
       <svg aria-hidden="true"><use href="#i-download"/></svg>Download
     </a>
   </div>
@@ -62,12 +64,12 @@
           in eine schlanke App. Alles bleibt auf deinem Rechner, ganz ohne Konto.
         </p>
         <div class="hero__cta">
-          <a class="btn btn--primary" href="https://github.com/LittleDarkiii/DarkCore-Releases/releases/latest">
-            <svg aria-hidden="true"><use href="#i-download"/></svg>DARKCORE herunterladen
+          <a class="btn btn--primary" href="/download" data-download>
+            <svg aria-hidden="true"><use href="#i-download"/></svg>Kostenlos herunterladen
           </a>
           <a class="btn" href="#funktionen">Funktionen ansehen</a>
         </div>
-        <p class="hero__meta">Windows 10 und 11 (64-Bit) · Installer ca. 3,4 MB · keine Administratorrechte nötig</p>
+        <p class="hero__meta"><span class="free-tag">Kostenlos</span> <span data-release="version-label">Aktuelle Version</span> · Windows 10 und 11 (64-Bit) · keine Administratorrechte nötig</p>
       </div>
 
       <!-- Nachgebaute Ansicht des Dashboards – zeigt den Aufbau, keine echten Messwerte -->
@@ -143,6 +145,7 @@
         <li><svg aria-hidden="true"><use href="#i-check"/></svg><div><b>Alle Launcher an einem Ort</b><span>Spiele aus 7 Launchern finden, importieren und direkt starten.</span></div></li>
         <li><svg aria-hidden="true"><use href="#i-check"/></svg><div><b>Spielzeit läuft automatisch mit</b><span>DARKCORE erkennt laufende Spiele selbst, du musst nichts eintragen.</span></div></li>
         <li><svg aria-hidden="true"><use href="#i-check"/></svg><div><b>Deine Daten gehören dir</b><span>Kein Konto, keine Werbung, keine Nutzungsstatistik. Alles liegt auf deinem PC.</span></div></li>
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg><div><b>Dauerhaft kostenlos</b><span>Keine Abos, keine Premium-Version, keine bezahlten Funktionen.</span></div></li>
         <li><svg aria-hidden="true"><use href="#i-check"/></svg><div><b>Bleibt aktuell</b><span>Neue Versionen werden in der App angeboten und mit einem Klick installiert.</span></div></li>
       </ul>
     </div>
@@ -271,7 +274,7 @@
           <div class="stat__d">Auch mit laufenden Live-Werten.</div>
         </div>
         <div class="stat">
-          <div class="stat__n">3,4<small>MB</small></div>
+          <div class="stat__n" data-release="size">≈ 3 MB</div>
           <div class="stat__k">Download</div>
           <div class="stat__d">In Sekunden heruntergeladen und installiert.</div>
         </div>
@@ -312,6 +315,44 @@
     </div>
   </section>
 
+  <!-- ── Download ─────────────────────────────────── -->
+  <section class="section" id="download">
+    <div class="wrap">
+      <div class="download">
+        <div class="download__info">
+          <p class="eyebrow">Download</p>
+          <h2>DARKCORE <span data-release="version">für Windows</span></h2>
+          <p class="download__lead">
+            Kostenlos und ohne Anmeldung. Der Download startet direkt, du musst nichts weiter anklicken.
+          </p>
+          <dl class="download__facts">
+            <div><dt>Version</dt><dd data-release="version">aktuell</dd></div>
+            <div data-release-show="size" hidden><dt>Größe</dt><dd data-release="size"></dd></div>
+            <div><dt>Format</dt><dd>Windows-Installer (.exe)</dd></div>
+            <div><dt>System</dt><dd>Windows 10 / 11, 64-Bit</dd></div>
+            <div data-release-show="date" hidden><dt>Veröffentlicht</dt><dd data-release="date"></dd></div>
+            <div><dt>Preis</dt><dd>Kostenlos</dd></div>
+          </dl>
+        </div>
+        <div class="download__action">
+          <a class="btn btn--primary btn--lg" href="/download" data-download>
+            <svg aria-hidden="true"><use href="#i-download"/></svg>Kostenlos herunterladen
+          </a>
+          <p class="download__file" data-release="file">DARKCORE_…_x64-setup.exe</p>
+          <div class="download__notes" data-release-show="notes" hidden>
+            <b>Neu in dieser Version</b>
+            <p data-release="notes"></p>
+          </div>
+          <p class="download__trust">
+            <svg aria-hidden="true"><use href="#i-shield"/></svg>
+            Bereitgestellt über GitHub Releases. Updates installiert DARKCORE danach selbst und prüft vorher die digitale Signatur.
+          </p>
+          <a class="download__all" href="https://github.com/LittleDarkiii/DarkCore-Releases/releases" rel="noopener">Alle Versionen und Änderungen</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ── Installation ─────────────────────────────── -->
   <section class="section" id="installation">
     <div class="wrap">
@@ -322,7 +363,7 @@
       <div class="steps">
         <div class="step">
           <h3>Herunterladen</h3>
-          <p>Lade die Datei <b>DARKCORE_…_x64-setup.exe</b> von der Download-Seite herunter.</p>
+          <p>Klicke auf <a href="/download" data-download>Kostenlos herunterladen</a>. Die Datei <b>DARKCORE_…_x64-setup.exe</b> landet in deinem Download-Ordner.</p>
         </div>
         <div class="step">
           <h3>Installieren</h3>
@@ -337,6 +378,7 @@
         <span><b>System:</b> Windows 10 oder 11, 64-Bit</span>
         <span><b>Sprache:</b> Deutsch</span>
         <span><b>Konto:</b> nicht nötig</span>
+        <span><b>Preis:</b> kostenlos</span>
       </div>
     </div>
   </section>
@@ -349,6 +391,13 @@
         <h2>Häufige Fragen</h2>
       </div>
       <div class="faq">
+        <details>
+          <summary>Kostet DARKCORE etwas?</summary>
+          <p>
+            Nein. DARKCORE ist kostenlos und bleibt es. Es gibt keine Premium-Version, kein Abo, keine bezahlten
+            Funktionen und keine Werbung. Du bekommst den vollen Funktionsumfang.
+          </p>
+        </details>
         <details>
           <summary>Windows zeigt „Der Computer wurde durch Windows geschützt“. Ist das gefährlich?</summary>
           <p>
@@ -404,10 +453,11 @@
     <div class="wrap">
       <img src="assets/icon.png" alt="" width="72" height="72">
       <h2>Bereit für deine Zentrale?</h2>
-      <p>Lade DARKCORE herunter und hol dir alle Spiele an einen Ort.</p>
-      <a class="btn btn--primary" href="https://github.com/LittleDarkiii/DarkCore-Releases/releases/latest">
-        <svg aria-hidden="true"><use href="#i-download"/></svg>DARKCORE herunterladen
+      <p>Kostenlos herunterladen und alle Spiele an einem Ort haben.</p>
+      <a class="btn btn--primary btn--lg" href="/download" data-download>
+        <svg aria-hidden="true"><use href="#i-download"/></svg>Kostenlos herunterladen
       </a>
+      <p class="final__meta"><span data-release="version-label">Aktuelle Version</span> · Windows 10 und 11 (64-Bit)</p>
     </div>
   </section>
 

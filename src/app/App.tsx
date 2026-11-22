@@ -21,7 +21,7 @@ import { useGames } from "../lib/store/games";
 import { useSetting, useSettings } from "../lib/store/settings";
 import { applyTheme } from "../lib/theme";
 import { useTracker } from "../lib/store/tracker";
-import { useUpdates } from "../lib/store/updates";
+import { shouldRecheckUpdates, UPDATE_RECHECK_TICK_MS, useUpdates } from "../lib/store/updates";
 import { UPDATE_AUTO_SETTING } from "../features/settings/UpdateCard";
 import { NAV_ITEMS } from "./navigation";
 
@@ -90,7 +90,9 @@ export function App() {
     }
   }, [loaded, startPage]);
 
-  // Einmal pro Start nach Updates suchen (abschaltbar). Etwas verzögert, damit der Start schnell bleibt.
+  // Nach Updates suchen (abschaltbar): kurz nach dem Start und danach alle paar Stunden erneut.
+  // DARKCORE läuft oft tagelang im Hintergrund (Autostart). Ohne Wiederholung würde ein neues Release
+  // erst nach einem Neustart auffallen.
   const autoUpdate = useSetting(UPDATE_AUTO_SETTING, "1") !== "0";
   const updateChecked = useRef(false);
   useEffect(() => {
@@ -98,6 +100,21 @@ export function App() {
     updateChecked.current = true;
     const t = window.setTimeout(() => void useUpdates.getState().checkNow(), 8000);
     return () => window.clearTimeout(t);
+  }, [loaded, autoUpdate]);
+  useEffect(() => {
+    if (!loaded || !autoUpdate || !isTauri()) return;
+    const recheck = () => {
+      const { status, lastChecked } = useUpdates.getState();
+      if (shouldRecheckUpdates(status, lastChecked, Date.now())) void useUpdates.getState().checkNow();
+    };
+    // Minimiert ist die Oberfläche eingefroren (power.rs) → beim Wiederherstellen nachholen.
+    const onVisible = () => document.visibilityState === "visible" && recheck();
+    const timer = window.setInterval(recheck, UPDATE_RECHECK_TICK_MS);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [loaded, autoUpdate]);
 
   // Kurz warten, bis Einstellungen geladen sind – verhindert Aufflackern (z. B. Sidebar-Breite).

@@ -12,6 +12,20 @@ export type UpdateStatus = "idle" | "checking" | "none" | "available" | "backup"
 const BUSY: UpdateStatus[] = ["checking", "backup", "downloading", "installing"];
 export const isBusy = (s: UpdateStatus): boolean => BUSY.includes(s);
 
+/** Wie oft DARKCORE im laufenden Betrieb erneut nach Updates sucht. */
+export const UPDATE_RECHECK_MS = 6 * 60 * 60 * 1000;
+/** So oft wird geprüft, ob die Wartezeit um ist (die eigentliche Anfrage kommt nur alle 6 h). */
+export const UPDATE_RECHECK_TICK_MS = 30 * 60 * 1000;
+
+/**
+ * Soll jetzt erneut gesucht werden? Nur wenn die letzte Suche lange genug her ist und gerade nichts läuft.
+ * Ist schon ein Update gefunden, wird nicht erneut gefragt (der Hinweis bleibt einfach stehen).
+ */
+export function shouldRecheckUpdates(status: UpdateStatus, lastChecked: number | null, now: number): boolean {
+  if (lastChecked === null || isBusy(status) || status === "available") return false;
+  return now - lastChecked >= UPDATE_RECHECK_MS;
+}
+
 interface UpdateState {
   status: UpdateStatus;
   update: Update | null;
