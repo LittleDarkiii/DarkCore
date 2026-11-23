@@ -375,7 +375,7 @@ pub fn set_action_enabled(db: &Database, id: i64, enabled: bool) -> AppResult<Ac
 pub fn delete_action(db: &Database, id: i64) -> AppResult<()> {
     let users: Vec<String> = list_actions(db)?
         .into_iter()
-        .filter(|a| a.id != id && a.steps.iter().any(|s| *s == Step::RunAction { action_id: id }))
+        .filter(|a| a.id != id && a.steps.contains(&Step::RunAction { action_id: id }))
         .map(|a| a.name)
         .collect();
     if !users.is_empty() {
@@ -589,6 +589,7 @@ pub fn finish_run(
     Ok(())
 }
 
+#[cfg(test)]
 pub fn get_run(db: &Database, id: i64) -> AppResult<Run> {
     db.with(|c| c.query_row(&format!("SELECT {RUN_COLS} FROM cmd_runs WHERE id = ?1"), [id], row_to_run).optional())?
         .ok_or_else(|| AppError::NotFound(format!("Ausführung #{id}")))
@@ -605,7 +606,7 @@ pub fn list_runs(db: &Database, action_id: Option<i64>, limit: i64) -> AppResult
 }
 
 pub fn clear_runs(db: &Database) -> AppResult<usize> {
-    Ok(db.with(|c| c.execute("DELETE FROM cmd_runs WHERE status != 'running'", []))?)
+    db.with(|c| c.execute("DELETE FROM cmd_runs WHERE status != 'running'", []))
 }
 
 /// Beim Start: Ausführungen, die beim letzten Beenden von DARKCORE noch liefen, als abgebrochen markieren.
@@ -616,12 +617,12 @@ pub fn mark_interrupted(db: &Database, now: &str) -> AppResult<usize> {
         message: "Abgebrochen, weil DARKCORE beendet wurde".into(),
     }])
     .unwrap_or_else(|_| "[]".into());
-    Ok(db.with(|c| {
+    db.with(|c| {
         c.execute(
             "UPDATE cmd_runs SET status = 'failed', finished_at = ?1, errors = ?2 WHERE status = 'running'",
             params![now, msg],
         )
-    })?)
+    })
 }
 
 #[cfg(test)]

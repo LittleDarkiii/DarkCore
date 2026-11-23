@@ -92,9 +92,9 @@ impl ModuleManager {
 
     fn ensure_running(&self, app: &AppHandle, id: ModuleId) {
         let mut services = self.services.lock().unwrap_or_else(|e| e.into_inner());
-        if !services.contains_key(&id) {
+        if let std::collections::hash_map::Entry::Vacant(slot) = services.entry(id) {
             if let Some(service) = start_service(app, id) {
-                services.insert(id, service);
+                slot.insert(service);
             }
         }
     }

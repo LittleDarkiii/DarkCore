@@ -159,6 +159,15 @@ immer konsistent und nachvollziehbar.
 
 ## 7. Erweiterbarkeit
 
+### Zuschaltbare Module (seit COMMAND)
+- `src-tauri/src/modules/`: ein Unterordner pro Modul (`command/`, `watchdog/`). `ModuleManager` startet nur die
+  Dienste eingeschalteter Module, `ModuleService::stop` beendet sie wieder.
+- `src-tauri/src/events.rs`: interne Ereignis-Leitung (Spiel gestartet/beendet, Timer fertig, Grenzwert).
+- `src-tauri/src/notify.rs`: zentrale Stelle für Windows-Mitteilungen samt Verlauf und „während des Spiels sammeln“.
+- Frontend: `NavItem.module` und `WidgetDefinition.module` blenden Bereiche und Widgets ausgeschalteter Module aus
+  (`availableNavItems`, `isWidgetAvailable`). Details: [COMMAND.md](COMMAND.md).
+
+
 - **FPS-Tracking (später):** `perf_samples` hat bereits eine optionale `game_id` und eine offene
   `metrics`-Spalte (JSON). Eine spätere Anbindung an z. B. PresentMon kann Daten dort ablegen,
   ohne das Schema zu brechen.

@@ -283,6 +283,43 @@ einem Neustart auf. Jetzt prüft die App alle 6 Stunden erneut, außerdem beim Z
 Zustand, wenn die letzte Prüfung so lange her ist. Ist schon ein Update gefunden, fragt sie nicht erneut.
 Kein neues System: Es wird dieselbe Funktion `checkNow()` genutzt.
 
+### D-044 · Zuschaltbare Module statt eigenem Programm (COMMAND, Systemwächter)
+COMMAND und der Systemwächter sind Teil von DARKCORE, aber **standardmäßig aus**. Der Zustand steht in den
+Einstellungen (`module.<id>`). Nur eingeschaltete Module bekommen Menüpunkt, Widget, Route und Hintergrund-Dienst
+(`modules/mod.rs`, `ModuleService::stop` gibt alles frei). Geschaltet wird nur über `set_module_enabled`, nicht über
+`set_setting`. Verworfen wurden ein eigenes Programm (doppelter RAM, doppeltes Update-System), Serververwaltung und
+ein Plugin-System für fremden Code. Siehe [COMMAND.md](COMMAND.md).
+
+### D-045 · Interne Ereignis-Leitung und zentrale Mitteilungen
+`events.rs`: Tracker, Timer und Systemwächter melden Ereignisse, Module hören über einen eigenen Kanal zu.
+Ohne Zuhörer kostet ein Ereignis nichts. `notify.rs` ist die einzige Stelle für Windows-Mitteilungen.
+Gewöhnliche Mitteilungen werden während eines Spiels gesammelt und danach gezeigt. Wichtige (Timer, eigene
+Benachrichtigung) und kritische (Temperatur) kommen sofort. Jede Mitteilung landet im Verlauf `ntf_log` (500).
+
+### D-046 · COMMAND: Ablauf getrennt von den Wirkungen
+`engine.rs` enthält Reihenfolge, Fehlerverhalten, Verschachtelung (max. 3), Schleifen- und Doppelstart-Schutz und
+ist mit einer Attrappe getestet. Die echten Schritte rufen nur vorhandene Funktionen auf. Jede Ausführung läuft in
+einem eigenen Backend-Thread (max. 4 gleichzeitig), also auch bei eingefrorener Oberfläche. Spät erkannte Spiele
+(DARKCORE startete erst während des Spiels) lösen keinen Start-Auslöser aus. Derselbe Auslöser feuert höchstens
+einmal pro 90 s.
+
+### D-047 · Skripte nur mit Freigabe, gebunden an den Inhalt
+`.ps1`, `.bat` und `.cmd` laufen nur, wenn der Nutzer sie ausdrücklich freigegeben hat. Gespeichert wird der
+SHA-256 des Skripts, nachgeprüft vor jeder Ausführung. Ein mitgeschickter Fingerabdruck allein zählt nicht.
+Skript-Hosts wie `.vbs`, `.js`, `.hta`, `.reg` oder `.msi` sind gesperrt. Die Ausführung ist unsichtbar,
+ohne Administratorrechte und auf 10 Minuten begrenzt; der PowerShell-Bypass gilt nur für diesen einen Aufruf.
+`sha2` war bereits über Tauri im Projekt, es kam also kein fremder Code hinzu.
+
+### D-048 · Systemwächter nutzt die Messungen des PC Monitors
+Der Wächter meldet sich beim `MonitorService` als Empfänger an und bekommt dieselben Messpunkte (alle 5 s), die
+auch für den Verlauf entstehen. Ausgeschaltet meldet er sich ab; der Monitor schläft dann wieder. Warnungen kommen
+erst nach einer Mindestdauer und danach erst wieder nach Erholung (Hysterese) und Abkühlzeit.
+
+### D-049 · Längere Verläufe durch Stundenwerte
+Neue Tabelle `perf_hourly`. Abgeschlossene Stunden werden stündlich aus den Minutenwerten verdichtet; die Migration
+verdichtet den vorhandenen Verlauf sofort. Minutenwerte bleiben 30 Tage, Stundenwerte 365 Tage länger (insgesamt
+395 Tage), zusammen etwa 1 MB. „Leistung pro Spiel“ bleibt bei den Minutenwerten (30 Tage).
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

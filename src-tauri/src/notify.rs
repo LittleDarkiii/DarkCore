@@ -122,7 +122,7 @@ pub fn log(db: &Database, msg: &Message, priority: Priority, deferred: bool) -> 
 }
 
 pub fn list_log(db: &Database, category: Option<&str>, limit: i64) -> AppResult<Vec<LogEntry>> {
-    Ok(db.with(|c| {
+    db.with(|c| {
         let mut stmt = c.prepare(
             "SELECT id, category, title, body, priority, deferred, created_at FROM ntf_log
              WHERE (?1 IS NULL OR category = ?1) ORDER BY id DESC LIMIT ?2",
@@ -139,11 +139,11 @@ pub fn list_log(db: &Database, category: Option<&str>, limit: i64) -> AppResult<
             })
         })?;
         rows.collect()
-    })?)
+    })
 }
 
 pub fn clear_log(db: &Database) -> AppResult<usize> {
-    Ok(db.with(|c| c.execute("DELETE FROM ntf_log", []))?)
+    db.with(|c| c.execute("DELETE FROM ntf_log", []))
 }
 
 /// Nach dem Spiel: Gesammeltes zeigen. Eine Mitteilung erscheint unverändert, mehrere als Zusammenfassung.

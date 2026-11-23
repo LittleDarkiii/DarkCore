@@ -37,3 +37,5 @@ Damit Nutzer keinen eigenen SteamGridDB-Schlüssel brauchen:
 - [x] Phase 9 – Qualität ([Testbericht](TESTBERICHT.md))
 - [x] Phase 10 – Release: Installer, signierte Updates, [Version 1.0.0](https://github.com/LittleDarkiii/DarkCore-Releases/releases/tag/v1.0.0) ([Anleitung](RELEASE.md))
 - [x] Cover-Dienst mit Erlaubnis von SteamGridDB ([cover-service](../cover-service/README.md)), ab Version 1.0.1
+- [x] Module COMMAND und Systemwächter, Prozessübersicht, Verläufe bis 1 Jahr ([COMMAND.md](COMMAND.md)), noch nicht veröffentlicht
+- [ ] Gaming Project Manager (zurückgestellt)

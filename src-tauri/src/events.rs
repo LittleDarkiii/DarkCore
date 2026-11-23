@@ -67,6 +67,7 @@ impl EventBus {
         list.retain(|(_, tx)| tx.send(event.clone()).is_ok());
     }
 
+    #[cfg(test)]
     pub fn listener_count(&self) -> usize {
         self.listeners.lock().unwrap_or_else(|e| e.into_inner()).len()
     }
