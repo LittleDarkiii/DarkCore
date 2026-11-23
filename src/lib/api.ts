@@ -163,6 +163,8 @@ export const api = {
   openLauncherFolder: (id: string) => invoke<void>("open_launcher_folder", { id }),
   setLauncherPath: (id: string, path: string | null) => invoke<void>("set_launcher_path", { id, path }),
   scanGames: () => invoke<FoundGame[]>("scan_games"),
+  getScanFolders: () => invoke<string[]>("get_scan_folders"),
+  setScanFolders: (folders: string[]) => invoke<string[]>("set_scan_folders", { folders }),
   importGames: (games: FoundGame[]) => invoke<number>("import_games", { games }),
 
   // Quick Tools – Notizblock

@@ -339,6 +339,15 @@ Pausiert gelb, Fertig blau) als Etikett mit Symbol und Text sowie als Streifen l
 Bedeutung. Der Filter „Laufend“ heißt jetzt passend „Aktiv“. Aufgaben: Spalten Offen violett, In Arbeit gelb,
 Erledigt grün; Priorität Hoch rot, Normal blau, Niedrig grau. Die Priorität wird jetzt auch bei „Normal“ angezeigt.
 
+### D-053 · Spielesuche auch ohne Launcher (1.3)
+Neu erkannt werden GOG, Ubisoft Connect, EA app, Battle.net und der Rockstar Games Launcher. Für Spiele ohne
+Launcher (z. B. von CD) gibt es zwei Wege: eigene Spiele-Ordner (je Unterordner ein Spiel) und Vorschläge aus der
+Windows-Programmliste. Die Programmliste enthält auch Treiber und Werkzeuge, darum werden ihre Einträge nie
+vorausgewählt; Einträge mit typischen Spiel-Dateien (Unity, Unreal, Bink, FMOD, Spiel-Archive wie `.gar`, `.bsa`,
+`.rpf`) stehen oben, der Rest ist eingeklappt. Bewusst kein `.pak`, weil Chromium/Electron-Programme das auch
+mitbringen. Startwege: Ubisoft über `uplay://`, Battle.net über „<Spiel> Launcher.exe“, Rockstar über
+`Play….exe` bzw. `Launcher.exe -launchTitleInFolder`, GOG/EA/sonstige direkt über die Spiel-.exe.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

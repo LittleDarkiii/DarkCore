@@ -132,14 +132,20 @@ export interface LauncherInfo {
   custom: boolean;
 }
 
+export type GameSource = "steam" | "epic" | "riot" | "gog" | "ubisoft" | "ea" | "battlenet" | "rockstar" | "windows" | "folder";
+
 export interface FoundGame {
-  source: "steam" | "epic" | "riot";
+  source: GameSource;
   externalId: string;
   name: string;
   installPath: string;
   launchTarget: string;
   launchArgs: string;
   inLibrary: boolean;
+  /** Kein Launcher-Treffer, sondern ein Vorschlag (Windows-Programmliste oder Ordner) */
+  suggestion: boolean;
+  /** Spiel-Dateien (Engine, Spiele-Bibliotheken) im Ordner gefunden */
+  likely: boolean;
 }
 
 // ── Quick Tools ──

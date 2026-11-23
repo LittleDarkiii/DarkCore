@@ -1,4 +1,4 @@
-//! Gaming-Launcher erkennen (Steam, Riot, Epic, Ubisoft, EA, Battle.net, GOG).
+//! Gaming-Launcher erkennen (Steam, Riot, Epic, Ubisoft, EA, Battle.net, GOG, Rockstar).
 //!
 //! Quellen: Windows-Registry und die Konfigurationsdateien der Launcher. Findet DARKCORE einen Launcher
 //! nicht, kann der Nutzer den Pfad selbst festlegen (Einstellung `launcher.<id>.path`).
@@ -28,7 +28,7 @@ pub struct LauncherDef {
     detect: fn() -> Option<PathBuf>,
 }
 
-pub const LAUNCHERS: [LauncherDef; 7] = [
+pub const LAUNCHERS: [LauncherDef; 8] = [
     LauncherDef { id: "steam", name: "Steam", processes: &["steam.exe"], detect: detect_steam },
     LauncherDef {
         id: "riot",
@@ -41,6 +41,12 @@ pub const LAUNCHERS: [LauncherDef; 7] = [
     LauncherDef { id: "ea", name: "EA App", processes: &["eadesktop.exe"], detect: detect_ea },
     LauncherDef { id: "battlenet", name: "Battle.net", processes: &["battle.net.exe"], detect: detect_battlenet },
     LauncherDef { id: "gog", name: "GOG Galaxy", processes: &["galaxyclient.exe"], detect: detect_gog },
+    LauncherDef {
+        id: "rockstar",
+        name: "Rockstar Games Launcher",
+        processes: &["rockstarservice.exe"],
+        detect: crate::scanner::stores::rockstar_launcher,
+    },
 ];
 
 pub fn setting_key(id: &str) -> String {

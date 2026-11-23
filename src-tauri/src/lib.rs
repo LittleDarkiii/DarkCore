@@ -195,6 +195,8 @@ pub fn run() {
             commands::launchers::open_launcher_folder,
             commands::launchers::set_launcher_path,
             commands::launchers::scan_games,
+            commands::launchers::get_scan_folders,
+            commands::launchers::set_scan_folders,
             commands::launchers::import_games,
             commands::tools::list_notes,
             commands::tools::create_note,

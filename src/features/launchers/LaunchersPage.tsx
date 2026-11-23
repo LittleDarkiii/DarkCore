@@ -19,6 +19,7 @@ const MONOGRAM: Record<string, string> = {
   ea: "EA",
   battlenet: "BN",
   gog: "GG",
+  rockstar: "RS",
 };
 
 export function LaunchersPage() {

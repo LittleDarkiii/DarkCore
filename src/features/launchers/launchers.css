@@ -197,3 +197,118 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* Spielesuche: Ordner, Gruppen, Vorschläge */
+.dc-scan__folders {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dc-space-2);
+  margin-bottom: var(--dc-space-4);
+  padding: var(--dc-space-3);
+  border: 1px dashed var(--dc-border-strong);
+  border-radius: var(--dc-radius-sm);
+}
+.dc-scan__folders-label {
+  font-size: var(--dc-text-sm);
+  font-weight: 600;
+  color: var(--dc-text-secondary);
+}
+.dc-scan__folder {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dc-scan__folder button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--dc-text-muted);
+  cursor: pointer;
+}
+.dc-scan__folder button:hover {
+  color: var(--dc-accent-hover);
+}
+.dc-scan__folder svg {
+  width: 12px;
+  height: 12px;
+}
+.dc-scan__groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-4);
+}
+.dc-scan__groups .dc-scan__list {
+  max-height: none;
+  overflow: visible;
+}
+.dc-scan__head {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-2);
+  margin: 0 0 var(--dc-space-2);
+  font-size: var(--dc-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dc-text-secondary);
+}
+.dc-scan__head span {
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--dc-bg-elevated);
+  letter-spacing: 0;
+}
+.dc-scan__hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 var(--dc-space-2);
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-muted);
+}
+.dc-scan__hint svg,
+.dc-scan__likely {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  color: var(--dc-warning);
+}
+.dc-scan__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.dc-scan__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: var(--dc-space-2) 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--dc-accent);
+  font: inherit;
+  font-size: var(--dc-text-sm);
+  cursor: pointer;
+}
+.dc-scan__more:hover {
+  color: var(--dc-accent-hover);
+}
+.dc-scan__more svg {
+  width: 15px;
+  height: 15px;
+  transition: transform var(--dc-dur-fast) var(--dc-ease);
+}
+.dc-scan__more svg.is-open {
+  transform: rotate(180deg);
+}

@@ -1,8 +1,17 @@
-//! Spiele-Scanner: findet installierte Spiele von Steam, Epic Games und Riot.
+//! Spiele-Scanner: findet installierte Spiele.
 //!
-//! Gelesen werden nur die lokalen Verwaltungsdateien der Launcher – nichts wird verändert, nichts gesendet.
-//! Gestartet werden die gefundenen Spiele über ihren Launcher (z. B. steam://rungameid/…), so wie es
-//! Kopierschutz und Anti-Cheat erwarten.
+//! - Launcher: Steam, Epic Games, Riot, GOG, Ubisoft Connect, EA app, Battle.net, Rockstar (`stores`)
+//! - Vorschläge aus der Windows-Programmliste, z. B. Spiele von CD (`uninstall`)
+//! - Vom Nutzer gewählte Ordner, je Unterordner ein Spiel (`folder`)
+//!
+//! Gelesen werden nur lokale Verwaltungsdateien und die Registry – nichts wird verändert, nichts gesendet.
+//! Launcher-Spiele starten über ihren Launcher (z. B. steam://rungameid/…), so wie es Kopierschutz und
+//! Anti-Cheat erwarten.
+
+pub mod exe;
+pub mod folder;
+pub mod stores;
+pub mod uninstall;
 
 use crate::covers::{steam_root, vdf_values};
 use crate::launchers::riot_client_path;
@@ -12,7 +21,7 @@ use std::path::{Path, PathBuf};
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct FoundGame {
-    /// "steam" | "epic" | "riot"
+    /// "steam" | "epic" | "riot" | "gog" | "ubisoft" | "ea" | "battlenet" | "rockstar" | "windows" | "folder"
     pub source: String,
     /// ID beim Launcher (Steam-App-ID, Epic-AppName, Riot-Produkt)
     pub external_id: String,
@@ -24,7 +33,16 @@ pub struct FoundGame {
     /// Bereits in der Bibliothek? (wird beim Scannen gesetzt)
     #[serde(default)]
     pub in_library: bool,
+    /// Kein Launcher-Treffer, sondern ein Vorschlag (Windows-Programmliste oder Ordner) – Nutzer entscheidet.
+    #[serde(default)]
+    pub suggestion: bool,
+    /// Im Ordner liegen typische Spiel-Dateien (Engine, Spiele-Bibliotheken).
+    #[serde(default)]
+    pub likely: bool,
 }
+
+/// Quellen, die übernommen werden dürfen.
+pub const SOURCES: [&str; 10] = ["steam", "epic", "riot", "gog", "ubisoft", "ea", "battlenet", "rockstar", "windows", "folder"];
 
 // ── Steam ────────────────────────────────────────────────────
 
@@ -95,6 +113,8 @@ pub fn scan_steam() -> Vec<FoundGame> {
                 install_path: install.display().to_string(),
                 launch_args: String::new(),
                 in_library: false,
+                suggestion: false,
+                likely: true,
             });
         }
     }
@@ -133,6 +153,8 @@ pub fn parse_epic_manifest(text: &str) -> Option<FoundGame> {
         install_path: m.install_location,
         launch_args: String::new(),
         in_library: false,
+        suggestion: false,
+        likely: true,
     })
 }
 
@@ -199,16 +221,54 @@ pub fn scan_riot() -> Vec<FoundGame> {
             launch_target: client.display().to_string(),
             launch_args: format!("--launch-product={product} --launch-patchline=live"),
             in_library: false,
+            suggestion: false,
+            likely: true,
         });
     }
     found
 }
 
-/// Alle Quellen zusammen, alphabetisch sortiert.
-pub fn scan_all() -> Vec<FoundGame> {
-    let mut all: Vec<FoundGame> = [scan_steam(), scan_epic(), scan_riot()].concat();
+/// Alle Quellen zusammen: erst Launcher, dann Ordner, dann Windows-Programmliste.
+/// Ein Spiel, das schon eine genauere Quelle gefunden hat, erscheint nicht noch einmal als Vorschlag.
+pub fn scan_all(folders: &[String]) -> Vec<FoundGame> {
+    let programs = uninstall::entries();
+    let launchers = [
+        scan_steam(),
+        scan_epic(),
+        scan_riot(),
+        stores::scan_gog(),
+        stores::scan_ubisoft(&programs),
+        stores::scan_ea(&programs),
+        stores::scan_battlenet(&programs),
+        stores::scan_rockstar(&programs),
+    ]
+    .concat();
+    let from_folders: Vec<FoundGame> = folders.iter().flat_map(|f| folder::scan_folder(Path::new(f))).collect();
+    merge(launchers, from_folders, uninstall::suggestions(&programs))
+}
+
+/// Zusammenführen ohne Doppelte (gleicher Ordner oder gleiche Start-Datei), dann nach Namen sortieren.
+pub fn merge(launchers: Vec<FoundGame>, folders: Vec<FoundGame>, windows: Vec<FoundGame>) -> Vec<FoundGame> {
+    let mut all: Vec<FoundGame> = Vec::new();
+    for g in launchers.into_iter().chain(folders).chain(windows) {
+        let dup = all.iter().any(|a| {
+            same_path(&a.install_path, &g.install_path)
+                || same_path(&a.launch_target, &g.launch_target)
+                || (g.suggestion && inside(&g.install_path, &a.install_path))
+        });
+        if !dup {
+            all.push(g);
+        }
+    }
     all.sort_by_key(|a| a.name.to_lowercase());
     all
+}
+
+/// Liegt `path` innerhalb von `parent`?
+fn inside(path: &str, parent: &str) -> bool {
+    let n = |s: &str| s.trim().replace('/', "\\").trim_end_matches('\\').to_lowercase();
+    let (p, root) = (n(path), n(parent));
+    !root.is_empty() && p.starts_with(&format!("{root}\\"))
 }
 
 /// Pfad-Vergleich unabhängig von Groß-/Kleinschreibung und Schrägstrichen.
@@ -258,12 +318,40 @@ mod tests {
         assert!(!same_path("", ""));
     }
 
+    fn g(source: &str, name: &str, path: &str, suggestion: bool) -> FoundGame {
+        FoundGame {
+            source: source.into(),
+            external_id: name.into(),
+            name: name.into(),
+            install_path: path.into(),
+            launch_target: format!("{path}\\{name}.exe"),
+            launch_args: String::new(),
+            in_library: false,
+            suggestion,
+            likely: false,
+        }
+    }
+
+    #[test]
+    fn merge_drops_suggestions_already_found_by_a_launcher() {
+        let all = merge(
+            vec![g("rockstar", "GTA V", "D:\\GTA V", false)],
+            vec![g("folder", "GTA V", "d:/gta v/", true), g("folder", "Gothic", "D:\\Spiele\\Gothic", true)],
+            vec![g("windows", "Gothic II", "D:\\Spiele\\Gothic", true), g("windows", "Patch", "D:\\GTA V\\update", true)],
+        );
+        let names: Vec<_> = all.iter().map(|x| (x.source.as_str(), x.name.as_str())).collect();
+        assert_eq!(names, vec![("folder", "Gothic"), ("rockstar", "GTA V")]);
+        assert!(inside("D:\\GTA V\\update", "d:/gta v"));
+        assert!(!inside("D:\\GTA VI", "D:\\GTA V"));
+    }
+
     /// Echter Scan auf diesem PC: `cargo test live_scan -- --ignored --nocapture`
     #[test]
     #[ignore]
     fn live_scan() {
-        for g in scan_all() {
-            println!("[{:<5}] {:<35} {}", g.source, g.name, g.install_path);
+        for g in scan_all(&[]) {
+            let tag = if !g.suggestion { "Launcher" } else if g.likely { "Vorschlag+" } else { "Vorschlag" };
+            println!("[{:<9}] [{:<10}] {:<40} {}  ←  {} {}", g.source, tag, g.name, g.install_path, g.launch_target, g.launch_args);
         }
     }
 }

@@ -171,8 +171,12 @@ immer konsistent und nachvollziehbar.
 - **FPS-Tracking (später):** `perf_samples` hat bereits eine optionale `game_id` und eine offene
   `metrics`-Spalte (JSON). Eine spätere Anbindung an z. B. PresentMon kann Daten dort ablegen,
   ohne das Schema zu brechen.
-- **Spiele-Scanner:** Jede Quelle (Steam, Epic, Riot, Ubisoft, EA) ist ein eigener „Scanner“ mit
-  gleicher Schnittstelle → neue Launcher = eine neue Datei.
+- **Spiele-Scanner** (`src-tauri/src/scanner/`):
+  - `mod.rs`: Steam, Epic, Riot; `merge` entfernt Doppelte (gleicher Ordner oder gleiche Start-Datei)
+  - `stores.rs`: GOG, Ubisoft Connect, EA app, Battle.net, Rockstar Games Launcher
+  - `uninstall.rs`: Windows-Programmliste lesen; Vorschläge für Spiele ohne Launcher (z. B. von CD)
+  - `folder.rs`: vom Nutzer gewählte Spiele-Ordner (Einstellung `scan.folders`, höchstens 10), je Unterordner ein Spiel
+  - `exe.rs`: die passende Spiel-.exe im Ordner finden und „sieht aus wie ein Spiel“ erkennen
 - **Widgets:** Jedes Widget ist eine registrierte Komponente mit ID, Standardgröße und Einstellungen.
 - **Sprache:** Texte liegen zentral (`src/lib/i18n`), Deutsch zuerst, Englisch vorbereitet.
 - **Updates:** Tauri-Updater-Plugin (signierte Updates) wird in Phase 8 vorbereitet.

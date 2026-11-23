@@ -8,7 +8,7 @@ use crate::error::{AppError, AppResult};
 use crate::launcher;
 use crate::launchers::{self, LauncherInfo, LAUNCHERS};
 use crate::paths::AppPaths;
-use crate::scanner::{self, FoundGame};
+use crate::scanner::{self, folder, FoundGame};
 use std::collections::HashSet;
 use std::path::Path;
 use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
@@ -98,12 +98,48 @@ fn mark_in_library(db: &Database, mut found: Vec<FoundGame>) -> AppResult<Vec<Fo
     Ok(found)
 }
 
-/// Sucht installierte Spiele (Steam, Epic, Riot). Liest nur lokale Dateien.
+/// Gemerkte Ordner für „Ordner durchsuchen“.
+fn scan_folders(db: &Database) -> Vec<String> {
+    db::settings::get(db, folder::SETTING_FOLDERS)
+        .ok()
+        .flatten()
+        .and_then(|raw| serde_json::from_str::<Vec<String>>(&raw).ok())
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+pub fn get_scan_folders(db: State<'_, Database>) -> Vec<String> {
+    scan_folders(&db)
+}
+
+/// Ordner für die Spielesuche speichern (höchstens 10, nur vorhandene Ordner, keine doppelten).
+#[tauri::command]
+pub fn set_scan_folders(db: State<'_, Database>, folders: Vec<String>) -> AppResult<Vec<String>> {
+    let mut clean: Vec<String> = Vec::new();
+    for f in folders {
+        let f = f.trim().trim_matches('"').to_string();
+        if f.is_empty() || clean.iter().any(|c| scanner::same_path(c, &f)) {
+            continue;
+        }
+        if !Path::new(&f).is_dir() {
+            return Err(AppError::Invalid(format!("Ordner nicht gefunden: {f}")));
+        }
+        clean.push(f);
+    }
+    if clean.len() > folder::MAX_FOLDERS {
+        return Err(AppError::Invalid(format!("Höchstens {} Ordner", folder::MAX_FOLDERS)));
+    }
+    db::settings::set(&db, folder::SETTING_FOLDERS, &serde_json::to_string(&clean).unwrap_or_default())?;
+    Ok(clean)
+}
+
+/// Sucht installierte Spiele: Launcher, gemerkte Ordner und Windows-Programmliste. Liest nur lokale Daten.
 #[tauri::command]
 pub async fn scan_games(app: AppHandle) -> AppResult<Vec<FoundGame>> {
     tauri::async_runtime::spawn_blocking(move || {
         let db = app.state::<Database>();
-        mark_in_library(&db, scanner::scan_all())
+        let folders = scan_folders(&db);
+        mark_in_library(&db, scanner::scan_all(&folders))
     })
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?
@@ -119,8 +155,15 @@ pub async fn import_games(app: AppHandle, games: Vec<FoundGame>) -> AppResult<us
         let games = mark_in_library(&db, games)?;
         let mut imported = 0;
         for g in games.into_iter().filter(|g| !g.in_library) {
-            if !matches!(g.source.as_str(), "steam" | "epic" | "riot") {
+            if !scanner::SOURCES.contains(&g.source.as_str()) || g.name.trim().is_empty() {
                 continue;
+            }
+            // Vorschläge: Start-Datei muss eine vorhandene .exe sein (die Liste kommt vom Frontend zurück)
+            if matches!(g.source.as_str(), "windows" | "folder" | "gog" | "ea") {
+                let exe = Path::new(&g.launch_target);
+                if !exe.is_file() || !exe.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe")) {
+                    continue;
+                }
             }
             let cover_file = (g.source == "steam")
                 .then(|| g.external_id.parse::<u32>().ok())
