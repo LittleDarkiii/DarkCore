@@ -22,6 +22,7 @@ import type {
   GameSetting,
   LauncherInfo,
   ModuleId,
+  NotificationEntry,
   ModuleState,
   Note,
   PerfHistory,
@@ -38,6 +39,7 @@ import type {
   Stats,
   TimerInfo,
   TrackerStatus,
+  WatchdogRules,
 } from "./types";
 
 /** true, wenn die Seite innerhalb der DARKCORE-App läuft (nicht im normalen Browser). */
@@ -80,6 +82,13 @@ export const api = {
   commandListRuns: (actionId?: number, limit = 100) =>
     invoke<CommandRun[]>("command_list_runs", { actionId: actionId ?? null, limit }),
   commandClearRuns: () => invoke<number>("command_clear_runs"),
+
+  // Systemwächter & Mitteilungsverlauf
+  watchdogGetRules: () => invoke<WatchdogRules>("watchdog_get_rules"),
+  watchdogSetRules: (rules: WatchdogRules) => invoke<WatchdogRules>("watchdog_set_rules", { rules }),
+  listNotifications: (category?: string, limit = 100) =>
+    invoke<NotificationEntry[]>("list_notifications", { category: category ?? null, limit }),
+  clearNotifications: () => invoke<number>("clear_notifications"),
 
   // Spielebibliothek
   listGames: () => invoke<Game[]>("list_games"),

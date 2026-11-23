@@ -7,6 +7,7 @@
 //! - Ein- und Ausschalten wirkt sofort, ohne Neustart.
 
 pub mod command;
+pub mod watchdog;
 
 use crate::db::{self, Database};
 use crate::error::{AppError, AppResult};
@@ -59,7 +60,8 @@ fn start_service(app: &AppHandle, id: ModuleId) -> Option<Box<dyn ModuleService>
     match id {
         // Wartet auf Spielstart/-ende und startet passende Aktionen
         ModuleId::Command => command::triggers::TriggerService::start(app.clone()).map(|s| Box::new(s) as Box<dyn ModuleService>),
-        ModuleId::Watchdog => None,
+        // Bekommt die Messwerte des PC Monitors und warnt bei Grenzwerten
+        ModuleId::Watchdog => watchdog::WatchdogService::start(app.clone()).map(|s| Box::new(s) as Box<dyn ModuleService>),
     }
 }
 

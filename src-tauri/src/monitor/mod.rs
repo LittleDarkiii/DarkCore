@@ -4,6 +4,8 @@
 //! - **Live** (Monitor-Seite/Dashboard sichtbar): jede Sekunde messen, Werte an die Oberfläche geben.
 //! - **Verlauf** (Performance Center, abschaltbar): sonst nur alle 5 Sekunden messen und pro Minute
 //!   eine Zusammenfassung speichern. Ist beides aus, schläft der Thread (0 % CPU).
+//! - **Systemwächter** (Modul, abschaltbar): bekommt dieselben Messwerte (alle 5 Sekunden) mit.
+//!   Es wird dafür nichts doppelt gemessen.
 
 mod cpu_clock;
 mod gpu;
@@ -16,6 +18,7 @@ use crate::db::{self, Database};
 use recorder::MinuteAggregator;
 use sampler::Sampler;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
@@ -35,6 +38,8 @@ struct Shared {
     error: RwLock<Option<String>>,
     last_request: Mutex<Option<Instant>>,
     recording: AtomicBool,
+    /// Empfänger der Messwerte (Systemwächter). None = niemand schaut zu.
+    watcher: Mutex<Option<Sender<Snapshot>>>,
 }
 
 pub struct MonitorService {
@@ -82,6 +87,11 @@ impl MonitorService {
     pub fn set_recording(&self, on: bool) {
         self.shared.recording.store(on, Ordering::Relaxed);
     }
+
+    /// Systemwächter an- oder abmelden. Solange einer angemeldet ist, wird mindestens alle 5 Sekunden gemessen.
+    pub fn set_watcher(&self, watcher: Option<Sender<Snapshot>>) {
+        *lock!(self.shared.watcher.lock()) = watcher;
+    }
 }
 
 fn live_wanted(shared: &Shared) -> bool {
@@ -103,13 +113,14 @@ fn run(app: AppHandle, shared: Arc<Shared>) {
     loop {
         let wanted = live_wanted(&shared);
         let recording = shared.recording.load(Ordering::Relaxed);
+        let watching = lock!(shared.watcher.lock()).is_some();
 
         if !wanted && live {
             // Live-Modus endet: alte Werte verwerfen, damit nach dem Aufwachen nichts Veraltetes erscheint.
             *lock!(shared.latest.write()) = None;
             live = false;
         }
-        if !wanted && !recording {
+        if !wanted && !recording && !watching {
             primed = false;
             agg = MinuteAggregator::default();
             std::thread::sleep(Duration::from_millis(200));
@@ -146,6 +157,13 @@ fn run(app: AppHandle, shared: Arc<Shared>) {
             if last_prune.is_none_or(|t| t.elapsed() > Duration::from_secs(3600)) {
                 let _ = db::perf::prune(&db, (snapshot.timestamp / 1000) as i64);
                 last_prune = Some(Instant::now());
+            }
+        }
+        if watching {
+            let mut watcher = lock!(shared.watcher.lock());
+            // Systemwächter beendet → abmelden
+            if watcher.as_ref().is_some_and(|tx| tx.send(snapshot.clone()).is_err()) {
+                *watcher = None;
             }
         }
         if wanted {

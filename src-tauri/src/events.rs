@@ -37,7 +37,6 @@ pub enum DcEvent {
     #[serde(rename_all = "camelCase")]
     TimerFinished { timer_id: i64, label: String },
     /// Ein Messwert hat einen Grenzwert des Systemwächters überschritten.
-    #[allow(dead_code)] // wird vom Systemwächter gemeldet (Phase 5)
     #[serde(rename_all = "camelCase")]
     ThresholdExceeded {
         /// z. B. "cpuTemp", "gpuTemp", "ram", "disk"

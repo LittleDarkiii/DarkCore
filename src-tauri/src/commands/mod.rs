@@ -11,4 +11,5 @@ pub mod performance;
 pub mod stats;
 pub mod system;
 pub mod tools;
+pub mod watchdog;
 pub mod settings;

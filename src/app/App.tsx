@@ -15,6 +15,7 @@ import { LaunchersPage } from "../features/launchers/LaunchersPage";
 import { PerformancePage } from "../features/performance/PerformancePage";
 import { MonitorPage } from "../features/monitor/MonitorPage";
 import { ToolsPage } from "../features/tools/ToolsPage";
+import { WatchdogPage } from "../features/watchdog/WatchdogPage";
 import { useTimers } from "../lib/store/timers";
 import { SettingsPage } from "../features/settings/SettingsPage";
 import { StatisticsPage } from "../features/statistics/StatisticsPage";
@@ -37,6 +38,7 @@ const PAGES: Record<string, ComponentType> = {
   performance: PerformancePage,
   statistics: StatisticsPage,
   tools: ToolsPage,
+  watchdog: WatchdogPage,
   settings: SettingsPage,
 };
 

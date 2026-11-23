@@ -443,3 +443,29 @@ export interface ActiveRun {
   label: string;
   startedAt: string;
 }
+
+// ── Systemwächter & Mitteilungen ────────────────────────────
+
+export interface WatchdogRule {
+  enabled: boolean;
+  threshold: number;
+}
+
+/** Temperaturen in °C, RAM in % belegt, Speicherplatz in % frei */
+export interface WatchdogRules {
+  cpuTemp: WatchdogRule;
+  gpuTemp: WatchdogRule;
+  ram: WatchdogRule;
+  disk: WatchdogRule;
+}
+
+export interface NotificationEntry {
+  id: number;
+  category: string;
+  title: string;
+  body: string;
+  priority: "normal" | "important" | "critical";
+  /** Während eines Spiels gesammelt und erst danach gezeigt */
+  deferred: boolean;
+  createdAt: string;
+}
