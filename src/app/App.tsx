@@ -5,6 +5,7 @@ import { api, isTauri } from "../lib/api";
 import { toast } from "../lib/store/toasts";
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "../components/layout/AppShell";
+import { CommandPage } from "../features/command/CommandPage";
 import { ComingSoonPage } from "../features/coming-soon/ComingSoonPage";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { GameProfilePage } from "../features/games/GameProfilePage";
@@ -29,6 +30,7 @@ import { availableNavItems } from "./navigation";
 const PAGES: Record<string, ComponentType> = {
   dashboard: DashboardPage,
   games: GamesPage,
+  command: CommandPage,
   customization: CustomizationPage,
   launchers: LaunchersPage,
   monitor: MonitorPage,

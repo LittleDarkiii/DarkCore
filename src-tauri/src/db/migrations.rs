@@ -11,6 +11,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("migrations/004_tools.sql"),
     include_str!("migrations/005_performance.sql"),
     include_str!("migrations/006_settings.sql"),
+    include_str!("migrations/007_command.sql"),
 ];
 
 /// Neueste Schema-Version, die diese App-Version kennt.

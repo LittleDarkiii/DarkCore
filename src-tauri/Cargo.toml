@@ -51,6 +51,8 @@ webview2-com = "0.39.1"
 windows-core = "0.62"
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
+# COMMAND: Freigabe von Skripten an ihren Inhalt binden (ändert sich das Skript, ist eine neue Freigabe nötig)
+sha2 = "0.10"
 
 # Release-Build: klein und schnell.
 [profile.release]

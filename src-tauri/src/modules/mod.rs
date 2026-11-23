@@ -6,6 +6,8 @@
 //!   keine Messung, kein Zuhörer an der Ereignis-Leitung.
 //! - Ein- und Ausschalten wirkt sofort, ohne Neustart.
 
+pub mod command;
+
 use crate::db::{self, Database};
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};

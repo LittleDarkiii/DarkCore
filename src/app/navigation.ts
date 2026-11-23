@@ -12,6 +12,7 @@ import {
   Rocket,
   Settings,
   Activity,
+  Workflow,
   Wrench,
 } from "lucide-react";
 
@@ -135,6 +136,17 @@ export const NAV_ITEMS: NavItem[] = [
       "Ordner-Schnellzugriffe und Discord-Verknüpfung",
       "Eigene Schnellzugriffe",
     ],
+  },
+  {
+    id: "command",
+    path: "/command",
+    label: "COMMAND",
+    icon: Workflow,
+    group: "Werkzeuge",
+    phase: 11,
+    summary: "Eigene Aktionen und Automatisierungen.",
+    planned: [],
+    module: "command",
   },
   {
     id: "customization",

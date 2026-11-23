@@ -10,6 +10,7 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 
 pub const EVENT_FINISHED: &str = "timer://finished";
+pub const EVENT_STARTED: &str = "timer://started";
 const MAX_SECS: i64 = 24 * 3600;
 const MAX_TIMERS: usize = 10;
 
@@ -64,6 +65,8 @@ impl TimerService {
             }
             timers.push(Entry { info: info.clone(), cancel: cancel.clone() });
         }
+        // Oberfläche informieren (z. B. wenn COMMAND einen Timer gestartet hat).
+        let _ = self.app.emit(EVENT_STARTED, info.clone());
 
         let app = self.app.clone();
         let timers = self.timers.clone();

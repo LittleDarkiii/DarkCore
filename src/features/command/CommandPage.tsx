@@ -1,0 +1,117 @@
+// COMMAND – eigene Aktionen aus mehreren Schritten, manuell oder automatisch ausgeführt.
+import { useEffect, useState } from "react";
+import { History, Plus, Workflow } from "lucide-react";
+import { Button, ConfirmDialog, EmptyState, PageHeader } from "../../components/ui";
+import { errorText } from "../../lib/format";
+import { useCommand } from "../../lib/store/command";
+import { toast } from "../../lib/store/toasts";
+import type { CommandAction } from "../../lib/types";
+import { ActionCard } from "./ActionCard";
+import { ActionEditor } from "./ActionEditor";
+import { RunHistory } from "./RunHistory";
+import { useLabelContext } from "./useLabelContext";
+import "./command.css";
+
+type Tab = "actions" | "history";
+
+export function CommandPage() {
+  const { actions, loaded, init, remove } = useCommand();
+  const ctx = useLabelContext();
+  const [tab, setTab] = useState<Tab>("actions");
+  const [editing, setEditing] = useState<CommandAction | null>(null);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [deleting, setDeleting] = useState<CommandAction | null>(null);
+
+  useEffect(() => {
+    void init();
+  }, [init]);
+
+  // Aufruf aus dem Spielprofil oder Widget: #/command?edit=<id> bzw. ?new=1
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.hash.split("?")[1] ?? "");
+    const editId = Number(query.get("edit"));
+    if (editId && loaded) {
+      const target = actions.find((a) => a.id === editId);
+      if (target) {
+        setEditing(target);
+        setEditorOpen(true);
+      }
+    } else if (query.get("new") === "1") {
+      setEditing(null);
+      setEditorOpen(true);
+    }
+    // Nur einmal pro Aufruf auswerten
+    if ([...query.keys()].length > 0 && loaded) window.history.replaceState(null, "", "#/command");
+  }, [loaded, actions]);
+
+  const openEditor = (a: CommandAction | null) => {
+    setEditing(a);
+    setEditorOpen(true);
+  };
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="Modul"
+        title="COMMAND"
+        description="Eigene Aktionen aus mehreren Schritten – per Klick oder automatisch beim Spielstart und Spielende."
+        actions={
+          <Button icon={<Plus />} onClick={() => openEditor(null)}>
+            Neue Aktion
+          </Button>
+        }
+      />
+
+      <div className="dc-segmented dc-cmd-tabs" role="tablist" aria-label="Ansicht">
+        <button role="tab" aria-selected={tab === "actions"} className={tab === "actions" ? "is-active" : undefined} onClick={() => setTab("actions")}>
+          <Workflow /> Aktionen ({actions.length})
+        </button>
+        <button role="tab" aria-selected={tab === "history"} className={tab === "history" ? "is-active" : undefined} onClick={() => setTab("history")}>
+          <History /> Verlauf
+        </button>
+      </div>
+
+      {tab === "history" ? (
+        <RunHistory />
+      ) : actions.length === 0 ? (
+        loaded && (
+          <EmptyState
+            icon={<Workflow />}
+            title="Noch keine Aktionen"
+            text="Eine Aktion bündelt mehrere Schritte, zum Beispiel: Discord öffnen, Riot Client starten, 10 Sekunden warten, VALORANT starten und einen Timer auf 2 Stunden stellen."
+            action={
+              <Button icon={<Plus />} onClick={() => openEditor(null)}>
+                Erste Aktion anlegen
+              </Button>
+            }
+          />
+        )
+      ) : (
+        <div className="dc-cmd-grid">
+          {actions.map((a) => (
+            <ActionCard key={a.id} action={a} ctx={ctx} onEdit={() => openEditor(a)} onDelete={() => setDeleting(a)} />
+          ))}
+        </div>
+      )}
+
+      <ActionEditor open={editorOpen} action={editing} ctx={ctx} onClose={() => setEditorOpen(false)} />
+
+      <ConfirmDialog
+        open={deleting !== null}
+        title="Aktion löschen?"
+        message={deleting ? `„${deleting.name}“ und ihre Auslöser werden gelöscht. Der Verlauf bleibt erhalten.` : ""}
+        onConfirm={async () => {
+          if (!deleting) return;
+          try {
+            await remove(deleting.id);
+            toast.success("Aktion gelöscht");
+          } catch (e) {
+            toast.error(errorText(e));
+          }
+          setDeleting(null);
+        }}
+        onClose={() => setDeleting(null)}
+      />
+    </>
+  );
+}

@@ -113,12 +113,18 @@ pub fn launch_game(
     tracker: State<'_, TrackerService>,
     id: i64,
 ) -> AppResult<GameDto> {
-    let game = repo::get(&db, id)?;
+    start_game(&db, &tracker, id)?;
+    Ok(to_dto(repo::get(&db, id)?, &paths))
+}
+
+/// Spiel starten – gemeinsam genutzt von der Bibliothek und von COMMAND.
+pub fn start_game(db: &Database, tracker: &TrackerService, id: i64) -> AppResult<()> {
+    let game = repo::get(db, id)?;
     launcher::launch(&game.exe_path, &game.launch_args, &game.install_path)?;
-    repo::mark_played(&db, id)?;
+    repo::mark_played(db, id)?;
     // Kurz warten, bis der Spielprozess läuft, dann gezielt erfassen.
     tracker.poke_after(std::time::Duration::from_secs(6));
-    Ok(to_dto(repo::get(&db, id)?, &paths))
+    Ok(())
 }
 
 #[tauri::command]

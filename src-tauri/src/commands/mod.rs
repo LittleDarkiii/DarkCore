@@ -2,6 +2,7 @@
 //! Sie sind bewusst dünn: prüfen Eingaben, rufen `db`/Services auf, geben Ergebnis zurück.
 
 pub mod app;
+pub mod command;
 pub mod games;
 pub mod launchers;
 pub mod modules;

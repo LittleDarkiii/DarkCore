@@ -70,6 +70,11 @@ export const useTimers = create<TimersState>((set, get) => ({
       toast.info(`⏰ Timer abgelaufen: ${e.payload.label}`);
       beep();
     });
+    // Timer, die nicht über diese Seite gestellt wurden (z. B. von einer COMMAND-Aktion)
+    await listen<TimerInfo>("timer://started", (e) => {
+      if (get().timers.some((t) => t.id === e.payload.id)) return;
+      set({ timers: [...get().timers, e.payload] });
+    });
   },
 
   refresh: async () => {
@@ -84,7 +89,8 @@ export const useTimers = create<TimersState>((set, get) => ({
   start: async (label, secs) => {
     try {
       const t = await api.startTimer(label, secs);
-      set({ timers: [...get().timers, t] });
+      // Das Ereignis „timer://started“ kann schneller sein als diese Antwort → nicht doppelt eintragen
+      if (!get().timers.some((x) => x.id === t.id)) set({ timers: [...get().timers, t] });
     } catch (e) {
       toast.error(errorText(e));
     }

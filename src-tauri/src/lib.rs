@@ -89,6 +89,12 @@ pub fn run() {
             // Spielzeit-Tracker starten (prüft alle 15 s; abschaltbar).
             app.manage(tracker::TrackerService::start(app.handle().clone()));
             app.manage(timer::TimerService::new(app.handle().clone()));
+            // COMMAND: Ausführungen vom letzten Mal, die nicht fertig wurden, als abgebrochen markieren.
+            let _ = modules::command::model::mark_interrupted(
+                &app.state::<db::Database>(),
+                &db::sessions::iso(chrono::Utc::now()),
+            );
+            app.manage(modules::command::CommandRuntime::new(app.handle().clone()));
             // Zuschaltbare Module: nur eingeschaltete starten einen Dienst.
             let modules = modules::ModuleManager::default();
             modules.start_enabled(app.handle());
@@ -117,6 +123,16 @@ pub fn run() {
             commands::settings::get_settings,
             commands::settings::set_setting,
             commands::modules::list_modules,
+            commands::command::command_list_actions,
+            commands::command::command_create_action,
+            commands::command::command_update_action,
+            commands::command::command_set_action_enabled,
+            commands::command::command_delete_action,
+            commands::command::command_run_action,
+            commands::command::command_cancel_run,
+            commands::command::command_active_runs,
+            commands::command::command_list_runs,
+            commands::command::command_clear_runs,
             commands::modules::set_module_enabled,
             commands::games::list_games,
             commands::games::get_game,

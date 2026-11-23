@@ -57,7 +57,12 @@ fn launcher_path(db: &Database, id: &str) -> AppResult<std::path::PathBuf> {
 
 #[tauri::command]
 pub fn launch_launcher(db: State<'_, Database>, id: String) -> AppResult<()> {
-    let path = launcher_path(&db, &id)?;
+    start_launcher(&db, &id)
+}
+
+/// Launcher starten – gemeinsam genutzt von der Launcher-Seite und von COMMAND.
+pub fn start_launcher(db: &Database, id: &str) -> AppResult<()> {
+    let path = launcher_path(db, id)?;
     launcher::launch(&path.display().to_string(), "", "")
 }
 

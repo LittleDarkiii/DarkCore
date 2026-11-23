@@ -348,3 +348,79 @@ export interface ModuleState {
   /** Läuft gerade ein Hintergrund-Dienst dieses Moduls? */
   serviceRunning: boolean;
 }
+
+// ── COMMAND ─────────────────────────────────────────────────
+
+export type CommandStep =
+  | { type: "launchGame"; gameId: number }
+  | { type: "launchLauncher"; launcherId: string }
+  | { type: "openShortcut"; shortcutId: number }
+  | { type: "startProgram"; path: string; args: string; approvedHash?: string | null; approve?: boolean }
+  | { type: "openUrl"; url: string }
+  | { type: "openFolder"; path: string }
+  | { type: "startTimer"; label: string; minutes: number }
+  | { type: "notify"; title: string; message: string }
+  | { type: "wait"; seconds: number }
+  | { type: "runAction"; actionId: number };
+
+export type CommandStepType = CommandStep["type"];
+export type ScriptApproval = "notNeeded" | "approved" | "missing" | "changed";
+export type OnError = "stop" | "continue";
+
+export interface CommandAction {
+  id: number;
+  name: string;
+  icon: string;
+  description: string;
+  steps: CommandStep[];
+  onError: OnError;
+  enabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+  /** Freigabe-Stand je Schritt (nur bei Skripten relevant) */
+  scriptApprovals: ScriptApproval[];
+  running: boolean;
+}
+
+export interface CommandActionInput {
+  name: string;
+  icon: string;
+  description: string;
+  steps: CommandStep[];
+  onError: OnError;
+  enabled: boolean;
+}
+
+export type RunTrigger = "manual" | "gameStart" | "gameEnd";
+export type RunStatus = "running" | "ok" | "partial" | "failed";
+
+export interface CommandRunError {
+  step: number;
+  label: string;
+  message: string;
+}
+
+export interface CommandRun {
+  id: number;
+  actionId: number | null;
+  actionName: string;
+  trigger: RunTrigger;
+  triggerDetail: string;
+  startedAt: string;
+  finishedAt: string | null;
+  status: RunStatus;
+  stepsTotal: number;
+  stepsOk: number;
+  errors: CommandRunError[];
+}
+
+export interface ActiveRun {
+  runId: number;
+  actionId: number;
+  actionName: string;
+  trigger: RunTrigger;
+  step: number;
+  stepsTotal: number;
+  label: string;
+  startedAt: string;
+}

@@ -66,7 +66,12 @@ pub fn reorder_shortcuts(db: State<'_, Database>, ids: Vec<i64>) -> AppResult<()
 
 #[tauri::command]
 pub fn open_shortcut(db: State<'_, Database>, id: i64) -> AppResult<()> {
-    let s = shortcuts::get(&db, id)?;
+    run_shortcut(&db, id)
+}
+
+/// Schnellzugriff ausführen – gemeinsam genutzt von Quick Tools, Dashboard und COMMAND.
+pub fn run_shortcut(db: &Database, id: i64) -> AppResult<()> {
+    let s = shortcuts::get(db, id)?;
     match s.kind.as_str() {
         "folder" => launcher::open_folder(Path::new(&s.target)),
         "program" => launcher::launch(&s.target, &s.args, ""),

@@ -2,7 +2,11 @@
 // Vorteil: Ändert sich ein Command, muss nur diese Datei angepasst werden.
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import type {
+  ActiveRun,
   AppInfo,
+  CommandAction,
+  CommandActionInput,
+  CommandRun,
   AutoCoverReport,
   BackupInfo,
   BackupManifest,
@@ -59,6 +63,21 @@ export const api = {
   // Module (nur hierüber schalten – das Backend startet/stoppt dabei die Dienste)
   listModules: () => invoke<ModuleState[]>("list_modules"),
   setModuleEnabled: (id: ModuleId, enabled: boolean) => invoke<ModuleState[]>("set_module_enabled", { id, enabled }),
+
+  // COMMAND
+  commandListActions: () => invoke<CommandAction[]>("command_list_actions"),
+  commandCreateAction: (input: CommandActionInput) => invoke<CommandAction>("command_create_action", { input }),
+  commandUpdateAction: (id: number, input: CommandActionInput) =>
+    invoke<CommandAction>("command_update_action", { id, input }),
+  commandSetActionEnabled: (id: number, enabled: boolean) =>
+    invoke<CommandAction>("command_set_action_enabled", { id, enabled }),
+  commandDeleteAction: (id: number) => invoke<void>("command_delete_action", { id }),
+  commandRunAction: (id: number) => invoke<number>("command_run_action", { id }),
+  commandCancelRun: (runId: number) => invoke<void>("command_cancel_run", { runId }),
+  commandActiveRuns: () => invoke<ActiveRun[]>("command_active_runs"),
+  commandListRuns: (actionId?: number, limit = 100) =>
+    invoke<CommandRun[]>("command_list_runs", { actionId: actionId ?? null, limit }),
+  commandClearRuns: () => invoke<number>("command_clear_runs"),
 
   // Spielebibliothek
   listGames: () => invoke<Game[]>("list_games"),
