@@ -2,7 +2,10 @@
 // Das Layout (welche Widgets, Reihenfolge, Breite) wird separat gespeichert – siehe layout.ts.
 // Das Customization Studio nutzt dieses Register zum Verschieben, Ein-/Ausblenden und für die Größe.
 import type { ComponentType, ReactNode } from "react";
-import { Clock, Cpu, Gamepad2, NotebookPen, Star, Timer, Zap, Link2 } from "lucide-react";
+import { Clock, Cpu, Gamepad2, NotebookPen, Star, Timer, Zap, Link2, Workflow } from "lucide-react";
+import { isModuleEnabled } from "../../../lib/modules";
+import type { ModuleId, Settings } from "../../../lib/types";
+import { CommandWidget } from "./CommandWidget";
 import { FavoritesWidget } from "./FavoritesWidget";
 import { NotesWidget } from "./NotesWidget";
 import { PlaytimeWidget } from "./PlaytimeWidget";
@@ -25,6 +28,8 @@ export interface WidgetDefinition {
   /** Neu hinzugekommene Widgets sind standardmäßig ausgeblendet, damit sich das Dashboard nicht ungefragt ändert. */
   defaultEnabled?: boolean;
   component: ComponentType;
+  /** Gehört zu einem zuschaltbaren Modul → nur verfügbar, wenn das Modul eingeschaltet ist. */
+  module?: ModuleId;
 }
 
 export const SPAN_LABEL: Record<WidgetSpan, string> = { 3: "S", 4: "M", 6: "L", 8: "XL", 12: "Voll" };
@@ -105,6 +110,23 @@ export const WIDGETS: WidgetDefinition[] = [
     defaultEnabled: false,
     component: NotesWidget,
   },
+  {
+    id: "command",
+    title: "COMMAND",
+    description: "Deine Aktionen mit einem Klick starten",
+    icon: <Workflow />,
+    defaultSpan: 4,
+    allowedSpans: [4, 6, 8, 12],
+    defaultEnabled: false,
+    component: CommandWidget,
+    module: "command",
+  },
 ];
+
+/** Gibt es das Widget gerade? (Widgets ausgeschalteter Module bleiben im Layout gespeichert, aber unsichtbar.) */
+export const isWidgetAvailable = (id: string, values: Settings): boolean => {
+  const def = widgetById.get(id);
+  return !!def && (!def.module || isModuleEnabled(values, def.module));
+};
 
 export const widgetById = new Map(WIDGETS.map((w) => [w.id, w]));

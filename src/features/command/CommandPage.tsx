@@ -21,6 +21,7 @@ export function CommandPage() {
   const [editing, setEditing] = useState<CommandAction | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [deleting, setDeleting] = useState<CommandAction | null>(null);
+  const [presetGameId, setPresetGameId] = useState<number | null>(null);
 
   useEffect(() => {
     void init();
@@ -38,6 +39,7 @@ export function CommandPage() {
       }
     } else if (query.get("new") === "1") {
       setEditing(null);
+      setPresetGameId(Number(query.get("game")) || null);
       setEditorOpen(true);
     }
     // Nur einmal pro Aufruf auswerten
@@ -45,6 +47,7 @@ export function CommandPage() {
   }, [loaded, actions]);
 
   const openEditor = (a: CommandAction | null) => {
+    setPresetGameId(null);
     setEditing(a);
     setEditorOpen(true);
   };
@@ -94,7 +97,7 @@ export function CommandPage() {
         </div>
       )}
 
-      <ActionEditor open={editorOpen} action={editing} ctx={ctx} onClose={() => setEditorOpen(false)} />
+      <ActionEditor open={editorOpen} action={editing} ctx={ctx} presetGameId={presetGameId} onClose={() => setEditorOpen(false)} />
 
       <ConfirmDialog
         open={deleting !== null}

@@ -1,6 +1,8 @@
 // Game Profile – eigene Seite pro Spiel: Infos, Notizen, persönliche Einstellungen.
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { GameAutomationsCard } from "../command/GameAutomationsCard";
+import { useModuleEnabled } from "../../lib/modules";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -67,6 +69,7 @@ function Profile({ game }: { game: Game }) {
   const { stats } = useStats(game.id);
   const runningSince = useRunningSince(game.id);
   const untrackable = useTracker((s) => s.status.untrackable.includes(game.id));
+  const commandOn = useModuleEnabled("command");
 
   async function openFolder() {
     try {
@@ -182,6 +185,7 @@ function Profile({ game }: { game: Game }) {
 
         <NotesCard game={game} />
         <SettingsCard gameId={game.id} />
+        {commandOn && <GameAutomationsCard game={game} untrackable={untrackable} />}
 
         <Card
           title="Statistiken"

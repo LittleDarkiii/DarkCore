@@ -1,21 +1,22 @@
 import { useMemo } from "react";
 import { Card, ErrorBoundary } from "../../components/ui";
-import { useSetting } from "../../lib/store/settings";
+import { useSetting, useSettings } from "../../lib/store/settings";
 import { Hero } from "./Hero";
 import { LAYOUT_SETTING_KEY, parseLayout } from "./layout";
-import { widgetById } from "./widgets/registry";
+import { isWidgetAvailable, widgetById } from "./widgets/registry";
 import "./dashboard.css";
 
 export function DashboardPage() {
   const raw = useSetting(LAYOUT_SETTING_KEY);
   const layout = useMemo(() => parseLayout(raw), [raw]);
+  const values = useSettings((s) => s.values);
 
   return (
     <>
       <Hero />
       <div className="dc-widgets">
         {layout.widgets
-          .filter((w) => w.enabled)
+          .filter((w) => w.enabled && isWidgetAvailable(w.id, values))
           .map((entry) => {
             const def = widgetById.get(entry.id)!;
             const Widget = def.component;

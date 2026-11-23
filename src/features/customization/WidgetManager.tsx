@@ -13,7 +13,7 @@ import {
   updateWidget,
   type DashboardLayout,
 } from "../dashboard/layout";
-import { SPAN_LABEL, widgetById } from "../dashboard/widgets/registry";
+import { isWidgetAvailable, SPAN_LABEL, widgetById } from "../dashboard/widgets/registry";
 
 export function useDashboardLayout() {
   const raw = useSetting(LAYOUT_SETTING_KEY);
@@ -28,7 +28,8 @@ export function WidgetManager() {
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
 
-  const visibleCount = layout.widgets.filter((w) => w.enabled).length;
+  const values = useSettings((s) => s.values);
+  const visibleCount = layout.widgets.filter((w) => w.enabled && isWidgetAvailable(w.id, values)).length;
 
   return (
     <Card
@@ -58,6 +59,8 @@ export function WidgetManager() {
         <ul className="dc-wlist">
           {layout.widgets.map((w, i) => {
             const def = widgetById.get(w.id)!;
+            // Widgets ausgeschalteter Module ausblenden (Position im Layout bleibt erhalten)
+            if (!isWidgetAvailable(w.id, values)) return null;
             return (
               <li
                 key={w.id}
@@ -128,7 +131,7 @@ export function WidgetManager() {
           <div className="dc-preview__hero" />
           <div className="dc-preview__grid">
             {layout.widgets
-              .filter((w) => w.enabled)
+              .filter((w) => w.enabled && isWidgetAvailable(w.id, values))
               .map((w) => (
                 <div key={w.id} className="dc-preview__cell" style={{ gridColumn: `span ${w.span}` }}>
                   {widgetById.get(w.id)!.title}

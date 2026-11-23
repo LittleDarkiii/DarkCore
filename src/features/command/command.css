@@ -633,3 +633,183 @@
   opacity: 0.5;
   text-decoration: line-through;
 }
+
+/* ── Dashboard-Widget ─────────────────────── */
+.dc-cmd-widget {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-2);
+}
+.dc-cmd-widget ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-2);
+}
+.dc-cmd-widget li {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-3);
+  padding: var(--dc-space-2) var(--dc-space-3);
+  border: 1px solid var(--dc-border);
+  border-radius: var(--dc-radius-md);
+  background: var(--dc-bg-secondary);
+}
+.dc-cmd-widget__icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: var(--dc-radius-sm);
+  background: var(--dc-accent-soft);
+  color: var(--dc-accent);
+}
+.dc-cmd-widget__icon svg {
+  width: 15px;
+  height: 15px;
+}
+.dc-cmd-widget__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.dc-cmd-widget__main > b {
+  max-width: 100%;
+  font-size: var(--dc-text-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dc-cmd-widget__main .dc-cmd-progress {
+  width: 100%;
+}
+.dc-cmd-widget__never {
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-muted);
+}
+.dc-cmd-widget__run {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: none;
+  border-radius: 50%;
+  background: var(--dc-accent);
+  color: var(--dc-on-accent);
+  cursor: pointer;
+  transition: background var(--dc-dur-fast) var(--dc-ease), box-shadow var(--dc-dur-fast) var(--dc-ease);
+}
+.dc-cmd-widget__run:hover {
+  background: var(--dc-accent-hover);
+  box-shadow: 0 0 16px var(--dc-accent-glow);
+}
+.dc-cmd-widget__run svg {
+  width: 14px;
+  height: 14px;
+  margin-left: 2px;
+}
+.dc-cmd-widget__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-end;
+  border: none;
+  background: none;
+  color: var(--dc-text-secondary);
+  font: inherit;
+  font-size: var(--dc-text-xs);
+  cursor: pointer;
+}
+.dc-cmd-widget__more:hover {
+  color: var(--dc-accent);
+}
+.dc-cmd-widget__more svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* ── Spielprofil: Automatisierungen ──────── */
+.dc-cmd-auto {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--dc-space-4);
+}
+.dc-cmd-auto h4 {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-2);
+  margin: 0 0 var(--dc-space-2);
+  font-size: var(--dc-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dc-text-secondary);
+}
+.dc-cmd-auto h4 svg {
+  width: 13px;
+  height: 13px;
+  color: var(--dc-accent);
+}
+.dc-cmd-auto ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-2);
+}
+.dc-cmd-auto .dc-muted {
+  margin: 0;
+  font-size: var(--dc-text-sm);
+}
+.dc-cmd-auto__item {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-3);
+  width: 100%;
+  padding: var(--dc-space-2) var(--dc-space-3);
+  border: 1px solid var(--dc-border);
+  border-radius: var(--dc-radius-md);
+  background: var(--dc-bg-secondary);
+  color: var(--dc-text-primary);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color var(--dc-dur-fast) var(--dc-ease);
+}
+.dc-cmd-auto__item:hover {
+  border-color: var(--dc-accent);
+}
+.dc-cmd-auto__item.is-off {
+  opacity: 0.55;
+}
+.dc-cmd-auto__item > svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--dc-accent);
+}
+.dc-cmd-auto__item span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.dc-cmd-auto__item b {
+  font-size: var(--dc-text-sm);
+}
+.dc-cmd-auto__item small {
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-muted);
+}
+@media (max-width: 900px) {
+  .dc-cmd-auto {
+    grid-template-columns: 1fr;
+  }
+}
