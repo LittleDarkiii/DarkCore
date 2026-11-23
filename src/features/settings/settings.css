@@ -268,3 +268,96 @@
 .dc-linkbtn:hover {
   color: var(--dc-text-primary);
 }
+
+/* ── Module ───────────────────────────────── */
+.dc-modules {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--dc-space-4);
+}
+.dc-module {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-3);
+  padding: var(--dc-space-4);
+  background: var(--dc-bg-secondary);
+  border: 1px solid var(--dc-border);
+  border-radius: var(--dc-radius-md);
+  transition: border-color var(--dc-dur) var(--dc-ease), box-shadow var(--dc-dur) var(--dc-ease);
+}
+.dc-module.is-on {
+  border-color: var(--dc-accent);
+  box-shadow: 0 0 0 1px var(--dc-accent-soft), 0 8px 24px var(--dc-accent-soft);
+}
+.dc-module__head {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-3);
+}
+.dc-module__icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: var(--dc-radius-md);
+  background: var(--dc-accent-soft);
+  color: var(--dc-accent);
+}
+.dc-module__icon svg {
+  width: 20px;
+  height: 20px;
+}
+.dc-module__title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dc-module__title h4 {
+  margin: 0;
+  font-family: var(--dc-font-display);
+  font-size: var(--dc-text-lg);
+  letter-spacing: 0.06em;
+}
+.dc-module__title span {
+  font-size: var(--dc-text-sm);
+  color: var(--dc-text-secondary);
+}
+.dc-module__features {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-1);
+  font-size: var(--dc-text-sm);
+  color: var(--dc-text-secondary);
+}
+.dc-module__status {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--dc-space-2);
+  margin: 0;
+  padding-top: var(--dc-space-3);
+  border-top: 1px solid var(--dc-border);
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-muted);
+}
+.dc-module__status svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  margin-top: 1px;
+}
+.dc-module.is-on .dc-module__status {
+  color: var(--dc-text-secondary);
+}
+.dc-module.is-on .dc-module__status svg {
+  color: var(--dc-success);
+}
+@media (max-width: 900px) {
+  .dc-modules {
+    grid-template-columns: 1fr;
+  }
+}

@@ -7,6 +7,8 @@
 mod matcher;
 
 use crate::db::{self, Database};
+use crate::events::{self, DcEvent};
+use crate::notify::{self, Priority};
 use chrono::{DateTime, Utc};
 use matcher::{GameTarget, ProcInfo};
 use serde::Serialize;
@@ -16,10 +18,12 @@ use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
 use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
 use tauri::{AppHandle, Emitter, Manager};
-use tauri_plugin_notification::NotificationExt;
 
 /// Prüfintervall
 const INTERVAL: Duration = Duration::from_secs(15);
+/// Lief ein Spiel schon länger als das, bevor DARKCORE es bemerkt hat, gilt es als „spät erkannt“
+/// (z. B. DARKCORE wurde erst während des Spiels geöffnet). Start-Automatisierungen laufen dann nicht.
+const LATE_AFTER_SECS: i64 = 120;
 pub const SETTING_ENABLED: &str = "tracking.enabled";
 pub const EVENT_STATUS: &str = "tracker://status";
 
@@ -163,16 +167,19 @@ fn run(app: AppHandle, shared: Arc<Shared>) {
             if running.contains_key(game_id) {
                 return true;
             }
+            let played_secs = (now - a.started_at).num_seconds().max(0);
             let kept = db::sessions::finish_tracked(&db, a.session_id, a.started_at, now).unwrap_or(false);
             if kept && notify {
                 let name = db::games::get(&db, *game_id).map(|g| g.name).unwrap_or_else(|_| "Spiel".into());
-                let _ = app
-                    .notification()
-                    .builder()
-                    .title("DARKCORE · Sitzung beendet")
-                    .body(format!("{name} · {} gespielt", playtime_text((now - a.started_at).num_seconds())))
-                    .show();
+                notify::show(
+                    &app,
+                    Priority::Normal,
+                    "session",
+                    "DARKCORE · Sitzung beendet",
+                    format!("{name} · {} gespielt", playtime_text(played_secs)),
+                );
             }
+            events::publish(&app, DcEvent::GameEnded { game_id: *game_id, played_secs });
             false
         });
 
@@ -190,6 +197,14 @@ fn run(app: AppHandle, shared: Arc<Shared>) {
                     if let Ok(session_id) = db::sessions::start_tracked(&db, *game_id, started_at) {
                         let _ = db::sessions::update_tracked(&db, session_id, started_at, now);
                         active.insert(*game_id, Active { session_id, started_at });
+                        events::publish(
+                            &app,
+                            DcEvent::GameStarted {
+                                game_id: *game_id,
+                                started_at: started_at.timestamp(),
+                                late: (now - started_at).num_seconds() > LATE_AFTER_SECS,
+                            },
+                        );
                     }
                 }
             }
@@ -211,8 +226,13 @@ fn run(app: AppHandle, shared: Arc<Shared>) {
             *current = status.clone();
             changed
         };
+        let none_running = status.running.is_empty();
         if changed {
             let _ = app.emit(EVENT_STATUS, status);
+        }
+        // Kein Spiel mehr offen → während des Spiels gesammelte Mitteilungen jetzt zeigen.
+        if none_running {
+            notify::flush(&app);
         }
     }
 }

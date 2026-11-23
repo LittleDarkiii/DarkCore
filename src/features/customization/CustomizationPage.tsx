@@ -1,7 +1,7 @@
 // Customization Studio – DARKCORE nach eigenem Geschmack gestalten.
 import { useEffect, useState } from "react";
 import { Check, Layers, Palette, PanelLeft, Save, Sparkles, Trash2, User } from "lucide-react";
-import { ALWAYS_VISIBLE, HIDDEN_SETTING, NAV_ITEMS, parseHidden } from "../../app/navigation";
+import { ALWAYS_VISIBLE, availableNavItems, HIDDEN_SETTING, parseHidden } from "../../app/navigation";
 import { Button, Card, Field, PageHeader, Toggle } from "../../components/ui";
 import { api, isTauri } from "../../lib/api";
 import { errorText } from "../../lib/format";
@@ -172,6 +172,7 @@ function SidebarCard() {
   const hidden = parseHidden(useSetting(HIDDEN_SETTING, "[]"));
   const collapsed = useSetting("ui.sidebar.collapsed", "0") === "1";
   const set = useSettings((s) => s.set);
+  const values = useSettings((s) => s.values);
 
   const toggle = (id: string) =>
     void set(HIDDEN_SETTING, JSON.stringify(hidden.includes(id) ? hidden.filter((h) => h !== id) : [...hidden, id]));
@@ -181,7 +182,7 @@ function SidebarCard() {
       <Toggle checked={collapsed} onChange={(v) => void set("ui.sidebar.collapsed", v ? "1" : "0")} label="Kompakt (nur Symbole)" />
       <p className="dc-studio__hint">Blende Bereiche aus, die du nicht brauchst. Dashboard, Customization und Einstellungen bleiben immer sichtbar.</p>
       <ul className="dc-navtoggles">
-        {NAV_ITEMS.filter((n) => !ALWAYS_VISIBLE.includes(n.id)).map((n) => (
+        {availableNavItems(values).filter((n) => !ALWAYS_VISIBLE.includes(n.id)).map((n) => (
           <li key={n.id}>
             <n.icon />
             <span>{n.label}</span>

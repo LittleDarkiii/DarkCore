@@ -1,7 +1,7 @@
 // Einstellungen: Allgemein, Start & Benachrichtigungen, Datenbank.
 import { useCallback, useEffect, useState } from "react";
 import { Bell, Database, FolderOpen, Loader2, Power, ShieldCheck, SlidersHorizontal, Wrench } from "lucide-react";
-import { HIDDEN_SETTING, NAV_ITEMS, parseHidden } from "../../app/navigation";
+import { availableNavItems, HIDDEN_SETTING, parseHidden } from "../../app/navigation";
 import { Button, Card, Field, Toggle } from "../../components/ui";
 import { api, isTauri } from "../../lib/api";
 import { errorText, formatBytes } from "../../lib/format";
@@ -16,6 +16,7 @@ export function GeneralCard() {
   const startPage = useSetting("ui.startPage", "dashboard");
   const hidden = parseHidden(useSetting(HIDDEN_SETTING, "[]"));
   const set = useSettings((s) => s.set);
+  const values = useSettings((s) => s.values);
   const [name, setName] = useState(savedName);
   useEffect(() => setName(savedName), [savedName]);
   const dirty = name.trim() !== savedName;
@@ -39,7 +40,7 @@ export function GeneralCard() {
       </Field>
       <Field label="Startseite" hint="Diese Seite öffnet sich beim Start von DARKCORE.">
         <select className="dc-input" value={startPage} onChange={(e) => void set("ui.startPage", e.target.value)}>
-          {NAV_ITEMS.filter((n) => !hidden.includes(n.id)).map((n) => (
+          {availableNavItems(values).filter((n) => !hidden.includes(n.id)).map((n) => (
             <option key={n.id} value={n.id}>
               {n.label}
             </option>

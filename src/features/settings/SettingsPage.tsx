@@ -2,6 +2,7 @@
 import { PageHeader } from "../../components/ui";
 import { BackupCard } from "./BackupCard";
 import { CoverSourcesCard } from "./CoverSourcesCard";
+import { ModulesCard } from "./ModulesCard";
 import { DatabaseCard, GeneralCard, StartupCard } from "./SystemCards";
 import { TrackingCard } from "./TrackingCard";
 import { UpdateCard } from "./UpdateCard";
@@ -9,6 +10,7 @@ import "./settings.css";
 
 const SECTIONS = [
   { id: "set-general", label: "Allgemein" },
+  { id: "set-modules", label: "Module" },
   { id: "set-data", label: "Spielzeit & Cover" },
   { id: "set-backup", label: "Datensicherung" },
   { id: "set-system", label: "Datenbank & Updates" },
@@ -33,6 +35,8 @@ export function SettingsPage() {
         <div id="set-general" className="dc-settings__anchor" />
         <GeneralCard />
         <StartupCard />
+        <div id="set-modules" className="dc-settings__anchor" />
+        <ModulesCard />
         <div id="set-data" className="dc-settings__anchor" />
         <TrackingCard />
         <CoverSourcesCard />

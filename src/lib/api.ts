@@ -16,6 +16,8 @@ import type {
   GamePerf,
   GameSetting,
   LauncherInfo,
+  ModuleId,
+  ModuleState,
   Note,
   PerfHistory,
   PerfInfo,
@@ -53,6 +55,10 @@ export const api = {
   appInfo: () => invoke<AppInfo>("app_info"),
   getSettings: () => invoke<Settings>("get_settings"),
   setSetting: (key: string, value: string) => invoke<void>("set_setting", { key, value }),
+
+  // Module (nur hierüber schalten – das Backend startet/stoppt dabei die Dienste)
+  listModules: () => invoke<ModuleState[]>("list_modules"),
+  setModuleEnabled: (id: ModuleId, enabled: boolean) => invoke<ModuleState[]>("set_module_enabled", { id, enabled }),
 
   // Spielebibliothek
   listGames: () => invoke<Game[]>("list_games"),

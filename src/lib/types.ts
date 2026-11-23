@@ -337,3 +337,14 @@ export interface AutoCoverReport {
   notFound: string[];
   failed: string[];
 }
+
+// ── Module (COMMAND, Systemwächter) ─────────────────────────
+
+export type ModuleId = "command" | "watchdog";
+
+export interface ModuleState {
+  id: ModuleId;
+  enabled: boolean;
+  /** Läuft gerade ein Hintergrund-Dienst dieses Moduls? */
+  serviceRunning: boolean;
+}

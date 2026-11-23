@@ -1,6 +1,8 @@
 // Zentrale Liste aller Bereiche. Sidebar UND Router lesen hieraus –
 // ein neuer Bereich muss also nur hier eingetragen werden.
 import type { LucideIcon } from "lucide-react";
+import { isModuleEnabled } from "../lib/modules";
+import type { ModuleId, Settings as SettingValues } from "../lib/types";
 import {
   BarChart3,
   Gamepad2,
@@ -24,6 +26,8 @@ export interface NavItem {
   /** Kurzbeschreibung + geplante Funktionen (für die „In Entwicklung“-Ansicht). */
   summary: string;
   planned: string[];
+  /** Gehört zu einem zuschaltbaren Modul → nur sichtbar, wenn das Modul eingeschaltet ist. */
+  module?: ModuleId;
 }
 
 export type NavGroup = "Übersicht" | "Bibliothek" | "System" | "Werkzeuge" | "Anpassen";
@@ -176,6 +180,11 @@ export function parseHidden(raw: string): string[] {
   } catch {
     return [];
   }
+}
+
+/** Bereiche, die es gerade gibt (Bereiche ausgeschalteter Module fehlen). */
+export function availableNavItems(values: SettingValues): NavItem[] {
+  return NAV_ITEMS.filter((n) => !n.module || isModuleEnabled(values, n.module));
 }
 
 export const navById = (id: string): NavItem => {

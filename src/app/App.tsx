@@ -23,7 +23,7 @@ import { applyTheme } from "../lib/theme";
 import { useTracker } from "../lib/store/tracker";
 import { shouldRecheckUpdates, UPDATE_RECHECK_TICK_MS, useUpdates } from "../lib/store/updates";
 import { UPDATE_AUTO_SETTING } from "../features/settings/UpdateCard";
-import { NAV_ITEMS } from "./navigation";
+import { availableNavItems } from "./navigation";
 
 /** Seiten, die bereits fertig gebaut sind. Alle anderen zeigen ihren Entwicklungsplan. */
 const PAGES: Record<string, ComponentType> = {
@@ -78,7 +78,7 @@ export function App() {
   useEffect(() => {
     if (!loaded || startHandled.current) return;
     startHandled.current = true;
-    const target = NAV_ITEMS.find((n) => n.id === startPage);
+    const target = availableNavItems(useSettings.getState().values).find((n) => n.id === startPage);
     if (target && target.path !== "/" && ["", "#", "#/"].includes(window.location.hash)) {
       window.location.hash = `#${target.path}`;
     }
@@ -117,6 +117,10 @@ export function App() {
     };
   }, [loaded, autoUpdate]);
 
+  // Bereiche ausgeschalteter Module bekommen keine Route (Aufruf führt zum Dashboard).
+  const settingValues = useSettings((s) => s.values);
+  const navItems = availableNavItems(settingValues);
+
   // Kurz warten, bis Einstellungen geladen sind – verhindert Aufflackern (z. B. Sidebar-Breite).
   if (!loaded) return null;
 
@@ -124,7 +128,7 @@ export function App() {
     <HashRouter>
       <Routes>
         <Route element={<AppShell />}>
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const Page = PAGES[item.id];
             return (
               <Route

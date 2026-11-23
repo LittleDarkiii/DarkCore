@@ -8,7 +8,6 @@ use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
-use tauri_plugin_notification::NotificationExt;
 
 pub const EVENT_FINISHED: &str = "timer://finished";
 const MAX_SECS: i64 = 24 * 3600;
@@ -87,13 +86,13 @@ impl TimerService {
                 .as_deref()
                 != Some("0");
             if notify {
-                let _ = app
-                    .notification()
-                    .builder()
-                    .title("DARKCORE · Timer abgelaufen")
-                    .body(&done.label)
-                    .show();
+                // Selbst gestellter Timer → sofort, auch während eines Spiels.
+                crate::notify::show(&app, crate::notify::Priority::Important, "timer", "DARKCORE · Timer abgelaufen", &done.label);
             }
+            crate::events::publish(
+                &app,
+                crate::events::DcEvent::TimerFinished { timer_id: done.id, label: done.label.clone() },
+            );
             let _ = app.emit(EVENT_FINISHED, done);
         });
         Ok(info)

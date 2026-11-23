@@ -6,9 +6,12 @@ mod cover_protocol;
 mod covers;
 mod db;
 mod error;
+mod events;
 mod launcher;
 mod launchers;
+mod modules;
 mod monitor;
+mod notify;
 mod paths;
 mod power;
 mod scanner;
@@ -70,6 +73,9 @@ pub fn run() {
             app.manage(database);
             app.manage(paths);
             app.manage(commands::system::StartupInfo { restored });
+            // Ereignis-Leitung und Mitteilungen zuerst – Tracker und Timer melden dorthin.
+            app.manage(events::EventBus::default());
+            app.manage(notify::Notifier::default());
 
             // Tägliches automatisches Backup – etwas verzögert, damit der Start schnell bleibt.
             let handle = app.handle().clone();
@@ -83,6 +89,10 @@ pub fn run() {
             // Spielzeit-Tracker starten (prüft alle 15 s; abschaltbar).
             app.manage(tracker::TrackerService::start(app.handle().clone()));
             app.manage(timer::TimerService::new(app.handle().clone()));
+            // Zuschaltbare Module: nur eingeschaltete starten einen Dienst.
+            let modules = modules::ModuleManager::default();
+            modules.start_enabled(app.handle());
+            app.manage(modules);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -106,6 +116,8 @@ pub fn run() {
             commands::system::test_notification,
             commands::settings::get_settings,
             commands::settings::set_setting,
+            commands::modules::list_modules,
+            commands::modules::set_module_enabled,
             commands::games::list_games,
             commands::games::get_game,
             commands::games::list_categories,
