@@ -30,6 +30,7 @@ import type {
   PerfRange,
   SavedLayout,
   PlaySession,
+  ProcessInfo,
   Screenshot,
   ScreenshotSource,
   Settings,
@@ -199,4 +200,5 @@ export const api = {
   // PC Monitor
   /** Neueste Hardwarewerte; null = Messung startet gerade. Hält die Messung aktiv. */
   monitorSnapshot: () => invoke<Snapshot | null>("monitor_snapshot"),
+  listProcesses: () => invoke<ProcessInfo[]>("list_processes"),
 };

@@ -9,6 +9,7 @@
 
 mod cpu_clock;
 mod gpu;
+pub mod processes;
 mod recorder;
 mod sampler;
 mod temperature;

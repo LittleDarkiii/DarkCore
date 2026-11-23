@@ -21,6 +21,9 @@ pub fn get_perf_history(db: State<'_, Database>, range: String) -> AppResult<Per
         "24h" => (86400, 144),
         "7d" => (7 * 86400, 168),
         "30d" => (30 * 86400, 180),
+        // Längere Zeiträume kommen aus den Stundenwerten
+        "90d" => (90 * 86400, 180),
+        "1y" => (365 * 86400, 365),
         _ => return Err(AppError::Invalid("Unbekannter Zeitraum".into())),
     };
     // Auf volle Minuten ausrichten, damit Zeiträume stabil bleiben
@@ -40,11 +43,13 @@ pub struct PerfInfo {
     /// Älteste Aufzeichnung (Sekunden seit 1970)
     oldest: Option<i64>,
     retention_days: i64,
+    /// Danach bleiben Stundenwerte so viele Tage zusätzlich erhalten
+    hourly_days: i64,
 }
 
 #[tauri::command]
 pub fn get_perf_info(db: State<'_, Database>, monitor: State<'_, MonitorService>) -> AppResult<PerfInfo> {
-    Ok(PerfInfo { recording: monitor.is_recording(), oldest: perf::oldest(&db)?, retention_days: perf::RETENTION_DAYS })
+    Ok(PerfInfo { recording: monitor.is_recording(), oldest: perf::oldest(&db)?, retention_days: perf::RETENTION_DAYS, hourly_days: perf::HOURLY_EXTRA_DAYS })
 }
 
 #[tauri::command]

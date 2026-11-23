@@ -1,6 +1,6 @@
 // PC Monitor – echte Live-Werte. Was nicht messbar ist, wird als „Nicht verfügbar“ mit Begründung angezeigt.
-import type { ReactNode } from "react";
-import { Activity, Cpu, Gpu, HardDrive, Info, Loader2, MemoryStick, Network, Usb } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Activity, Cpu, Gpu, HardDrive, Info, ListTree, Loader2, MemoryStick, Network, Usb } from "lucide-react";
 import { ChartLegend, LineChart, Meter, niceBytes } from "../../components/charts";
 import { Card, EmptyState, PageHeader } from "../../components/ui";
 import { isTauri } from "../../lib/api";
@@ -14,12 +14,36 @@ import {
 } from "../../lib/format";
 import { HISTORY_LENGTH, useMonitor } from "../../lib/store/monitor";
 import type { Snapshot } from "../../lib/types";
+import { ProcessesView } from "./ProcessesView";
 import "./monitor.css";
 
 const pct = (used: number | null | undefined, total: number | null | undefined) =>
   used != null && total ? (used / total) * 100 : null;
 
+type MonitorTab = "hardware" | "processes";
+
+const DESCRIPTION: Record<MonitorTab, string> = {
+  hardware: "Echte Live-Werte deiner Hardware. Gemessen wird nur, solange diese Seite geöffnet ist.",
+  processes: "Was gerade auf deinem PC läuft – nur zum Ansehen. Gemessen wird nur, solange dieser Reiter offen ist.",
+};
+
 export function MonitorPage() {
+  const [tab, setTab] = useState<MonitorTab>("hardware");
+  const tabs = (
+    <div className="dc-segmented dc-monitor__tabs" role="tablist" aria-label="Ansicht">
+      <button role="tab" aria-selected={tab === "hardware"} className={tab === "hardware" ? "is-active" : undefined} onClick={() => setTab("hardware")}>
+        <Activity /> Hardware
+      </button>
+      <button role="tab" aria-selected={tab === "processes"} className={tab === "processes" ? "is-active" : undefined} onClick={() => setTab("processes")}>
+        <ListTree /> Prozesse
+      </button>
+    </div>
+  );
+  // Jeder Reiter misst nur, solange er sichtbar ist (eigene Komponente = eigene Abfrage).
+  return tab === "hardware" ? <HardwareView tabs={tabs} /> : <ProcessesView tabs={tabs} description={DESCRIPTION.processes} />;
+}
+
+function HardwareView({ tabs }: { tabs: ReactNode }) {
   const { latest, history, error } = useMonitor();
 
   return (
@@ -27,7 +51,7 @@ export function MonitorPage() {
       <PageHeader
         eyebrow="System"
         title="PC Monitor"
-        description="Echte Live-Werte deiner Hardware. Gemessen wird nur, solange diese Seite geöffnet ist."
+        description={DESCRIPTION.hardware}
         actions={
           latest && (
             <span className="dc-live">
@@ -36,6 +60,7 @@ export function MonitorPage() {
           )
         }
       />
+      {tabs}
 
       {!isTauri() ? (
         <EmptyState icon={<Activity />} title="Nur in der App verfügbar" text="Hardwarewerte können nur in DARKCORE selbst gemessen werden." />

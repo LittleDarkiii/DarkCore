@@ -17,6 +17,8 @@ const RANGES: { id: PerfRange; label: string }[] = [
   { id: "24h", label: "24 Std." },
   { id: "7d", label: "7 Tage" },
   { id: "30d", label: "30 Tage" },
+  { id: "90d", label: "90 Tage" },
+  { id: "1y", label: "1 Jahr" },
 ];
 
 const timeFmt = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit" });
@@ -101,7 +103,7 @@ export function PerformancePage() {
             </div>
             <span className="dc-perf__info">
               {info.oldest
-                ? `Aufgezeichnet seit ${formatDate(new Date(info.oldest * 1000).toISOString())} · ${info.retentionDays} Tage werden aufbewahrt · 1 Messung alle 5 s, gespeichert pro Minute`
+                ? `Aufgezeichnet seit ${formatDate(new Date(info.oldest * 1000).toISOString())} · Minutenwerte ${info.retentionDays} Tage, danach Stundenwerte ${info.hourlyDays} Tage · 1 Messung alle 5 s`
                 : "Noch keine Aufzeichnung"}
             </span>
           </div>

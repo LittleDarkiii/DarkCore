@@ -86,6 +86,8 @@ pub fn run() {
             });
             // Mess-Dienst starten – er schläft, bis die Oberfläche Werte anfragt.
             app.manage(monitor::MonitorService::start(app.handle().clone()));
+            // Prozessübersicht: misst nur, wenn der Reiter „Prozesse“ offen ist
+            app.manage(monitor::processes::ProcessService::default());
             // Spielzeit-Tracker starten (prüft alle 15 s; abschaltbar).
             app.manage(tracker::TrackerService::start(app.handle().clone()));
             app.manage(timer::TimerService::new(app.handle().clone()));
@@ -158,6 +160,7 @@ pub fn run() {
             commands::games::auto_cover_game,
             commands::games::test_sgdb_key,
             commands::monitor::monitor_snapshot,
+            commands::monitor::list_processes,
             commands::performance::get_perf_history,
             commands::performance::get_perf_games,
             commands::performance::get_perf_info,

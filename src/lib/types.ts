@@ -193,7 +193,7 @@ export interface Screenshot {
 }
 
 // ── Performance Center ──
-export type PerfRange = "1h" | "6h" | "24h" | "7d" | "30d";
+export type PerfRange = "1h" | "6h" | "24h" | "7d" | "30d" | "90d" | "1y";
 
 export interface PerfPoint {
   /** Beginn des Zeitraums (Sekunden seit 1970) */
@@ -232,6 +232,8 @@ export interface PerfInfo {
   recording: boolean;
   oldest: number | null;
   retentionDays: number;
+  /** Danach bleiben Stundenwerte so viele Tage erhalten */
+  hourlyDays: number;
 }
 
 export interface SavedLayout {
@@ -468,4 +470,14 @@ export interface NotificationEntry {
   /** Während eines Spiels gesammelt und erst danach gezeigt */
   deferred: boolean;
   createdAt: string;
+}
+
+export interface ProcessInfo {
+  pid: number;
+  name: string;
+  /** Anteil an der gesamten CPU (0–100 %) */
+  cpu: number;
+  /** Arbeitsspeicher in Bytes */
+  memory: number;
+  exe: string | null;
 }
