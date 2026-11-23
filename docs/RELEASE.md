@@ -44,6 +44,8 @@ Diese Anleitung beschreibt, wie aus dem Code eine neue Version wird, die alle Nu
    ```
    Das Skript prüft die Versionsnummern, baut den signierten Installer, erzeugt `latest.json` und lädt alles als GitHub-Release hoch.
    Nach einem Probelauf reicht `-SkipBuild`.
+   **Hinweis:** Im Text bei `-Notes` keine deutschen Anführungszeichen („…“) verwenden. PowerShell behandelt sie wie normale
+   Anführungszeichen, dann bricht der Befehl ab. Am sichersten den Text in einfache Anführungszeichen `'…'` setzen.
 6. **Fertig.** Installierte DARKCORE-Versionen finden das Update beim nächsten Start, spätestens nach 6 Stunden Laufzeit,
    oder über **Einstellungen → Über DARKCORE & Updates → Nach Updates suchen**.
    Die **Website** zeigt die neue Version samt Download nach spätestens etwa 10 Minuten. Dort muss nichts geändert werden.
