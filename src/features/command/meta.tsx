@@ -4,6 +4,7 @@ import {
   Bell,
   Coffee,
   ExternalLink,
+  FolderKanban,
   FileCode2,
   FolderOpen,
   Gamepad2,
@@ -20,7 +21,7 @@ import {
   Workflow,
   Zap,
 } from "lucide-react";
-import type { CommandAction, CommandStep, CommandStepType, Game, LauncherInfo, Shortcut } from "../../lib/types";
+import type { CommandAction, CommandStep, CommandStepType, Game, LauncherInfo, ProjectSummary, Shortcut } from "../../lib/types";
 
 /** Symbole, die eine Aktion haben kann (müssen zur Liste im Backend passen). */
 export const ACTION_ICONS: Record<string, LucideIcon> = {
@@ -60,6 +61,7 @@ export const STEP_TYPES: StepTypeInfo[] = [
   { type: "notify", label: "Benachrichtigung", hint: "Eigene Windows-Mitteilung", icon: Bell, create: () => ({ type: "notify", title: "", message: "" }) },
   { type: "wait", label: "Warten", hint: "Pause bis zum nächsten Schritt", icon: Hourglass, create: () => ({ type: "wait", seconds: 10 }) },
   { type: "runAction", label: "Andere Aktion", hint: "Eine deiner Aktionen ausführen", icon: Workflow, create: () => ({ type: "runAction", actionId: 0 }) },
+  { type: "openProject", label: "Projekt öffnen", hint: "Ordner und Links eines Projekts", icon: FolderKanban, create: () => ({ type: "openProject", projectId: 0 }) },
 ];
 
 export const stepInfo = (type: CommandStepType): StepTypeInfo => STEP_TYPES.find((s) => s.type === type) ?? STEP_TYPES[0];
@@ -73,6 +75,7 @@ export interface LabelContext {
   launchers: LauncherInfo[];
   shortcuts: Shortcut[];
   actions: CommandAction[];
+  projects: ProjectSummary[];
 }
 
 /** Kurze, verständliche Beschreibung eines Schritts (passt zur Beschriftung im Verlauf). */
@@ -98,5 +101,7 @@ export function stepLabel(step: CommandStep, ctx: LabelContext): string {
       return `${step.seconds} Sekunden warten`;
     case "runAction":
       return `Aktion ausführen: ${ctx.actions.find((a) => a.id === step.actionId)?.name ?? "–"}`;
+    case "openProject":
+      return `Projekt öffnen: ${ctx.projects.find((p) => p.id === step.projectId)?.name ?? "–"}`;
   }
 }

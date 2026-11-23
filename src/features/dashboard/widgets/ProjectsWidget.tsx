@@ -1,0 +1,48 @@
+// Dashboard-Widget „Aktive Projekte“: laufende Projekte mit Fortschritt und nächster Fälligkeit.
+import { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { ArrowRight, FolderKanban, Plus } from "lucide-react";
+import { Button, EmptyState } from "../../../components/ui";
+import { useProjects } from "../../../lib/store/projects";
+import { ProjectCard } from "../../projects/ProjectsPage";
+import "../../projects/projects.css";
+
+const MAX_SHOWN = 4;
+
+export function ProjectsWidget() {
+  const navigate = useNavigate();
+  const { projects, loaded, load } = useProjects();
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const active = projects.filter((p) => p.status === "active");
+  if (!loaded) return null;
+  if (active.length === 0) {
+    return (
+      <EmptyState
+        compact
+        icon={<FolderKanban />}
+        title="Keine aktiven Projekte"
+        text="Mods, Videos, eigene Spiele – mit Aufgaben, Notizen und Ordnern an einem Ort."
+        action={
+          <Button size="sm" icon={<Plus />} onClick={() => navigate("/projects")}>
+            Projekte öffnen
+          </Button>
+        }
+      />
+    );
+  }
+
+  return (
+    <div className="dc-prj-widget">
+      {active.slice(0, MAX_SHOWN).map((p) => (
+        <ProjectCard key={p.id} project={p} compact onOpen={() => navigate(`/projects/${p.id}`)} />
+      ))}
+      <button className="dc-prj-widget__more" onClick={() => navigate("/projects")}>
+        {active.length > MAX_SHOWN ? `Alle ${active.length} aktiven Projekte` : "Alle Projekte"} <ArrowRight />
+      </button>
+    </div>
+  );
+}

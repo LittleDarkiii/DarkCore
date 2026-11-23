@@ -555,3 +555,38 @@
     flex-direction: column;
   }
 }
+
+/* ── Widget & Spielprofil ─────────────────── */
+.dc-prj-widget {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-2);
+}
+.dc-prj-widget__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-end;
+  border: none;
+  background: none;
+  color: var(--dc-text-secondary);
+  font: inherit;
+  font-size: var(--dc-text-xs);
+  cursor: pointer;
+}
+.dc-prj-widget__more:hover {
+  color: var(--dc-accent);
+}
+.dc-prj-widget__more svg {
+  width: 12px;
+  height: 12px;
+}
+.dc-prj-gamecard {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--dc-space-3);
+}
+.dc-prj-gamecard__empty {
+  margin: 0;
+  font-size: var(--dc-text-sm);
+}

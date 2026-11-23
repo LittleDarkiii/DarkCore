@@ -363,7 +363,8 @@ export type CommandStep =
   | { type: "startTimer"; label: string; minutes: number }
   | { type: "notify"; title: string; message: string }
   | { type: "wait"; seconds: number }
-  | { type: "runAction"; actionId: number };
+  | { type: "runAction"; actionId: number }
+  | { type: "openProject"; projectId: number };
 
 export type CommandStepType = CommandStep["type"];
 export type ScriptApproval = "notNeeded" | "approved" | "missing" | "changed";

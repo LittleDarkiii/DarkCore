@@ -172,6 +172,23 @@ export function StepFields({ step, onChange, ctx, approval, selfId }: Props) {
         </Field>
       );
 
+    case "openProject":
+      return (
+        <Field
+          label="Projekt"
+          hint={ctx.projects.length === 0 ? "Lege zuerst unter Projekte ein Projekt an." : "Öffnet alle Ordner und Links des Projekts."}
+        >
+          <select className="dc-input" value={step.projectId || ""} onChange={(e) => onChange({ ...step, projectId: num(e.target.value) })}>
+            <option value="">Projekt wählen …</option>
+            {ctx.projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+      );
+
     case "runAction": {
       const others = ctx.actions.filter((a) => a.id !== selfId);
       return (

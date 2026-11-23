@@ -320,6 +320,12 @@ Neue Tabelle `perf_hourly`. Abgeschlossene Stunden werden stündlich aus den Min
 verdichtet den vorhandenen Verlauf sofort. Minutenwerte bleiben 30 Tage, Stundenwerte 365 Tage länger (insgesamt
 395 Tage), zusammen etwa 1 MB. „Leistung pro Spiel“ bleibt bei den Minutenwerten (30 Tage).
 
+### D-050 · Gaming Project Manager als fester Bereich
+Auf Wunsch fester Bereich „Projekte“, kein zuschaltbares Modul, ohne Zeiterfassung. Er braucht keinen
+Hintergrund-Dienst und kostet ohne Nutzung nichts. Eigene Tabellen (`prj_*`, Migration 010). Verknüpft über das
+Dashboard-Widget, das Spielprofil und den COMMAND-Schritt „Projekt öffnen“. Ressourcen vom Typ Programm oder Skript
+werden nie gestartet, nur im Explorer gezeigt. Verworfen: Git-Anbindung, Cloud, Teamfunktionen und ein Datei-Editor.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

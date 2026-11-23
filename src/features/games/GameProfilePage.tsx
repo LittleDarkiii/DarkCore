@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { GameAutomationsCard } from "../command/GameAutomationsCard";
+import { GameProjectsCard } from "../projects/GameProjectsCard";
 import { useModuleEnabled } from "../../lib/modules";
 import {
   AlertTriangle,
@@ -185,6 +186,7 @@ function Profile({ game }: { game: Game }) {
 
         <NotesCard game={game} />
         <SettingsCard gameId={game.id} />
+        <GameProjectsCard game={game} />
         {commandOn && <GameAutomationsCard game={game} untrackable={untrackable} />}
 
         <Card

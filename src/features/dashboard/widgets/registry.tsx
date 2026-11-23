@@ -2,7 +2,8 @@
 // Das Layout (welche Widgets, Reihenfolge, Breite) wird separat gespeichert – siehe layout.ts.
 // Das Customization Studio nutzt dieses Register zum Verschieben, Ein-/Ausblenden und für die Größe.
 import type { ComponentType, ReactNode } from "react";
-import { Clock, Cpu, Gamepad2, NotebookPen, Star, Timer, Zap, Link2, Workflow } from "lucide-react";
+import { Clock, Cpu, FolderKanban, Gamepad2, NotebookPen, Star, Timer, Zap, Link2, Workflow } from "lucide-react";
+import { ProjectsWidget } from "./ProjectsWidget";
 import { isModuleEnabled } from "../../../lib/modules";
 import type { ModuleId, Settings } from "../../../lib/types";
 import { CommandWidget } from "./CommandWidget";
@@ -109,6 +110,16 @@ export const WIDGETS: WidgetDefinition[] = [
     allowedSpans: [3, 4, 6, 8],
     defaultEnabled: false,
     component: NotesWidget,
+  },
+  {
+    id: "projects",
+    title: "Aktive Projekte",
+    description: "Laufende Projekte mit Fortschritt und nächster Fälligkeit",
+    icon: <FolderKanban />,
+    defaultSpan: 4,
+    allowedSpans: [4, 6, 8, 12],
+    defaultEnabled: false,
+    component: ProjectsWidget,
   },
   {
     id: "command",
