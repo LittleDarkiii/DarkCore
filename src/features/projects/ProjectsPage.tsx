@@ -7,15 +7,17 @@ import { useProjects } from "../../lib/store/projects";
 import type { ProjectStatus, ProjectSummary } from "../../lib/types";
 import { dueText, KIND_INFO, STATUS_INFO } from "./meta";
 import { ProjectDialog } from "./ProjectDialog";
+import { StatusBadge } from "./StatusBadge";
 import "./projects.css";
 
 type Filter = "open" | ProjectStatus | "all";
 
-const FILTERS: { id: Filter; label: string }[] = [
-  { id: "open", label: "Laufend" },
-  { id: "idea", label: "Ideen" },
-  { id: "paused", label: "Pausiert" },
-  { id: "done", label: "Fertig" },
+/** `dot` = Status, dessen Farbe der Filter zeigt */
+const FILTERS: { id: Filter; label: string; dot?: ProjectStatus }[] = [
+  { id: "open", label: "Aktiv", dot: "active" },
+  { id: "idea", label: "Ideen", dot: "idea" },
+  { id: "paused", label: "Pausiert", dot: "paused" },
+  { id: "done", label: "Fertig", dot: "done" },
   { id: "all", label: "Alle" },
 ];
 
@@ -56,6 +58,7 @@ export function ProjectsPage() {
         <div className="dc-segmented dc-prj-filter" role="tablist" aria-label="Filter">
           {FILTERS.map((f) => (
             <button key={f.id} role="tab" aria-selected={filter === f.id} className={filter === f.id ? "is-active" : undefined} onClick={() => setFilter(f.id)}>
+              {f.dot && <i className={`dc-prj-dot is-st-${f.dot}`} aria-hidden />}
               {f.label} ({projects.filter((p) => matches(p, f.id)).length})
             </button>
           ))}
@@ -93,17 +96,21 @@ export function ProjectCard({ project: p, onOpen, compact }: { project: ProjectS
   const total = p.tasksTodo + p.tasksDoing + p.tasksDone;
   const pct = total ? Math.round((p.tasksDone / total) * 100) : 0;
   return (
-    <button className={compact ? "dc-prj-card is-compact" : "dc-prj-card"} style={{ ["--prj" as string]: p.color }} onClick={onOpen}>
+    <button
+      className={`dc-prj-card is-st-${p.status}${compact ? " is-compact" : ""}`}
+      style={{ ["--prj" as string]: p.color }}
+      onClick={onOpen}
+      aria-label={`${p.name} – ${STATUS_INFO[p.status].label}`}
+    >
       <span className="dc-prj-card__head">
         <span className="dc-prj-card__icon">
           <Kind />
         </span>
         <span className="dc-prj-card__title">
           <b>{p.name}</b>
-          <small>
-            {KIND_INFO[p.kind].label} · {STATUS_INFO[p.status].label}
-          </small>
+          <small>{KIND_INFO[p.kind].label}</small>
         </span>
+        <StatusBadge status={p.status} size={compact ? "sm" : "md"} />
       </span>
       {!compact && p.description && <span className="dc-prj-card__desc">{p.description}</span>}
       <span className="dc-prj-card__progress" aria-label={`${pct} % erledigt`}>

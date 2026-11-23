@@ -454,12 +454,17 @@ export interface WatchdogRule {
   threshold: number;
 }
 
+/** Speicherplatz-Regel; `mount` leer = alle internen Laufwerke */
+export interface WatchdogDiskRule extends WatchdogRule {
+  mount: string;
+}
+
 /** Temperaturen in °C, RAM in % belegt, Speicherplatz in % frei */
 export interface WatchdogRules {
   cpuTemp: WatchdogRule;
   gpuTemp: WatchdogRule;
   ram: WatchdogRule;
-  disk: WatchdogRule;
+  disks: WatchdogDiskRule[];
 }
 
 export interface NotificationEntry {

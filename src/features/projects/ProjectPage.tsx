@@ -10,8 +10,9 @@ import { useGames } from "../../lib/store/games";
 import { useProjects } from "../../lib/store/projects";
 import { toast } from "../../lib/store/toasts";
 import type { ProjectDetail, ProjectResource, ResourceKind } from "../../lib/types";
-import { KIND_INFO, STATUS_INFO } from "./meta";
+import { KIND_INFO } from "./meta";
 import { ProjectDialog } from "./ProjectDialog";
+import { StatusBadge } from "./StatusBadge";
 import { TaskBoard } from "./TaskBoard";
 import "./projects.css";
 
@@ -67,7 +68,7 @@ export function ProjectPage() {
   };
 
   return (
-    <div className="dc-prj-page" style={{ ["--prj" as string]: p.color }}>
+    <div className={`dc-prj-page is-st-${p.status}`} style={{ ["--prj" as string]: p.color }}>
       <Link to="/projects" className="dc-prj-back">
         <ArrowLeft /> Alle Projekte
       </Link>
@@ -77,8 +78,9 @@ export function ProjectPage() {
           <Kind />
         </span>
         <div className="dc-prj-hero__main">
-          <span className="dc-eyebrow">
-            {KIND_INFO[p.kind].label} · {STATUS_INFO[p.status].label}
+          <span className="dc-prj-hero__meta">
+            <span className="dc-eyebrow">{KIND_INFO[p.kind].label}</span>
+            <StatusBadge status={p.status} />
           </span>
           <h1>{p.name}</h1>
           {p.description && <p>{p.description}</p>}

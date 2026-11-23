@@ -1,5 +1,8 @@
 //! Modul Systemwächter: warnt bei hohen Temperaturen, vollem Arbeitsspeicher und wenig Speicherplatz.
 //!
+//! - Speicherplatz: beliebig viele Regeln (bis 16), jede für ein bestimmtes Laufwerk oder für
+//!   „alle internen Laufwerke“, jeweils mit eigenem Grenzwert.
+//!
 //! - Nutzt die Messwerte des PC Monitors (alle 5 Sekunden) – es wird nichts doppelt gemessen.
 //! - Läuft nur, solange das Modul eingeschaltet ist. Ausgeschaltet meldet es sich beim Monitor ab;
 //!   der Monitor schläft dann wieder, wenn sonst niemand Werte braucht.
@@ -29,14 +32,30 @@ pub struct Rule {
     pub threshold: f64,
 }
 
+/// Speicherplatz-Regel für ein Laufwerk. `mount` leer = alle internen (nicht entfernbaren) Laufwerke.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiskRule {
+    #[serde(default)]
+    pub mount: String,
+    pub enabled: bool,
+    pub threshold: f64,
+}
+
+pub const MAX_DISK_RULES: usize = 16;
+
 /// Alle Regeln. Temperaturen in °C, RAM in % belegt, Speicherplatz in % frei.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Rules {
     pub cpu_temp: Rule,
     pub gpu_temp: Rule,
     pub ram: Rule,
-    pub disk: Rule,
+    #[serde(default)]
+    pub disks: Vec<DiskRule>,
+    /// Alte Einzelregel bis Version 1.2.0 – wird beim Laden in `disks` übernommen und nicht mehr gespeichert.
+    #[serde(default, skip_serializing)]
+    pub disk: Option<Rule>,
 }
 
 impl Default for Rules {
@@ -45,8 +64,19 @@ impl Default for Rules {
             cpu_temp: Rule { enabled: true, threshold: 90.0 },
             gpu_temp: Rule { enabled: true, threshold: 85.0 },
             ram: Rule { enabled: true, threshold: 90.0 },
-            disk: Rule { enabled: true, threshold: 10.0 },
+            disks: vec![DiskRule { mount: String::new(), enabled: true, threshold: 10.0 }],
+            disk: None,
         }
+    }
+}
+
+/// Laufwerksbuchstaben vergleichbar machen: „d:“, „D:\“ und „D:/“ sind dasselbe Laufwerk.
+pub fn normalize_mount(m: &str) -> String {
+    let t = m.trim().trim_end_matches(['\\', '/']).to_uppercase();
+    if t.is_empty() {
+        t
+    } else {
+        format!("{t}\\")
     }
 }
 
@@ -96,19 +126,27 @@ const DISK: Kind = Kind {
     critical: false,
 };
 
+fn clamp_threshold(v: f64, kind: Kind) -> f64 {
+    let v = if v.is_finite() { v } else { kind.range.0 };
+    v.clamp(kind.range.0, kind.range.1).round()
+}
+
 impl Rules {
-    /// Unsinnige Werte (z. B. von Hand in der Datenbank geändert) auf den erlaubten Bereich begrenzen.
+    /// Unsinnige Werte (z. B. von Hand in der Datenbank geändert) auf den erlaubten Bereich begrenzen
+    /// und eine alte Einzelregel für Speicherplatz in die Liste übernehmen.
     pub fn sanitized(mut self) -> Self {
-        for (rule, kind) in [
-            (&mut self.cpu_temp, CPU_TEMP),
-            (&mut self.gpu_temp, GPU_TEMP),
-            (&mut self.ram, RAM),
-            (&mut self.disk, DISK),
-        ] {
-            if !rule.threshold.is_finite() {
-                rule.threshold = kind.range.0;
+        for (rule, kind) in [(&mut self.cpu_temp, CPU_TEMP), (&mut self.gpu_temp, GPU_TEMP), (&mut self.ram, RAM)] {
+            rule.threshold = clamp_threshold(rule.threshold, kind);
+        }
+        if let Some(old) = self.disk.take() {
+            if self.disks.is_empty() {
+                self.disks.push(DiskRule { mount: String::new(), enabled: old.enabled, threshold: old.threshold });
             }
-            rule.threshold = rule.threshold.clamp(kind.range.0, kind.range.1).round();
+        }
+        self.disks.truncate(MAX_DISK_RULES);
+        for d in &mut self.disks {
+            d.mount = normalize_mount(&d.mount);
+            d.threshold = clamp_threshold(d.threshold, DISK);
         }
         self
     }
@@ -231,18 +269,28 @@ impl Evaluator {
                     .into(),
             });
         }
-        for d in s.disks.iter().filter(|d| !d.removable && d.total > 0) {
-            let free = d.available as f64 / d.total as f64 * 100.0;
-            if self.check(&format!("disk:{}", d.mount), DISK, rules.disk, Some(free), now) {
-                let gb = d.available as f64 / 1_073_741_824.0;
-                alerts.push(Alert {
-                    rule: DISK.id,
-                    value: free,
-                    threshold: rules.disk.threshold,
-                    critical: DISK.critical,
-                    title: format!("Systemwächter · Wenig Platz auf {}", d.mount),
-                    body: format!("Nur noch {gb:.1} GB frei ({free:.0} %)."),
-                });
+        for dr in &rules.disks {
+            let rule = Rule { enabled: dr.enabled, threshold: dr.threshold };
+            let target = normalize_mount(&dr.mount);
+            // Alle internen Laufwerke – oder genau das gewählte (dann auch ein externes)
+            let disks = s.disks.iter().filter(|d| {
+                d.total > 0 && if target.is_empty() { !d.removable } else { normalize_mount(&d.mount) == target }
+            });
+            for d in disks {
+                let free = d.available as f64 / d.total as f64 * 100.0;
+                // Schlüssel je Regel UND Laufwerk: zwei Regeln für dasselbe Laufwerk stören sich nicht
+                let key = format!("disk:{target}:{}:{}", dr.threshold, normalize_mount(&d.mount));
+                if self.check(&key, DISK, rule, Some(free), now) {
+                    let gb = d.available as f64 / 1_073_741_824.0;
+                    alerts.push(Alert {
+                        rule: DISK.id,
+                        value: free,
+                        threshold: dr.threshold,
+                        critical: DISK.critical,
+                        title: format!("Systemwächter · Wenig Platz auf {}", d.mount),
+                        body: format!("Nur noch {gb:.1} GB frei ({free:.0} %)."),
+                    });
+                }
             }
         }
         alerts
@@ -317,6 +365,19 @@ mod tests {
     use super::*;
     use crate::monitor::types::{CpuStats, DiskStats, GpuStats, MemoryStats, NetworkStats};
 
+    fn disk(mount: &str, removable: bool, free_pct: f64) -> DiskStats {
+        DiskStats {
+            mount: mount.into(),
+            label: String::new(),
+            kind: "SSD".into(),
+            removable,
+            total: 1000,
+            available: (free_pct * 10.0) as u64,
+            read_bps: 0.0,
+            write_bps: 0.0,
+        }
+    }
+
     fn snap(cpu_temp: Option<f32>, gpu_temp: Option<f32>, ram_pct: f64, disk_free_pct: f64) -> Snapshot {
         Snapshot {
             timestamp: 0,
@@ -345,16 +406,7 @@ mod tests {
                 power_watts: None,
                 fan_percent: None,
             }),
-            disks: vec![DiskStats {
-                mount: "C:\\".into(),
-                label: String::new(),
-                kind: "SSD".into(),
-                removable: false,
-                total: 1000,
-                available: (disk_free_pct * 10.0) as u64,
-                read_bps: 0.0,
-                write_bps: 0.0,
-            }],
+            disks: vec![disk("C:\\", false, disk_free_pct)],
             network: NetworkStats { rx_bps: 0.0, tx_bps: 0.0, rx_session: 0, tx_session: 0 },
         }
     }
@@ -431,13 +483,66 @@ mod tests {
             cpu_temp: Rule { enabled: true, threshold: 500.0 },
             gpu_temp: Rule { enabled: true, threshold: f64::NAN },
             ram: Rule { enabled: true, threshold: 10.0 },
-            disk: Rule { enabled: true, threshold: 75.4 },
+            disks: vec![DiskRule { mount: "d:".into(), enabled: true, threshold: 75.4 }; 20],
+            disk: None,
         }
         .sanitized();
         assert_eq!(r.cpu_temp.threshold, 110.0);
         assert_eq!(r.gpu_temp.threshold, 50.0);
         assert_eq!(r.ram.threshold, 50.0);
-        assert_eq!(r.disk.threshold, 50.0);
+        assert_eq!(r.disks.len(), MAX_DISK_RULES);
+        assert_eq!(r.disks[0].threshold, 50.0);
+        assert_eq!(r.disks[0].mount, "D:\\");
+    }
+
+    #[test]
+    fn old_single_disk_rule_is_migrated() {
+        let old = r#"{"cpuTemp":{"enabled":true,"threshold":90},"gpuTemp":{"enabled":true,"threshold":85},
+            "ram":{"enabled":true,"threshold":90},"disk":{"enabled":false,"threshold":15}}"#;
+        let r = serde_json::from_str::<Rules>(old).unwrap().sanitized();
+        assert_eq!(r.disks, vec![DiskRule { mount: String::new(), enabled: false, threshold: 15.0 }]);
+        // Beim Speichern wird nur noch die neue Liste geschrieben
+        let json = serde_json::to_string(&r).unwrap();
+        assert!(json.contains("\"disks\"") && !json.contains("\"disk\""));
+        // Alle Speicherplatz-Regeln gelöscht → bleibt leer (keine Wiederkehr der Standardregel)
+        let mut none = r.clone();
+        none.disks.clear();
+        let back = serde_json::from_str::<Rules>(&serde_json::to_string(&none).unwrap()).unwrap().sanitized();
+        assert!(back.disks.is_empty());
+    }
+
+    #[test]
+    fn disk_rules_target_the_chosen_drive() {
+        let mut e = Evaluator::default();
+        let rules = Rules {
+            disks: vec![
+                DiskRule { mount: "d:".into(), enabled: true, threshold: 20.0 },
+                DiskRule { mount: "D:\\".into(), enabled: true, threshold: 5.0 },
+            ],
+            ..Rules::default()
+        };
+        let mut s = snap(None, None, 10.0, 3.0); // C: fast voll – wird hier NICHT überwacht
+        s.disks.push(disk("D:\\", false, 15.0));
+        s.disks.push(disk("E:\\", true, 1.0));
+        let alerts = e.evaluate(&rules, &s, 0);
+        assert_eq!(alerts.len(), 1);
+        assert!(alerts[0].title.contains("D:"));
+        assert_eq!(alerts[0].threshold, 20.0);
+        // D: fällt unter 5 % → die zweite Regel für dasselbe Laufwerk meldet sich zusätzlich
+        s.disks[1] = disk("D:\\", false, 4.0);
+        let alerts = e.evaluate(&rules, &s, 1000);
+        assert_eq!(alerts.iter().map(|a| a.threshold).collect::<Vec<_>>(), vec![5.0]);
+    }
+
+    #[test]
+    fn all_drives_rule_skips_removable_but_explicit_rule_checks_it() {
+        let mut e = Evaluator::default();
+        let mut rules = Rules::default();
+        let mut s = snap(None, None, 10.0, 80.0);
+        s.disks.push(disk("E:\\", true, 2.0));
+        assert!(e.evaluate(&rules, &s, 0).is_empty());
+        rules.disks.push(DiskRule { mount: "E:\\".into(), enabled: true, threshold: 10.0 });
+        assert_eq!(e.evaluate(&rules, &s, 1000).len(), 1);
     }
 
     #[test]
@@ -446,7 +551,10 @@ mod tests {
         assert_eq!(load_rules(&db), Rules::default());
         let mut r = Rules::default();
         r.ram.enabled = false;
+        r.disks.push(DiskRule { mount: "D:\\".into(), enabled: true, threshold: 20.0 });
         save_rules(&db, r).unwrap();
-        assert!(!load_rules(&db).ram.enabled);
+        let back = load_rules(&db);
+        assert!(!back.ram.enabled);
+        assert_eq!(back.disks.len(), 2);
     }
 }

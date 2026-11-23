@@ -388,12 +388,6 @@
 .dc-task:hover {
   border-color: var(--dc-border-strong);
 }
-.dc-task.is-high {
-  border-left-color: var(--dc-accent);
-}
-.dc-task.is-low {
-  border-left-color: var(--dc-border);
-}
 .dc-task.is-dragging {
   opacity: 0.4;
 }
@@ -426,30 +420,35 @@
   gap: 6px;
   font-size: var(--dc-text-xs);
 }
-.dc-task__prio {
-  color: var(--dc-text-muted);
-}
-.dc-task__prio.is-high {
-  color: var(--dc-accent-hover);
-  font-weight: 600;
-}
+/* Fälligkeit als Etikett: neutral hell, bald/heute gelb, überfällig rot */
 .dc-task__due {
+  --due: #c9ced8;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  color: var(--dc-text-muted);
+  gap: 4px;
+  padding: 0 7px 0 5px;
+  border: 1px solid color-mix(in srgb, var(--due) 35%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--due) 12%, transparent);
+  color: var(--due);
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
 }
 .dc-task__due svg {
-  width: 11px;
-  height: 11px;
-}
-.dc-task__due.is-overdue {
-  color: var(--dc-accent-hover);
-  font-weight: 600;
+  width: 12px;
+  height: 12px;
 }
 .dc-task__due.is-today,
 .dc-task__due.is-soon {
-  color: var(--dc-warning);
+  --due: var(--dc-warning);
+}
+.dc-task__due.is-overdue {
+  --due: var(--dc-accent-hover);
+  background: color-mix(in srgb, var(--due) 18%, transparent);
+}
+.dc-task.is-done .dc-task__due {
+  opacity: 0.55;
 }
 .dc-task__move {
   display: flex;
@@ -589,4 +588,224 @@
 .dc-prj-gamecard__empty {
   margin: 0;
   font-size: var(--dc-text-sm);
+}
+
+/* ── Status-Farben (Idee · Aktiv · Pausiert · Fertig) ─────────
+   Immer zusammen mit Symbol und Text – nie nur die Farbe. */
+.is-st-idea {
+  --st: #9b6bf2;
+}
+.is-st-active {
+  --st: var(--dc-success);
+}
+.is-st-paused {
+  --st: var(--dc-warning);
+}
+.is-st-done {
+  --st: #4a90da;
+}
+.dc-prj-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 9px 0 7px;
+  border: 1px solid color-mix(in srgb, var(--st) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--st) 14%, transparent);
+  color: color-mix(in srgb, var(--st) 70%, var(--dc-text-primary));
+  font-size: var(--dc-text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dc-prj-status svg {
+  width: 13px;
+  height: 13px;
+  color: var(--st);
+}
+.dc-prj-status.is-sm {
+  height: 20px;
+  padding: 0 7px 0 5px;
+  font-size: 11px;
+}
+.dc-prj-status.is-sm svg {
+  width: 12px;
+  height: 12px;
+}
+.dc-prj-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--st);
+  vertical-align: 1px;
+}
+.dc-prj-filter button {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Karten: Statusstreifen links, dazu je Status ein eigener Charakter */
+.dc-prj-card[class*="is-st-"] {
+  border-left: 3px solid var(--st);
+}
+.dc-prj-card__head .dc-prj-status {
+  margin-left: auto;
+  align-self: flex-start;
+}
+.dc-prj-card.is-st-idea {
+  border-right-style: dashed;
+  border-bottom-style: dashed;
+}
+.dc-prj-card.is-st-paused .dc-prj-card__icon,
+.dc-prj-card.is-st-paused .dc-prj-card__progress {
+  filter: saturate(0.35);
+  opacity: 0.75;
+}
+.dc-prj-card.is-st-done .dc-prj-card__progress i {
+  background: var(--st);
+}
+.dc-prj-card.is-st-done .dc-prj-card__title b {
+  color: var(--dc-text-secondary);
+}
+
+/* Projektseite */
+.dc-prj-hero__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dc-space-2);
+}
+
+/* Dialog: Status-Auswahl */
+.dc-prj-statuspick {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--dc-space-2);
+}
+.dc-prj-statuspick button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 var(--dc-space-2);
+  border: 1px solid var(--dc-border);
+  border-radius: var(--dc-radius-sm);
+  background: var(--dc-bg-secondary);
+  color: var(--dc-text-secondary);
+  font: inherit;
+  font-size: var(--dc-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--dc-dur-fast) var(--dc-ease), background var(--dc-dur-fast) var(--dc-ease);
+}
+.dc-prj-statuspick button svg {
+  width: 15px;
+  height: 15px;
+  color: var(--st);
+}
+.dc-prj-statuspick button:hover {
+  border-color: color-mix(in srgb, var(--st) 50%, transparent);
+  color: var(--dc-text-primary);
+}
+.dc-prj-statuspick button[aria-checked="true"] {
+  border-color: var(--st);
+  background: color-mix(in srgb, var(--st) 16%, transparent);
+  color: var(--dc-text-primary);
+}
+@media (max-width: 520px) {
+  .dc-prj-statuspick {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ── Aufgaben: Spalten- und Prioritätsfarben ─────────────────
+   Offen violett · In Arbeit gelb · Erledigt grün
+   Hoch rot · Normal blau · Niedrig grau – immer mit Symbol und Text. */
+.is-col-todo {
+  --st: #9b6bf2;
+}
+.is-col-doing {
+  --st: var(--dc-warning);
+}
+.is-col-done {
+  --st: var(--dc-success);
+}
+.is-pr-high {
+  --pr: var(--dc-accent);
+}
+.is-pr-normal {
+  --pr: #4a90da;
+}
+.is-pr-low {
+  --pr: #8a94a6;
+}
+.dc-prj-statuspick [class*="is-pr-"] {
+  --st: var(--pr);
+}
+.dc-prj-statuspick.is-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dc-board__col[class*="is-col-"] {
+  border-top: 3px solid var(--st);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--st) 9%, transparent), transparent 140px), var(--dc-bg-secondary);
+}
+.dc-board__col[class*="is-col-"].is-over {
+  border-color: var(--st);
+  border-top-style: solid;
+  background: color-mix(in srgb, var(--st) 10%, var(--dc-bg-secondary));
+}
+.dc-board__head h4 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: color-mix(in srgb, var(--st) 55%, var(--dc-text-primary));
+}
+.dc-board__head h4 svg {
+  width: 14px;
+  height: 14px;
+  color: var(--st);
+}
+.dc-board__head span {
+  background: color-mix(in srgb, var(--st) 18%, transparent);
+  color: color-mix(in srgb, var(--st) 60%, var(--dc-text-primary));
+  font-weight: 600;
+}
+.dc-board__col.is-col-done .dc-board__empty,
+.dc-board__col .dc-board__empty {
+  border-color: color-mix(in srgb, var(--st) 30%, var(--dc-border));
+}
+
+.dc-task[class*="is-pr-"] {
+  border-left-color: var(--pr);
+}
+.dc-task.is-pr-high {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pr) 8%, transparent), transparent 60%), var(--dc-bg-card);
+}
+.dc-task.is-done {
+  border-left-color: color-mix(in srgb, var(--pr) 40%, var(--dc-border));
+  background: var(--dc-bg-card);
+}
+.dc-task__prio {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 6px 0 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pr) 15%, transparent);
+  color: color-mix(in srgb, var(--pr) 65%, var(--dc-text-primary));
+  font-weight: 600;
+  line-height: 18px;
+}
+.dc-task__prio svg {
+  width: 12px;
+  height: 12px;
+  color: var(--pr);
+}
+.dc-task.is-done .dc-task__prio {
+  opacity: 0.55;
 }

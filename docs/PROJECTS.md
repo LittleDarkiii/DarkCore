@@ -6,7 +6,16 @@ Fester Bereich **„Projekte“** im Menü unter „Werkzeuge“, für Mods, Vid
 - **Projekt:**
   - Name, Art (Modding, Content, Entwicklung, Sonstiges), Status (Idee, Aktiv, Pausiert, Fertig), Farbe und Beschreibung
   - kann mit beliebig vielen Spielen verknüpft werden
+  - **Status-Farben (ab 1.2.1):** Idee = violett, Aktiv = grün, Pausiert = gelb, Fertig = blau. Jeder Status hat
+    zusätzlich ein Symbol und seinen Namen, damit er nie nur an der Farbe hängt. Karten zeigen ihn als Etikett und
+    als Streifen links; pausierte Projekte sind etwas blasser, Ideen gestrichelt umrandet. Die Filter haben
+    passende Farbpunkte, im Dialog wird der Status über farbige Knöpfe gewählt.
 - **Aufgaben-Board** mit drei Spalten: Offen, In Arbeit, Erledigt.
+  - **Farben (ab 1.2.1):** Spalten Offen = violett, In Arbeit = gelb, Erledigt = grün (farbiger Kopf mit Symbol).
+    Priorität Hoch = rot, Normal = blau, Niedrig = grau, als Etikett mit Symbol auf jeder Aufgabe und als Streifen
+    links. Im Aufgaben-Dialog werden Spalte und Priorität über farbige Knöpfe gewählt.
+  - Das Fälligkeitsdatum steht als eigenes Etikett auf der Aufgabe: hell, in den nächsten 3 Tagen und heute gelb,
+    überfällig rot.
   - Verschieben per Ziehen & Ablegen oder mit den Pfeilen auf der Karte.
   - Jede Aufgabe kann eine Priorität und ein Fälligkeitsdatum haben. Überfällige Aufgaben sind rot markiert, bald fällige gelb.
 - **Notizen:** werden automatisch gespeichert.

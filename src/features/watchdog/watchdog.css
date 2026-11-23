@@ -158,3 +158,45 @@
 .dc-ntf__tag.is-critical {
   color: var(--dc-accent-hover);
 }
+
+/* ── Speicherplatz: mehrere Regeln ─────────── */
+.dc-wd-disks {
+  grid-column: 1 / -1;
+}
+.dc-wd-disks__empty {
+  margin: 0;
+  font-size: var(--dc-text-sm);
+  color: var(--dc-text-muted);
+}
+.dc-wd-disks__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  gap: var(--dc-space-3);
+}
+.dc-wd-disk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-3);
+  padding: var(--dc-space-3);
+  border: 1px solid var(--dc-border);
+  border-radius: var(--dc-radius-md, 10px);
+  background: var(--dc-bg-elevated, transparent);
+}
+.dc-wd-disk.is-off .dc-wd-rule__threshold {
+  opacity: 0.5;
+}
+.dc-wd-disk__head {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-2);
+}
+.dc-wd-disk__head select {
+  flex: 1;
+  min-width: 0;
+}
+.dc-wd-disk__count {
+  color: var(--dc-text-muted);
+}

@@ -40,7 +40,13 @@ Warnt bei:
 | CPU-Temperatur | 90 °C | 30 s darüber | **sofort** (kritisch) |
 | GPU-Temperatur | 85 °C | 30 s darüber | **sofort** (kritisch) |
 | Arbeitsspeicher | 90 % belegt | 60 s darüber | danach gesammelt |
-| Speicherplatz (je internem Laufwerk) | 10 % frei | sofort | danach gesammelt |
+| Speicherplatz (je Regel: alle internen Laufwerke oder ein gewähltes) | 10 % frei | sofort | danach gesammelt |
+
+**Speicherplatz (ab 1.2.1):** Es gibt beliebig viele Speicherplatz-Warnungen (bis 16). Jede gilt entweder für
+„Alle internen Laufwerke“ oder für genau ein Laufwerk, dann auch für ein externes, und hat ihren eigenen Grenzwert.
+So lassen sich z. B. C: mit 10 % und die Spiele-Festplatte D: mit 20 % überwachen. Ist ein gewähltes Laufwerk
+gerade nicht verbunden, wird die Regel einfach übersprungen. Die alte Einzelregel aus 1.2.0 wird beim ersten
+Laden automatisch als „Alle internen Laufwerke“ übernommen.
 
 Nach einer Warnung kommt die nächste erst, wenn zwei Bedingungen erfüllt sind:
 - Der Wert hat sich deutlich erholt (Temperatur 5 °C, RAM 5 %, Speicher 2 % unter bzw. über dem Grenzwert).

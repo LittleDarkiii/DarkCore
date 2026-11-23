@@ -6,7 +6,7 @@ import { api } from "../../lib/api";
 import { errorText } from "../../lib/format";
 import { toast } from "../../lib/store/toasts";
 import type { ProjectTask, TaskPriority, TaskStatus } from "../../lib/types";
-import { COLUMN_INFO, COLUMNS, dueState, dueText, PRIORITY_INFO } from "./meta";
+import { COLUMN_INFO, COLUMNS, dueState, dueText, PRIORITIES, PRIORITY_INFO } from "./meta";
 
 interface Props {
   projectId: number;
@@ -63,10 +63,11 @@ export function TaskBoard({ projectId, tasks, onChange }: Props) {
     <div className="dc-board">
       {COLUMNS.map((col, ci) => {
         const items = column(col);
+        const ColIcon = COLUMN_INFO[col].icon;
         return (
           <section
             key={col}
-            className={overCol === col ? "dc-board__col is-over" : "dc-board__col"}
+            className={`dc-board__col is-col-${col}${overCol === col ? " is-over" : ""}`}
             onDragOver={(e) => {
               e.preventDefault();
               setOverCol(col);
@@ -76,7 +77,10 @@ export function TaskBoard({ projectId, tasks, onChange }: Props) {
             aria-label={COLUMN_INFO[col].label}
           >
             <header className="dc-board__head">
-              <h4>{COLUMN_INFO[col].label}</h4>
+              <h4>
+                <ColIcon aria-hidden />
+                {COLUMN_INFO[col].label}
+              </h4>
               <span>{items.length}</span>
             </header>
 
@@ -101,7 +105,7 @@ export function TaskBoard({ projectId, tasks, onChange }: Props) {
                 return (
                   <li
                     key={t.id}
-                    className={["dc-task", `is-${t.priority}`, dragId === t.id && "is-dragging", t.status === "done" && "is-done"].filter(Boolean).join(" ")}
+                    className={["dc-task", `is-pr-${t.priority}`, dragId === t.id && "is-dragging", t.status === "done" && "is-done"].filter(Boolean).join(" ")}
                     draggable
                     onDragStart={(e) => {
                       setDragId(t.id);
@@ -117,16 +121,14 @@ export function TaskBoard({ projectId, tasks, onChange }: Props) {
                   >
                     <button className="dc-task__main" onClick={() => setEditing(t)} title="Bearbeiten">
                       <b>{t.title}</b>
-                      {(t.dueDate || t.priority !== "normal") && (
-                        <span className="dc-task__meta">
-                          {t.priority !== "normal" && <span className={`dc-task__prio is-${t.priority}`}>{PRIORITY_INFO[t.priority].label}</span>}
-                          {t.dueDate && (
-                            <span className={state ? `dc-task__due is-${state}` : "dc-task__due"}>
-                              <CalendarClock /> {t.status === "done" ? t.dueDate.split("-").reverse().join(".") : dueText(t.dueDate)}
-                            </span>
-                          )}
-                        </span>
-                      )}
+                      <span className="dc-task__meta">
+                        <PriorityTag priority={t.priority} />
+                        {t.dueDate && (
+                          <span className={state ? `dc-task__due is-${state}` : "dc-task__due"} title={`Fällig am ${t.dueDate.split("-").reverse().join(".")}`}>
+                            <CalendarClock /> {t.status === "done" ? t.dueDate.split("-").reverse().join(".") : dueText(t.dueDate)}
+                          </span>
+                        )}
+                      </span>
                     </button>
                     <span className="dc-task__move">
                       {ci > 0 && (
@@ -228,29 +230,35 @@ function TaskDialog({
           <Field label="Details" hint="Optional">
             <textarea className="dc-input dc-prj-desc" value={details} maxLength={2000} onChange={(e) => setDetails(e.target.value)} />
           </Field>
-          <div className="dc-prj-form__row">
-            <Field label="Spalte">
-              <select className="dc-input" value={status} onChange={(e) => setStatus(e.target.value as TaskStatus)}>
-                {COLUMNS.map((c) => (
-                  <option key={c} value={c}>
+          <Field label="Spalte">
+            <div className="dc-prj-statuspick is-3" role="radiogroup" aria-label="Spalte">
+              {COLUMNS.map((c) => {
+                const Icon = COLUMN_INFO[c].icon;
+                return (
+                  <button key={c} type="button" role="radio" aria-checked={status === c} className={`is-col-${c}`} onClick={() => setStatus(c)}>
+                    <Icon aria-hidden />
                     {COLUMN_INFO[c].label}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Priorität">
-              <select className="dc-input" value={priority} onChange={(e) => setPriority(e.target.value as TaskPriority)}>
-                {(Object.keys(PRIORITY_INFO) as TaskPriority[]).map((p) => (
-                  <option key={p} value={p}>
+                  </button>
+                );
+              })}
+            </div>
+          </Field>
+          <Field label="Priorität">
+            <div className="dc-prj-statuspick is-3" role="radiogroup" aria-label="Priorität">
+              {PRIORITIES.map((p) => {
+                const Icon = PRIORITY_INFO[p].icon;
+                return (
+                  <button key={p} type="button" role="radio" aria-checked={priority === p} className={`is-pr-${p}`} onClick={() => setPriority(p)}>
+                    <Icon aria-hidden />
                     {PRIORITY_INFO[p].label}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Fällig am" hint="Optional">
-              <input className="dc-input" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
-            </Field>
-          </div>
+                  </button>
+                );
+              })}
+            </div>
+          </Field>
+          <Field label="Fällig am" hint="Optional">
+            <input className="dc-input" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
+          </Field>
         </div>
       </Modal>
       <ConfirmDialog
@@ -271,5 +279,15 @@ function TaskDialog({
         onClose={() => setConfirm(false)}
       />
     </>
+  );
+}
+
+function PriorityTag({ priority }: { priority: TaskPriority }) {
+  const { label, icon: Icon } = PRIORITY_INFO[priority];
+  return (
+    <span className={`dc-task__prio is-pr-${priority}`} title={`Priorität: ${label}`}>
+      <Icon aria-hidden />
+      {label}
+    </span>
   );
 }

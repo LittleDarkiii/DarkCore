@@ -7,7 +7,7 @@ import { errorText } from "../../lib/format";
 import { useGames } from "../../lib/store/games";
 import { toast } from "../../lib/store/toasts";
 import type { Project, ProjectKind, ProjectStatus } from "../../lib/types";
-import { KIND_INFO, PROJECT_COLORS, STATUS_INFO } from "./meta";
+import { KIND_INFO, PROJECT_COLORS, STATUS_INFO, STATUSES } from "./meta";
 
 interface Props {
   open: boolean;
@@ -86,26 +86,28 @@ export function ProjectDialog({ open, project, presetGameId, onClose, onSaved }:
         <Field label="Name" required>
           <input className="dc-input" value={name} maxLength={80} placeholder="z. B. Skyrim-Texturenpaket" onChange={(e) => setName(e.target.value)} />
         </Field>
-        <div className="dc-prj-form__row">
-          <Field label="Art">
-            <select className="dc-input" value={kind} onChange={(e) => setKind(e.target.value as ProjectKind)}>
-              {(Object.keys(KIND_INFO) as ProjectKind[]).map((k) => (
-                <option key={k} value={k}>
-                  {KIND_INFO[k].label}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Status">
-            <select className="dc-input" value={status} onChange={(e) => setStatus(e.target.value as ProjectStatus)}>
-              {(Object.keys(STATUS_INFO) as ProjectStatus[]).map((s) => (
-                <option key={s} value={s}>
+        <Field label="Art">
+          <select className="dc-input" value={kind} onChange={(e) => setKind(e.target.value as ProjectKind)}>
+            {(Object.keys(KIND_INFO) as ProjectKind[]).map((k) => (
+              <option key={k} value={k}>
+                {KIND_INFO[k].label}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Status" hint={STATUS_INFO[status].hint}>
+          <div className="dc-prj-statuspick" role="radiogroup" aria-label="Status">
+            {STATUSES.map((s) => {
+              const Icon = STATUS_INFO[s].icon;
+              return (
+                <button key={s} type="button" role="radio" aria-checked={status === s} className={`is-st-${s}`} onClick={() => setStatus(s)}>
+                  <Icon aria-hidden />
                   {STATUS_INFO[s].label}
-                </option>
-              ))}
-            </select>
-          </Field>
-        </div>
+                </button>
+              );
+            })}
+          </div>
+        </Field>
         <Field label="Farbe">
           <div className="dc-prj-colors" role="radiogroup" aria-label="Farbe">
             {PROJECT_COLORS.map((c) => (

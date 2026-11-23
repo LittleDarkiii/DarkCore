@@ -326,6 +326,19 @@ Hintergrund-Dienst und kostet ohne Nutzung nichts. Eigene Tabellen (`prj_*`, Mig
 Dashboard-Widget, das Spielprofil und den COMMAND-Schritt „Projekt öffnen“. Ressourcen vom Typ Programm oder Skript
 werden nie gestartet, nur im Explorer gezeigt. Verworfen: Git-Anbindung, Cloud, Teamfunktionen und ein Datei-Editor.
 
+### D-051 · Speicherplatz-Warnungen je Laufwerk (1.2.1)
+Statt einer Regel für alle Laufwerke eine Liste `disks` (höchstens 16) mit `mount` (leer = alle internen Laufwerke)
+und eigenem Grenzwert. Ein gewähltes Laufwerk wird auch geprüft, wenn es extern ist. Laufwerksbuchstaben werden
+vereinheitlicht („d:“ = „D:\“). Die alte Einzelregel `disk` wird beim Laden übernommen und nicht mehr gespeichert;
+löscht jemand alle Regeln, bleibt die Liste leer. Jede Regel hat ihren eigenen Warnzustand, so dass sich zwei
+Regeln für dasselbe Laufwerk nicht gegenseitig blockieren.
+
+### D-052 · Farben für den Projekt-Status (1.2.1)
+Die Projektfarbe (oben) bleibt die Wahl des Nutzers; der Status bekommt eigene Farben (Idee violett, Aktiv grün,
+Pausiert gelb, Fertig blau) als Etikett mit Symbol und Text sowie als Streifen links. Farbe allein trägt nie die
+Bedeutung. Der Filter „Laufend“ heißt jetzt passend „Aktiv“. Aufgaben: Spalten Offen violett, In Arbeit gelb,
+Erledigt grün; Priorität Hoch rot, Normal blau, Niedrig grau. Die Priorität wird jetzt auch bei „Normal“ angezeigt.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.
