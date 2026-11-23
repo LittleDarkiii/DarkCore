@@ -329,3 +329,10 @@ p { margin: 0; }
 @media (max-width: 420px) {
   .rules { grid-template-columns: 1fr; }
 }
+
+/* ── Hervorgehobene neue Funktion ─────────── */
+.feature--new { border-color: rgba(224, 68, 68, 0.45); background: radial-gradient(ellipse at 100% 0%, rgba(224, 68, 68, 0.1), transparent 60%), var(--card); }
+.feature__badge {
+  display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; vertical-align: 3px;
+  background: var(--accent-soft); color: var(--accent-hover); font: 600 11px/1.4 var(--ui); letter-spacing: 0.04em; text-transform: uppercase;
+}
