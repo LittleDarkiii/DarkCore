@@ -13,6 +13,8 @@ import { GamesPage } from "../features/games/GamesPage";
 import { CustomizationPage } from "../features/customization/CustomizationPage";
 import { LaunchersPage } from "../features/launchers/LaunchersPage";
 import { PerformancePage } from "../features/performance/PerformancePage";
+import { ProjectPage } from "../features/projects/ProjectPage";
+import { ProjectsPage } from "../features/projects/ProjectsPage";
 import { MonitorPage } from "../features/monitor/MonitorPage";
 import { ToolsPage } from "../features/tools/ToolsPage";
 import { WatchdogPage } from "../features/watchdog/WatchdogPage";
@@ -36,6 +38,7 @@ const PAGES: Record<string, ComponentType> = {
   launchers: LaunchersPage,
   monitor: MonitorPage,
   performance: PerformancePage,
+  projects: ProjectsPage,
   statistics: StatisticsPage,
   tools: ToolsPage,
   watchdog: WatchdogPage,
@@ -143,6 +146,7 @@ export function App() {
             );
           })}
           <Route path="/games/:id" element={<GameProfilePage />} />
+          <Route path="/projects/:id" element={<ProjectPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

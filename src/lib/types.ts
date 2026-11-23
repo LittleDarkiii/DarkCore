@@ -481,3 +481,79 @@ export interface ProcessInfo {
   memory: number;
   exe: string | null;
 }
+
+// ── Gaming Project Manager ──────────────────────────────────
+
+export type ProjectKind = "modding" | "content" | "dev" | "other";
+export type ProjectStatus = "idea" | "active" | "paused" | "done";
+export type TaskStatus = "todo" | "doing" | "done";
+export type TaskPriority = "low" | "normal" | "high";
+
+export interface Project {
+  id: number;
+  name: string;
+  kind: ProjectKind;
+  status: ProjectStatus;
+  color: string;
+  description: string;
+  notes: string;
+  gameIds: number[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProjectInput {
+  name: string;
+  kind: ProjectKind;
+  status: ProjectStatus;
+  color: string;
+  description: string;
+  gameIds: number[];
+}
+
+export interface ProjectSummary extends Project {
+  tasksTodo: number;
+  tasksDoing: number;
+  tasksDone: number;
+  tasksOverdue: number;
+  /** [Titel, Datum] der nächsten fälligen offenen Aufgabe */
+  nextDue: [string, string] | null;
+  resources: number;
+}
+
+export interface ProjectTask {
+  id: number;
+  projectId: number;
+  title: string;
+  details: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  dueDate: string | null;
+  position: number;
+  createdAt: string;
+  completedAt: string | null;
+}
+
+export interface TaskInput {
+  title: string;
+  details: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  dueDate: string | null;
+}
+
+export type ResourceKind = "folder" | "file" | "url";
+
+export interface ProjectResource {
+  id: number;
+  projectId: number;
+  kind: ResourceKind;
+  label: string;
+  target: string;
+}
+
+export interface ProjectDetail {
+  project: Project;
+  tasks: ProjectTask[];
+  resources: ProjectResource[];
+}

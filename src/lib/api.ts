@@ -31,6 +31,15 @@ import type {
   SavedLayout,
   PlaySession,
   ProcessInfo,
+  Project,
+  ProjectDetail,
+  ProjectInput,
+  ProjectResource,
+  ProjectSummary,
+  ProjectTask,
+  ResourceKind,
+  TaskInput,
+  TaskStatus,
   Screenshot,
   ScreenshotSource,
   Settings,
@@ -83,6 +92,25 @@ export const api = {
   commandListRuns: (actionId?: number, limit = 100) =>
     invoke<CommandRun[]>("command_list_runs", { actionId: actionId ?? null, limit }),
   commandClearRuns: () => invoke<number>("command_clear_runs"),
+
+  // Gaming Project Manager
+  projectsList: () => invoke<ProjectSummary[]>("projects_list"),
+  projectsForGame: (gameId: number) => invoke<ProjectSummary[]>("projects_for_game", { gameId }),
+  projectGet: (id: number) => invoke<ProjectDetail>("project_get", { id }),
+  projectCreate: (input: ProjectInput) => invoke<Project>("project_create", { input }),
+  projectUpdate: (id: number, input: ProjectInput) => invoke<Project>("project_update", { id, input }),
+  projectSetNotes: (id: number, notes: string) => invoke<void>("project_set_notes", { id, notes }),
+  projectDelete: (id: number) => invoke<void>("project_delete", { id }),
+  projectOpen: (id: number) => invoke<number>("project_open", { id }),
+  taskCreate: (projectId: number, input: TaskInput) => invoke<ProjectTask>("task_create", { projectId, input }),
+  taskUpdate: (id: number, input: TaskInput) => invoke<ProjectTask>("task_update", { id, input }),
+  taskArrange: (projectId: number, status: TaskStatus, ids: number[]) =>
+    invoke<ProjectTask[]>("task_arrange", { projectId, status, ids }),
+  taskDelete: (id: number) => invoke<void>("task_delete", { id }),
+  resourceAdd: (projectId: number, input: { kind: ResourceKind; label: string; target: string }) =>
+    invoke<ProjectResource>("resource_add", { projectId, input }),
+  resourceDelete: (id: number) => invoke<void>("resource_delete", { id }),
+  resourceOpen: (id: number) => invoke<void>("resource_open", { id }),
 
   // Systemwächter & Mitteilungsverlauf
   watchdogGetRules: () => invoke<WatchdogRules>("watchdog_get_rules"),

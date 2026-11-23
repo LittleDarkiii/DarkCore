@@ -13,6 +13,7 @@ import {
   Rocket,
   Settings,
   Activity,
+  FolderKanban,
   Workflow,
   Wrench,
 } from "lucide-react";
@@ -148,6 +149,16 @@ export const NAV_ITEMS: NavItem[] = [
       "Ordner-Schnellzugriffe und Discord-Verknüpfung",
       "Eigene Schnellzugriffe",
     ],
+  },
+  {
+    id: "projects",
+    path: "/projects",
+    label: "Projekte",
+    icon: FolderKanban,
+    group: "Werkzeuge",
+    phase: 12,
+    summary: "Gaming-Projekte mit Aufgaben, Notizen, Ordnern und Links.",
+    planned: [],
   },
   {
     id: "command",
