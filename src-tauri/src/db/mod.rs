@@ -5,6 +5,7 @@ pub mod layouts;
 pub mod migrations;
 pub mod notes;
 pub mod perf;
+pub mod projects;
 pub mod sessions;
 pub mod settings;
 pub mod shortcuts;

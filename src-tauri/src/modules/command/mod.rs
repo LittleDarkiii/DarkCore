@@ -253,6 +253,7 @@ impl Executor for RealExecutor {
                 }
                 Ok(())
             }
+            Step::OpenProject { project_id } => commands::projects::open_project(&db, *project_id).map(|_| ()).map_err(text),
             Step::RunAction { .. } => Err("Interner Fehler: verschachtelte Aktion".into()),
         }
     }
@@ -288,6 +289,10 @@ pub fn step_label(db: &Database, step: &Step) -> String {
         Step::StartTimer { minutes, .. } => format!("Timer starten: {minutes} Min."),
         Step::Notify { title, .. } => format!("Benachrichtigung: {title}"),
         Step::Wait { seconds } => format!("{seconds} Sekunden warten"),
+        Step::OpenProject { project_id } => format!(
+            "Projekt öffnen: {}",
+            crate::db::projects::get(db, *project_id).map(|p| p.name).unwrap_or_else(|_| "(gelöscht)".into())
+        ),
         Step::RunAction { action_id } => format!(
             "Aktion ausführen: {}",
             model::get_action(db, *action_id).map(|a| a.name).unwrap_or_else(|_| "(gelöscht)".into())

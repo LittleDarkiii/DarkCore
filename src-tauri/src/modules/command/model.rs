@@ -65,6 +65,9 @@ pub enum Step {
     Wait { seconds: i64 },
     #[serde(rename_all = "camelCase")]
     RunAction { action_id: i64 },
+    /// Öffnet alle Ordner und Links eines Projekts aus dem Project Manager
+    #[serde(rename_all = "camelCase")]
+    OpenProject { project_id: i64 },
 }
 
 fn extension(path: &str) -> String {
@@ -193,6 +196,7 @@ fn validate_step(step: Step, index: usize, stored: Option<&Step>) -> AppResult<S
             Step::Wait { seconds }
         }
         Step::RunAction { action_id } if action_id > 0 => Step::RunAction { action_id },
+        Step::OpenProject { project_id } if project_id > 0 => Step::OpenProject { project_id },
         _ => return Err(at("Bitte eine Auswahl treffen".into())),
     };
     Ok(step)

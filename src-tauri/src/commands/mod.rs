@@ -8,6 +8,7 @@ pub mod launchers;
 pub mod modules;
 pub mod monitor;
 pub mod performance;
+pub mod projects;
 pub mod stats;
 pub mod system;
 pub mod tools;
