@@ -30,6 +30,8 @@
     <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16m0 4v-4h-4"/></symbol>
     <symbol id="i-house" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-6h4v6"/></symbol>
+    <symbol id="i-workflow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M6.5 10v3a2 2 0 0 0 2 2H14"/></symbol>
+    <symbol id="i-radar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.07 4.93A10 10 0 1 0 22 12"/><path d="M16.24 7.76A6 6 0 1 0 18 12"/><path d="M12 12l7-7"/><circle cx="12" cy="12" r="1.5"/></symbol>
     <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9S14.5 18.5 12 21c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/></symbol>
   </defs>
 </svg>
@@ -38,8 +40,9 @@
   <div class="wrap nav__inner">
     <a class="brand" href="#top"><img src="assets/icon.png" alt="" width="28" height="28">DARKCORE</a>
     <nav class="nav__links" aria-label="Hauptnavigation">
-      <a href="#was-ist-darkcore">Was ist DARKCORE?</a>
+      <a href="#was-ist-darkcore">Über</a>
       <a href="#funktionen">Funktionen</a>
+      <a href="#module">COMMAND</a>
       <a href="#datenschutz">Deine Daten</a>
       <a href="#download">Download</a>
       <a href="#installation">Installation</a>
@@ -157,7 +160,7 @@
       <div class="section__head">
         <p class="eyebrow">Funktionen</p>
         <h2>Alles, was du beim Zocken brauchst.</h2>
-        <p class="muted">Acht Bereiche, eine Oberfläche, komplett auf Deutsch.</p>
+        <p class="muted">Alles in einer Oberfläche, komplett auf Deutsch.</p>
       </div>
       <div class="features">
         <article class="feature">
@@ -186,8 +189,8 @@
           <p>Live-Werte von CPU, Grafikkarte, Arbeitsspeicher, Laufwerken und Netzwerk mit Verlaufsdiagrammen.</p>
           <ul>
             <li>Ausführliche GPU-Werte bei NVIDIA-Karten</li>
-            <li>Verläufe speichern und später vergleichen</li>
-            <li>Zeigt „Nicht verfügbar“ statt erfundener Werte</li>
+            <li>Prozessübersicht mit CPU- und RAM-Verbrauch</li>
+            <li>Verläufe bis zu einem Jahr</li>
           </ul>
         </article>
         <article class="feature">
@@ -232,7 +235,7 @@
         <article class="feature">
           <div class="feature__icon"><svg aria-hidden="true"><use href="#i-refresh"/></svg></div>
           <h3>Automatische Updates</h3>
-          <p>DARKCORE prüft beim Start, ob es eine neue Version gibt, und zeigt dir die Neuerungen.</p>
+          <p>DARKCORE prüft beim Start und danach alle 6 Stunden, ob es eine neue Version gibt, und zeigt dir die Neuerungen.</p>
           <ul>
             <li>Jedes Update ist digital signiert</li>
             <li>Installation mit einem Klick, ohne Datenverlust</li>
@@ -246,6 +249,76 @@
           <ul>
             <li>Autostart ein- und ausschaltbar</li>
             <li>Ein zweiter Start öffnet nur das vorhandene Fenster</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Module: COMMAND & Systemwächter ─────────── -->
+  <section class="section" id="module">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="eyebrow">Neu in 1.1 · Module</p>
+        <h2>DARKCORE COMMAND und Systemwächter.</h2>
+        <p class="muted">
+          Zwei Erweiterungen, die du nur bei Bedarf einschaltest. Ausgeschaltet tauchen sie nicht im Menü auf und
+          laufen nicht im Hintergrund. Einschalten unter <b>Einstellungen → Module</b>, natürlich ebenfalls kostenlos.
+        </p>
+      </div>
+
+      <div class="modules">
+        <article class="module">
+          <header class="module__head">
+            <span class="module__icon"><svg aria-hidden="true"><use href="#i-workflow"/></svg></span>
+            <div>
+              <h3>COMMAND</h3>
+              <span>Eigene Aktionen und Automatisierungen</span>
+            </div>
+          </header>
+          <p>
+            Bündle mehrere Schritte zu einer Aktion und starte sie mit einem Klick oder ganz automatisch, wenn ein Spiel
+            startet oder endet. Die Schritte laufen strikt nacheinander.
+          </p>
+          <ol class="flow" aria-label="Beispiel-Aktion Gaming starten">
+            <li><b>1</b>Discord öffnen</li>
+            <li><b>2</b>Riot Client starten</li>
+            <li><b>3</b>10 Sekunden warten</li>
+            <li><b>4</b>VALORANT starten</li>
+            <li><b>5</b>Timer auf 2 Stunden</li>
+          </ol>
+          <ul>
+            <li>Bis zu 25 Schritte: Spiele, Launcher, Programme, Links, Ordner, Timer, Mitteilungen, Wartezeiten</li>
+            <li>Automatisch beim Spielstart oder Spielende, für ein Spiel, eine Kategorie oder jedes Spiel</li>
+            <li>Bedingung beim Spielende, z. B. „nur wenn mindestens 30 Minuten gespielt“</li>
+            <li>Verlauf aller Ausführungen, Dashboard-Widget und eigener Abschnitt im Spielprofil</li>
+            <li>Eigene Skripte nur nach deiner ausdrücklichen Freigabe, ohne Administratorrechte</li>
+          </ul>
+        </article>
+
+        <article class="module">
+          <header class="module__head">
+            <span class="module__icon"><svg aria-hidden="true"><use href="#i-radar"/></svg></span>
+            <div>
+              <h3>Systemwächter</h3>
+              <span>Warnt, bevor es kritisch wird</span>
+            </div>
+          </header>
+          <p>
+            Behält deinen PC im Hintergrund im Blick und meldet sich, wenn etwas aus dem Ruder läuft. Die Grenzwerte
+            legst du selbst fest.
+          </p>
+          <div class="rules">
+            <div><b>CPU-Temperatur</b><span>Standard 90 °C · sofort, auch im Spiel</span></div>
+            <div><b>GPU-Temperatur</b><span>Standard 85 °C · sofort, auch im Spiel</span></div>
+            <div><b>Arbeitsspeicher</b><span>Standard ab 90 % belegt</span></div>
+            <div><b>Speicherplatz</b><span>Standard ab 10 % frei</span></div>
+          </div>
+          <ul>
+            <li>Warnt erst, wenn ein Wert eine Weile zu hoch ist, kurze Spitzen lösen nichts aus</li>
+            <li>Keine Warnungsflut: Die nächste Meldung kommt erst, wenn sich der Wert erholt hat</li>
+            <li>Nutzt die Messwerte des PC Monitors, es wird nichts doppelt gemessen</li>
+            <li>Weniger dringende Hinweise kommen gesammelt nach dem Spiel</li>
           </ul>
         </article>
       </div>
@@ -300,6 +373,7 @@
           <ul>
             <li><b>Bibliothek, Spielzeiten, Notizen und Einstellungen</b> liegen in einer Datenbank in deinem Windows-Benutzerordner.</li>
             <li><b>Cover und Backups</b> werden ebenfalls nur lokal gespeichert.</li>
+            <li><b>COMMAND und Systemwächter</b> arbeiten komplett auf deinem PC und schicken nichts ins Internet.</li>
             <li><b>Kein Anti-Cheat-Risiko:</b> DARKCORE installiert keinen Treiber und greift nicht in Spiele ein. Es liest nur, welche Programme laufen.</li>
           </ul>
         </div>
@@ -396,6 +470,15 @@
           <p>
             Nein. DARKCORE ist kostenlos und bleibt es. Es gibt keine Premium-Version, kein Abo, keine bezahlten
             Funktionen und keine Werbung. Du bekommst den vollen Funktionsumfang.
+          </p>
+        </details>
+        <details>
+          <summary>Was sind COMMAND und der Systemwächter?</summary>
+          <p>
+            Zwei optionale Module in DARKCORE. Mit COMMAND baust du eigene Aktionen, zum Beispiel „Discord, Launcher und
+            Spiel auf einmal starten“, auch automatisch beim Spielstart. Der Systemwächter warnt bei zu hohen Temperaturen,
+            vollem Arbeitsspeicher oder knappem Speicherplatz. Beide sind anfangs aus und lassen sich unter
+            <b>Einstellungen → Module</b> einschalten.
           </p>
         </details>
         <details>
