@@ -90,10 +90,11 @@ Write-Host "Veröffentlicht: https://github.com/$Repo/releases/tag/$tag" -Foregr
 
 # 6. Kontrolle: Sehen App und Website die neue Version? (GitHub braucht manchmal einige Sekunden)
 $seen = $null
-foreach ($try in 1..6) {
-    try { $seen = (Invoke-RestMethod -Uri $latestUrl -TimeoutSec 15 -Headers @{ "Cache-Control" = "no-cache" }).version } catch { }
+# Bis zu 2 Minuten warten: GitHub stellt „latest“ manchmal erst nach einer Weile um (1.1.0: etwa 1 Minute)
+foreach ($try in 1..12) {
+    try { $seen = (Invoke-RestMethod -Uri "$($latestUrl)?t=$try$(Get-Random)" -TimeoutSec 15 -Headers @{ "Cache-Control" = "no-cache" }).version } catch { }
     if ($seen -eq $version) { break }
-    Start-Sleep -Seconds 5
+    Start-Sleep -Seconds 10
 }
 if ($seen -eq $version) {
     Write-Host "Update-Adresse liefert $version – installierte DARKCORE-Versionen finden das Update." -ForegroundColor Green
