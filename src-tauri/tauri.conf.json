@@ -21,7 +21,8 @@
         "center": true,
         "decorations": false,
         "shadow": true,
-        "backgroundColor": "#090909"
+        "backgroundColor": "#090909",
+        "dragDropEnabled": false
       }
     ],
     "security": {

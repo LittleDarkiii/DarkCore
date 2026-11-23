@@ -318,3 +318,20 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Verschieben per Pfeil (zusätzlich zum Ziehen am Griff) */
+.dc-wlist__item {
+  cursor: grab;
+}
+.dc-wlist__order {
+  display: inline-flex;
+  flex: none;
+}
+.dc-wlist__order .dc-iconbtn {
+  width: 26px;
+  height: 26px;
+}
+.dc-wlist__order svg {
+  width: 14px;
+  height: 14px;
+}

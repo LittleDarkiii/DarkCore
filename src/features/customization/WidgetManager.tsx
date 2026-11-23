@@ -1,6 +1,6 @@
 // Widgets verwalten: Reihenfolge per Ziehen, ein-/ausblenden, Größe wählen – mit Live-Vorschau.
 import { useMemo, useState } from "react";
-import { Eye, EyeOff, GripVertical, LayoutGrid, RotateCcw } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical, LayoutGrid, RotateCcw } from "lucide-react";
 import { Button, Card } from "../../components/ui";
 import { useSetting, useSettings } from "../../lib/store/settings";
 import { toast } from "../../lib/store/toasts";
@@ -30,6 +30,12 @@ export function WidgetManager() {
 
   const values = useSettings((s) => s.values);
   const visibleCount = layout.widgets.filter((w) => w.enabled && isWidgetAvailable(w.id, values)).length;
+  // Verschieben per Pfeil: nur über sichtbare Einträge springen (Widgets ausgeschalteter Module zählen nicht)
+  const shown = layout.widgets.map((w, i) => (isWidgetAvailable(w.id, values) ? i : -1)).filter((i) => i >= 0);
+  const firstIndex = shown[0];
+  const lastIndex = shown[shown.length - 1];
+  const prevIndex = (i: number) => shown[Math.max(0, shown.indexOf(i) - 1)];
+  const nextIndex = (i: number) => shown[Math.min(shown.length - 1, shown.indexOf(i) + 1)];
 
   return (
     <Card
@@ -51,7 +57,7 @@ export function WidgetManager() {
       }
     >
       <p className="dc-studio__hint">
-        Ziehe Widgets am Griff in die gewünschte Reihenfolge, blende sie ein oder aus und wähle ihre Breite. Änderungen
+        Ziehe Widgets am Griff oder mit den Pfeilen in die gewünschte Reihenfolge, blende sie ein oder aus und wähle ihre Breite. Änderungen
         wirken sofort auf dem Dashboard.
       </p>
 
@@ -75,6 +81,7 @@ export function WidgetManager() {
                 draggable
                 onDragStart={(e) => {
                   setDragIndex(i);
+                  e.dataTransfer.setData("text/plain", w.id);
                   e.dataTransfer.effectAllowed = "move";
                 }}
                 onDragOver={(e) => {
@@ -100,6 +107,14 @@ export function WidgetManager() {
                   <b>{def.title}</b>
                   <span>{def.description}</span>
                 </div>
+                <span className="dc-wlist__order">
+                  <button className="dc-iconbtn" title="Nach oben" disabled={i === firstIndex} onClick={() => save(moveWidget(layout, i, prevIndex(i)))}>
+                    <ArrowUp />
+                  </button>
+                  <button className="dc-iconbtn" title="Nach unten" disabled={i === lastIndex} onClick={() => save(moveWidget(layout, i, nextIndex(i)))}>
+                    <ArrowDown />
+                  </button>
+                </span>
                 <div className="dc-segmented dc-wlist__size" aria-label="Breite">
                   {def.allowedSpans.map((s) => (
                     <button
