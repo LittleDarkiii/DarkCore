@@ -55,9 +55,10 @@ pub trait ModuleService: Send {
 }
 
 /// Startet den Dienst eines Moduls (falls es einen braucht).
-fn start_service(_app: &AppHandle, id: ModuleId) -> Option<Box<dyn ModuleService>> {
+fn start_service(app: &AppHandle, id: ModuleId) -> Option<Box<dyn ModuleService>> {
     match id {
-        ModuleId::Command => None,
+        // Wartet auf Spielstart/-ende und startet passende Aktionen
+        ModuleId::Command => command::triggers::TriggerService::start(app.clone()).map(|s| Box::new(s) as Box<dyn ModuleService>),
         ModuleId::Watchdog => None,
     }
 }

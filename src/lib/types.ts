@@ -380,6 +380,25 @@ export interface CommandAction {
   /** Freigabe-Stand je Schritt (nur bei Skripten relevant) */
   scriptApprovals: ScriptApproval[];
   running: boolean;
+  triggers: CommandTrigger[];
+}
+
+export type TriggerEvent = "gameStart" | "gameEnd";
+export type TriggerScope = "game" | "category" | "any";
+
+export interface CommandTriggerInput {
+  event: TriggerEvent;
+  scope: TriggerScope;
+  gameId: number | null;
+  category: string | null;
+  /** Nur bei Spielende: Mindestspielzeit in Minuten (0 = immer) */
+  minMinutes: number;
+  enabled: boolean;
+}
+
+export interface CommandTrigger extends CommandTriggerInput {
+  id: number;
+  actionId: number;
 }
 
 export interface CommandActionInput {

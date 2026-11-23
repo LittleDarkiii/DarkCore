@@ -4,7 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { create } from "zustand";
 import { api, isTauri } from "../api";
 import { errorText } from "../format";
-import type { ActiveRun, CommandAction, CommandActionInput, CommandRun, RunStatus } from "../types";
+import type { ActiveRun, CommandAction, CommandActionInput, CommandRun, CommandTriggerInput, RunStatus } from "../types";
 import { toast } from "./toasts";
 
 interface CommandState {
@@ -17,7 +17,7 @@ interface CommandState {
   init: () => Promise<void>;
   load: () => Promise<void>;
   loadRuns: () => Promise<void>;
-  save: (id: number | null, input: CommandActionInput) => Promise<CommandAction>;
+  save: (id: number | null, input: CommandActionInput, triggers: CommandTriggerInput[]) => Promise<CommandAction>;
   remove: (id: number) => Promise<void>;
   setEnabled: (id: number, enabled: boolean) => Promise<void>;
   run: (id: number) => Promise<void>;
@@ -93,8 +93,9 @@ export const useCommand = create<CommandState>((set, get) => ({
     }
   },
 
-  save: async (id, input) => {
-    const saved = id === null ? await api.commandCreateAction(input) : await api.commandUpdateAction(id, input);
+  save: async (id, input, triggers) => {
+    const saved =
+      id === null ? await api.commandCreateAction(input, triggers) : await api.commandUpdateAction(id, input, triggers);
     await get().load();
     return saved;
   },

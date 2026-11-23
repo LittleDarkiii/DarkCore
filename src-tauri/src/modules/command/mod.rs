@@ -5,6 +5,7 @@
 
 pub mod engine;
 pub mod model;
+pub mod triggers;
 
 use crate::db::{sessions::iso, Database};
 use crate::error::{AppError, AppResult};

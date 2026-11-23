@@ -1,10 +1,11 @@
 // COMMAND: Karte einer Aktion – Starten, Status, Bearbeiten, Ein/Aus, Löschen.
-import { CheckCircle2, CircleAlert, Pencil, Play, ShieldAlert, Square, Trash2, XCircle } from "lucide-react";
+import { CheckCircle2, CircleAlert, Pencil, Play, ShieldAlert, Square, Trash2, XCircle, Zap } from "lucide-react";
 import { Button, Toggle } from "../../components/ui";
 import { formatRelative } from "../../lib/format";
 import { STATUS_TEXT, useCommand } from "../../lib/store/command";
 import type { ActiveRun, CommandAction, RunStatus } from "../../lib/types";
 import { actionIcon, stepLabel, type LabelContext } from "./meta";
+import { triggerSummary } from "./TriggerEditor";
 
 export function StatusPill({ status }: { status: RunStatus }) {
   const Icon = status === "ok" ? CheckCircle2 : status === "partial" ? CircleAlert : status === "failed" ? XCircle : Play;
@@ -76,6 +77,17 @@ export function ActionCard({ action, ctx, onEdit, onDelete }: Props) {
         ))}
         {action.steps.length > 3 && <li className="is-more">+ {action.steps.length - 3} weitere</li>}
       </ol>
+
+      {action.triggers.length > 0 && (
+        <ul className="dc-cmd-card__triggers" aria-label="Auslöser">
+          {action.triggers.map((t) => (
+            <li key={t.id} className={t.enabled ? undefined : "is-off"} title={t.enabled ? "Auslöser aktiv" : "Auslöser ausgeschaltet"}>
+              <Zap />
+              {triggerSummary(t, ctx.games)}
+            </li>
+          ))}
+        </ul>
+      )}
 
       {blocked && (
         <p className="dc-cmd-card__warn">

@@ -5,9 +5,10 @@ import { Button, Field, Modal } from "../../components/ui";
 import { errorText } from "../../lib/format";
 import { useCommand } from "../../lib/store/command";
 import { toast } from "../../lib/store/toasts";
-import type { CommandAction, CommandStep, OnError, ScriptApproval } from "../../lib/types";
+import type { CommandAction, CommandStep, CommandTriggerInput, OnError, ScriptApproval } from "../../lib/types";
 import { ACTION_ICONS, STEP_TYPES, stepInfo, stepLabel, type LabelContext } from "./meta";
 import { StepFields } from "./StepFields";
+import { newTrigger, TriggerEditor } from "./TriggerEditor";
 
 const MAX_STEPS = 25;
 
@@ -25,17 +26,20 @@ interface Props {
   open: boolean;
   /** null = neue Aktion */
   action: CommandAction | null;
+  /** Vorschlag für neue Aktionen, z. B. aus einem Spielprofil: Auslöser für dieses Spiel */
+  presetGameId?: number | null;
   ctx: LabelContext;
   onClose: () => void;
 }
 
-export function ActionEditor({ open, action, ctx, onClose }: Props) {
+export function ActionEditor({ open, action, ctx, onClose, presetGameId }: Props) {
   const save = useCommand((s) => s.save);
   const [name, setName] = useState("");
   const [icon, setIcon] = useState("zap");
   const [description, setDescription] = useState("");
   const [onError, setOnError] = useState<OnError>("stop");
   const [steps, setSteps] = useState<DraftStep[]>([]);
+  const [triggers, setTriggers] = useState<CommandTriggerInput[]>([]);
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -47,8 +51,15 @@ export function ActionEditor({ open, action, ctx, onClose }: Props) {
     setDescription(action?.description ?? "");
     setOnError(action?.onError ?? "stop");
     setSteps(action ? action.steps.map((s, i) => draft(s, action.scriptApprovals[i])) : []);
+    setTriggers(
+      action
+        ? action.triggers.map(({ event, scope, gameId, category, minMinutes, enabled }) => ({ event, scope, gameId, category, minMinutes, enabled }))
+        : presetGameId
+          ? [{ ...newTrigger("gameStart"), gameId: presetGameId }]
+          : [],
+    );
     setPicking(!action);
-  }, [open, action]);
+  }, [open, action, presetGameId]);
 
   const full = steps.length >= MAX_STEPS;
   const labelCtx = useMemo(() => ctx, [ctx]);
@@ -79,7 +90,7 @@ export function ActionEditor({ open, action, ctx, onClose }: Props) {
         onError,
         enabled: action?.enabled ?? true,
         steps: steps.map((d) => d.step),
-      });
+      }, triggers);
       toast.success(action ? "Aktion gespeichert" : "Aktion angelegt");
       onClose();
     } catch (e) {
@@ -182,6 +193,8 @@ export function ActionEditor({ open, action, ctx, onClose }: Props) {
             </Button>
           )}
         </div>
+
+        <TriggerEditor triggers={triggers} games={ctx.games} onChange={setTriggers} />
 
         <Field label="Wenn ein Schritt fehlschlägt">
           <div className="dc-segmented" role="radiogroup" aria-label="Verhalten bei Fehlern">

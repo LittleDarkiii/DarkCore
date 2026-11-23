@@ -391,6 +391,122 @@ pub fn delete_action(db: &Database, id: i64) -> AppResult<()> {
     Ok(())
 }
 
+// ── Auslöser ─────────────────────────────────────────────────
+
+/// Höchstens so viele Auslöser pro Aktion.
+pub const MAX_TRIGGERS: usize = 20;
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Trigger {
+    pub id: i64,
+    pub action_id: i64,
+    /// "gameStart" | "gameEnd"
+    pub event: String,
+    /// "game" | "category" | "any"
+    pub scope: String,
+    pub game_id: Option<i64>,
+    pub category: Option<String>,
+    /// Nur bei Spielende: Mindestspielzeit in Minuten (0 = immer)
+    pub min_minutes: i64,
+    pub enabled: bool,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TriggerInput {
+    pub event: String,
+    pub scope: String,
+    #[serde(default)]
+    pub game_id: Option<i64>,
+    #[serde(default)]
+    pub category: Option<String>,
+    #[serde(default)]
+    pub min_minutes: i64,
+    #[serde(default = "yes")]
+    pub enabled: bool,
+}
+
+pub fn validate_triggers(db: &Database, triggers: Vec<TriggerInput>) -> AppResult<Vec<TriggerInput>> {
+    if triggers.len() > MAX_TRIGGERS {
+        return Err(AppError::Invalid(format!("Höchstens {MAX_TRIGGERS} Auslöser pro Aktion")));
+    }
+    let mut out = Vec::with_capacity(triggers.len());
+    for (i, t) in triggers.into_iter().enumerate() {
+        let at = |m: &str| AppError::Invalid(format!("Auslöser {}: {m}", i + 1));
+        if !matches!(t.event.as_str(), "gameStart" | "gameEnd") {
+            return Err(at("Bitte Spielstart oder Spielende wählen"));
+        }
+        let (game_id, category) = match t.scope.as_str() {
+            "game" => {
+                let id = t.game_id.filter(|id| *id > 0).ok_or_else(|| at("Bitte ein Spiel wählen"))?;
+                crate::db::games::get(db, id).map_err(|_| at("Dieses Spiel gibt es nicht mehr"))?;
+                (Some(id), None)
+            }
+            "category" => {
+                let c = t.category.as_deref().unwrap_or("").trim().to_string();
+                if c.is_empty() || c.chars().count() > 40 {
+                    return Err(at("Bitte eine Kategorie wählen"));
+                }
+                (None, Some(c))
+            }
+            "any" => (None, None),
+            _ => return Err(at("Bitte Spiel, Kategorie oder „jedes Spiel“ wählen")),
+        };
+        // Mindestspielzeit ergibt nur beim Spielende Sinn
+        let min_minutes = if t.event == "gameEnd" { t.min_minutes } else { 0 };
+        if !(0..=1440).contains(&min_minutes) {
+            return Err(at("Mindestspielzeit: 0 bis 1440 Minuten"));
+        }
+        out.push(TriggerInput { event: t.event, scope: t.scope, game_id, category, min_minutes, enabled: t.enabled });
+    }
+    Ok(out)
+}
+
+fn row_to_trigger(r: &Row) -> rusqlite::Result<Trigger> {
+    Ok(Trigger {
+        id: r.get(0)?,
+        action_id: r.get(1)?,
+        event: r.get(2)?,
+        scope: r.get(3)?,
+        game_id: r.get(4)?,
+        category: r.get(5)?,
+        min_minutes: r.get(6)?,
+        enabled: r.get::<_, i64>(7)? != 0,
+    })
+}
+
+/// Alle Auslöser (optional nur die einer Aktion).
+pub fn list_triggers(db: &Database, action_id: Option<i64>) -> AppResult<Vec<Trigger>> {
+    db.with(|c| {
+        let mut stmt = c.prepare(
+            "SELECT id, action_id, event, scope, game_id, category, min_minutes, enabled FROM cmd_triggers
+             WHERE (?1 IS NULL OR action_id = ?1) ORDER BY action_id, id",
+        )?;
+        let rows = stmt.query_map([action_id], row_to_trigger)?;
+        rows.collect()
+    })
+}
+
+/// Ersetzt alle Auslöser einer Aktion (in einer Transaktion: ganz oder gar nicht).
+pub fn set_triggers(db: &Database, action_id: i64, triggers: Vec<TriggerInput>) -> AppResult<Vec<Trigger>> {
+    get_action(db, action_id)?;
+    let triggers = validate_triggers(db, triggers)?;
+    db.with(|c| {
+        let tx = c.unchecked_transaction()?;
+        tx.execute("DELETE FROM cmd_triggers WHERE action_id = ?1", [action_id])?;
+        for t in &triggers {
+            tx.execute(
+                "INSERT INTO cmd_triggers (action_id, event, scope, game_id, category, min_minutes, enabled)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![action_id, t.event, t.scope, t.game_id, t.category, t.min_minutes, t.enabled as i64],
+            )?;
+        }
+        tx.commit()
+    })?;
+    list_triggers(db, Some(action_id))
+}
+
 // ── Verlauf ──────────────────────────────────────────────────
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -607,6 +723,45 @@ mod tests {
         std::fs::write(&script, "Remove-Item C:\\wichtig").unwrap();
         assert_eq!(script_approval(&a.steps[0]), ScriptApproval::Changed);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn triggers_are_validated_and_replaced() {
+        let db = Database::open_in_memory().unwrap();
+        let a = create_action(&db, input("A", vec![notify("a")])).unwrap();
+        let game_id = crate::db::games::create(
+            &db,
+            crate::db::games::GameInput { name: "VALORANT".into(), ..Default::default() },
+        )
+        .unwrap();
+        let t = |event: &str, scope: &str, game_id: Option<i64>, category: Option<&str>, min: i64| TriggerInput {
+            event: event.into(),
+            scope: scope.into(),
+            game_id,
+            category: category.map(String::from),
+            min_minutes: min,
+            enabled: true,
+        };
+        let saved = set_triggers(
+            &db,
+            a.id,
+            vec![t("gameStart", "game", Some(game_id), None, 30), t("gameEnd", "any", None, None, 30)],
+        )
+        .unwrap();
+        assert_eq!(saved.len(), 2);
+        // Mindestspielzeit gilt nur für Spielende
+        assert_eq!(saved[0].min_minutes, 0);
+        assert_eq!(saved[1].min_minutes, 30);
+        // Ersetzen statt anhängen
+        assert_eq!(set_triggers(&db, a.id, vec![t("gameEnd", "category", None, Some("Shooter"), 0)]).unwrap().len(), 1);
+        // Ungültige Eingaben
+        assert!(set_triggers(&db, a.id, vec![t("gameStart", "game", None, None, 0)]).is_err());
+        assert!(set_triggers(&db, a.id, vec![t("gameStart", "game", Some(999), None, 0)]).is_err());
+        assert!(set_triggers(&db, a.id, vec![t("gameStart", "category", None, Some(" "), 0)]).is_err());
+        assert!(set_triggers(&db, a.id, vec![t("sometimes", "any", None, None, 0)]).is_err());
+        // Beim Löschen der Aktion verschwinden auch ihre Auslöser
+        delete_action(&db, a.id).unwrap();
+        assert!(list_triggers(&db, None).unwrap().is_empty());
     }
 
     #[test]

@@ -7,6 +7,7 @@ import type {
   CommandAction,
   CommandActionInput,
   CommandRun,
+  CommandTriggerInput,
   AutoCoverReport,
   BackupInfo,
   BackupManifest,
@@ -66,9 +67,10 @@ export const api = {
 
   // COMMAND
   commandListActions: () => invoke<CommandAction[]>("command_list_actions"),
-  commandCreateAction: (input: CommandActionInput) => invoke<CommandAction>("command_create_action", { input }),
-  commandUpdateAction: (id: number, input: CommandActionInput) =>
-    invoke<CommandAction>("command_update_action", { id, input }),
+  commandCreateAction: (input: CommandActionInput, triggers: CommandTriggerInput[]) =>
+    invoke<CommandAction>("command_create_action", { input, triggers }),
+  commandUpdateAction: (id: number, input: CommandActionInput, triggers: CommandTriggerInput[]) =>
+    invoke<CommandAction>("command_update_action", { id, input, triggers }),
   commandSetActionEnabled: (id: number, enabled: boolean) =>
     invoke<CommandAction>("command_set_action_enabled", { id, enabled }),
   commandDeleteAction: (id: number) => invoke<void>("command_delete_action", { id }),
