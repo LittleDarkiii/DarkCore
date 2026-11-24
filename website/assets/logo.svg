@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- DARKCORE-Logo „Reaktor“: drei Ringsegmente um einen hellen Kern -->
+  <rect x="24" y="24" width="976" height="976" rx="220" fill="#0D0D0D"/>
+  <g fill="none" stroke="#E04444" stroke-width="92" stroke-linecap="round">
+    <path d="M564.1 216.6 A300 300 0 0 1 793.9 614.6"/>
+    <path d="M741.8 704.8 A300 300 0 0 1 282.2 704.8"/>
+    <path d="M230.1 614.6 A300 300 0 0 1 459.9 216.6"/>
+  </g>
+  <circle cx="512" cy="512" r="122" fill="#F2F2F2"/>
+</svg>
