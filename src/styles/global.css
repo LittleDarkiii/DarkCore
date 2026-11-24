@@ -1,5 +1,21 @@
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/oxanium";
+/* Weitere Schriftstile (Customization Studio) – Dateien werden erst geladen, wenn die Schrift benutzt wird */
+@import "@fontsource-variable/orbitron";
+@import "@fontsource-variable/exo-2";
+@import "@fontsource-variable/roboto";
+@import "@fontsource/rajdhani/latin-400.css";
+@import "@fontsource/rajdhani/latin-500.css";
+@import "@fontsource/rajdhani/latin-600.css";
+@import "@fontsource/rajdhani/latin-700.css";
+@import "@fontsource/rajdhani/latin-ext-400.css";
+@import "@fontsource/rajdhani/latin-ext-600.css";
+@import "@fontsource/chakra-petch/latin-400.css";
+@import "@fontsource/chakra-petch/latin-500.css";
+@import "@fontsource/chakra-petch/latin-600.css";
+@import "@fontsource/chakra-petch/latin-700.css";
+@import "@fontsource/chakra-petch/latin-ext-400.css";
+@import "@fontsource/chakra-petch/latin-ext-600.css";
 @import "./tokens.css";
 
 *,

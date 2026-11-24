@@ -335,3 +335,188 @@
   width: 14px;
   height: 14px;
 }
+
+/* ── Schriftart ───────────────────────────── */
+.dc-fonts {
+  grid-column: 1 / -1;
+}
+.dc-fonts__title {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-2);
+  margin: var(--dc-space-3) 0 var(--dc-space-2);
+  font-size: var(--dc-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dc-text-secondary);
+}
+.dc-fonts__title span {
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--dc-bg-elevated);
+  letter-spacing: 0;
+}
+.dc-fonts__presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--dc-space-3);
+}
+.dc-fontpreset {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: var(--dc-space-3);
+  border: 1px solid var(--dc-border);
+  border-radius: var(--dc-radius-md);
+  background: var(--dc-bg-secondary);
+  color: var(--dc-text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dc-dur-fast) var(--dc-ease);
+}
+.dc-fontpreset:hover {
+  border-color: var(--dc-border-strong);
+}
+.dc-fontpreset.is-active {
+  border-color: var(--dc-accent);
+  background: color-mix(in srgb, var(--dc-accent) 8%, var(--dc-bg-secondary));
+}
+.dc-fontpreset__sample {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dc-fontpreset__text {
+  font-size: var(--dc-text-sm);
+  color: var(--dc-text-secondary);
+}
+.dc-fontpreset__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: var(--dc-space-2);
+  font-family: var(--dc-font-ui);
+  font-size: var(--dc-text-sm);
+  font-weight: 600;
+}
+.dc-fontpreset__name svg {
+  width: 14px;
+  height: 14px;
+  color: var(--dc-accent);
+}
+.dc-fontpreset small {
+  font-family: var(--dc-font-ui);
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-muted);
+}
+.dc-fonts__cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--dc-space-5);
+}
+.dc-fonts__search {
+  position: relative;
+  display: block;
+  margin-bottom: var(--dc-space-2);
+}
+.dc-fonts__search svg {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 15px;
+  height: 15px;
+  transform: translateY(-50%);
+  color: var(--dc-text-muted);
+}
+.dc-fonts__search input {
+  width: 100%;
+  padding-left: 32px;
+}
+.dc-fonts__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 260px;
+  overflow-y: auto;
+  border: 1px solid var(--dc-border);
+  border-radius: var(--dc-radius-sm);
+}
+.dc-fonts__list li + li {
+  border-top: 1px solid var(--dc-border);
+}
+.dc-fonts__list button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px var(--dc-space-3);
+  border: none;
+  background: none;
+  color: var(--dc-text-primary);
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dc-fonts__list button:hover {
+  background: var(--dc-bg-elevated);
+}
+.dc-fonts__list button.is-active {
+  color: var(--dc-accent-hover);
+}
+.dc-fonts__list svg,
+.dc-fonts__custom svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.dc-fonts__empty {
+  padding: var(--dc-space-3);
+  font-size: var(--dc-text-sm);
+  color: var(--dc-text-muted);
+}
+.dc-fonts__custom {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-2);
+  margin: var(--dc-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.dc-fonts__custom li {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-2);
+  padding: var(--dc-space-2) var(--dc-space-3);
+  border: 1px solid var(--dc-border);
+  border-radius: var(--dc-radius-sm);
+}
+.dc-fonts__custom li.is-active {
+  border-color: var(--dc-accent);
+}
+.dc-fonts__custom li > span {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--dc-text-sm);
+}
+.dc-fonts__custom small {
+  color: var(--dc-text-muted);
+}
+@media (max-width: 900px) {
+  .dc-fonts__cols {
+    grid-template-columns: 1fr;
+  }
+}

@@ -11,6 +11,7 @@ import { ACCENTS, contrast, isHex, THEMES } from "../../lib/theme";
 import type { SavedLayout } from "../../lib/types";
 import { parseLayout, serializeLayout } from "../dashboard/layout";
 import { useDashboardLayout, WidgetManager } from "./WidgetManager";
+import { FontCard } from "./FontCard";
 import "./customization.css";
 
 export function CustomizationPage() {
@@ -22,6 +23,7 @@ export function CustomizationPage() {
         <LayoutsCard />
         <AccentCard />
         <ThemeCard />
+        <FontCard />
         <SidebarCard />
         <PersonalCard />
       </div>

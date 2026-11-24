@@ -50,6 +50,7 @@ import type {
   TimerInfo,
   TrackerStatus,
   WatchdogRules,
+  CustomFont,
 } from "./types";
 
 /** true, wenn die Seite innerhalb der DARKCORE-App läuft (nicht im normalen Browser). */
@@ -164,6 +165,11 @@ export const api = {
   setLauncherPath: (id: string, path: string | null) => invoke<void>("set_launcher_path", { id, path }),
   scanGames: () => invoke<FoundGame[]>("scan_games"),
   getScanFolders: () => invoke<string[]>("get_scan_folders"),
+  listSystemFonts: () => invoke<string[]>("list_system_fonts"),
+  listCustomFonts: () => invoke<CustomFont[]>("list_custom_fonts"),
+  importFont: (source: string) => invoke<string>("import_font", { source }),
+  readCustomFont: (file: string) => invoke<ArrayBuffer>("read_custom_font", { file }),
+  deleteCustomFont: (file: string) => invoke<void>("delete_custom_font", { file }),
   setScanFolders: (folders: string[]) => invoke<string[]>("set_scan_folders", { folders }),
   importGames: (games: FoundGame[]) => invoke<number>("import_games", { games }),
 

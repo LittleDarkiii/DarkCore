@@ -3,6 +3,7 @@
 
 pub mod app;
 pub mod command;
+pub mod fonts;
 pub mod games;
 pub mod launchers;
 pub mod modules;

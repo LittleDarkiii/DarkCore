@@ -24,6 +24,7 @@ import { StatisticsPage } from "../features/statistics/StatisticsPage";
 import { useGames } from "../lib/store/games";
 import { useSetting, useSettings } from "../lib/store/settings";
 import { applyTheme } from "../lib/theme";
+import { applyFont, DEFAULT_FONT, FONT_SETTING } from "../lib/fonts";
 import { useTracker } from "../lib/store/tracker";
 import { shouldRecheckUpdates, UPDATE_RECHECK_TICK_MS, useUpdates } from "../lib/store/updates";
 import { UPDATE_AUTO_SETTING } from "../features/settings/UpdateCard";
@@ -54,6 +55,7 @@ export function App() {
   const accent = useSetting("ui.accent", "#E04444");
   const theme = useSetting("ui.theme", "darkcore");
   const motion = useSetting("ui.motion", "1") !== "0";
+  const font = useSetting(FONT_SETTING, DEFAULT_FONT);
 
   // Minimiert friert DARKCORE die Oberfläche ein (Energiesparmodus). Danach verpasste Änderungen nachladen.
   useEffect(() => {
@@ -71,6 +73,13 @@ export function App() {
   useEffect(() => {
     applyTheme({ accent, theme, motion });
   }, [accent, theme, motion]);
+
+  // Schriftart (eigene Dateien werden vom Backend geladen; fehlt die Datei, bleibt der Standard)
+  useEffect(() => {
+    void applyFont(font, isTauri() ? api.readCustomFont : undefined).then((ok) => {
+      if (!ok) toast.error("Die eigene Schrift konnte nicht geladen werden – es gilt die Standardschrift.");
+    });
+  }, [font]);
 
   useEffect(() => {
     void loadSettings();

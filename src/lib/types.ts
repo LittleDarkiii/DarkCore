@@ -132,6 +132,12 @@ export interface LauncherInfo {
   custom: boolean;
 }
 
+/** Eigene Schriftdatei im DARKCORE-Datenordner „fonts“ */
+export interface CustomFont {
+  file: string;
+  size: number;
+}
+
 export type GameSource = "steam" | "epic" | "riot" | "gog" | "ubisoft" | "ea" | "battlenet" | "rockstar" | "windows" | "folder";
 
 export interface FoundGame {

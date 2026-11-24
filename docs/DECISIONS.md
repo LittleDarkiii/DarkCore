@@ -348,6 +348,27 @@ vorausgewählt; Einträge mit typischen Spiel-Dateien (Unity, Unreal, Bink, FMOD
 mitbringen. Startwege: Ubisoft über `uplay://`, Battle.net über „<Spiel> Launcher.exe“, Rockstar über
 `Play….exe` bzw. `Launcher.exe -launchTitleInFolder`, GOG/EA/sonstige direkt über die Spiel-.exe.
 
+### D-054 · Neues Logo „Reaktor“
+Drei rote Ringsegmente um einen hellen Kern („Core“, „Command Center“), ausgewählt aus vier Entwürfen. Quellen:
+`design/logo-app.svg` (App-Icon mit dunkler Kachel, daraus erzeugt `npx tauri icon design/logo-app.svg` alle
+Icon-Größen – die zusätzlich erzeugten Ordner `android/` und `ios/` werden gelöscht) und `design/logo-mark.svg`
+(nur das Zeichen). In der App folgt das Zeichen der Akzentfarbe (`Logo.tsx`), Website: `assets/logo.svg`,
+`icon.png` (256 px) und `favicon.png` (64 px).
+
+### D-055 · Schriftarten wählbar (1.4.0)
+Einstellung `ui.font`: `preset:<id>` (mitgelieferte Schriftstile aus @fontsource, alle frei lizenziert, offline),
+`system:<Familie>` (Windows-Schriften aus der Registry; „Bold/Italic/Fett/Kursiv/Standard“ werden abgeschnitten,
+andere Schnitte wie „Arial Black“ sind eigene Familien) oder `custom:<Datei>` (TTF/OTF/WOFF/WOFF2 bis 15 MB,
+höchstens 20, geprüft an den ersten Bytes, gespeichert in `%APPDATA%\com.darkcore.app\fonts`). Eigene Schriften
+werden nicht in Windows installiert; das Frontend lädt die Bytes über `read_custom_font` und registriert sie per
+`FontFace` – so braucht es keine Datei-URL und keine CSP-Änderung. Fehlt die Datei, gilt der Standard mit Hinweis.
+Schriftstile setzen Überschrift und Text gemeinsam; Windows- und eigene Schriften gelten für beides.
+
+### D-056 · Installer lädt Symbole neu
+Nach dem Logo-Wechsel zeigte die Desktop-Verknüpfung noch das alte Symbol (Taskleiste und Startmenü schon das
+neue): Windows hatte es zwischengespeichert. Der Installer ruft deshalb nach jeder Installation
+`SHChangeNotify(SHCNE_ASSOCCHANGED)` auf (`installer/hooks.nsh`, `NSIS_HOOK_POSTINSTALL`).
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.
