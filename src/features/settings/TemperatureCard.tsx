@@ -58,7 +58,8 @@ export function TemperatureCard() {
           </>
         ) : (
           <>
-            <TriangleAlert /> LibreHardwareMonitor nicht gefunden – CPU-Temperatur ist nicht messbar.
+            <TriangleAlert /> LibreHardwareMonitor nicht gefunden – CPU-Temperatur ist nicht messbar. Läuft er schon? Dann fehlt
+            Schritt 3 (Remote Web Server).
           </>
         )}
       </div>
@@ -75,8 +76,12 @@ export function TemperatureCard() {
           <b>LibreHardwareMonitor.exe</b> mit Rechtsklick → <b>Als Administrator ausführen</b> starten.
         </li>
         <li>
-          Damit es dauerhaft läuft: im Menü <b>Options</b> die Punkte <b>Start Minimized</b>, <b>Minimize To Tray</b> und{" "}
-          <b>Run On Windows Startup</b> anhaken.
+          Im Menü <b>Options → Remote Web Server</b> auf <b>Run</b> klicken – darüber gibt LibreHardwareMonitor (ab Version 0.9.5) die
+          Werte an DARKCORE weiter. Fragt die Windows-Firewall nach, <b>nicht zulassen</b>: DARKCORE liest nur auf diesem PC.
+        </li>
+        <li>
+          Damit es dauerhaft läuft: im Menü <b>Options</b> die Punkte <b>Start Minimized</b>, <b>Minimize To Tray</b>,{" "}
+          <b>Minimize On Close</b> und <b>Run On Windows Startup</b> anhaken.
         </li>
         <li>Hier auf „Erneut prüfen“ klicken.</li>
       </ol>

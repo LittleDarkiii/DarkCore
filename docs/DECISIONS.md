@@ -388,6 +388,14 @@ Kein Mitinstallieren, weil LibreHardwareMonitor Administratorrechte und einen Ke
 bewusst ohne Adminrechte installiert und manche Anti-Cheat-Systeme auf solche Treiber reagieren. Der Link ist fest
 im Backend hinterlegt (`open_lhm_download`), das Frontend kann keine beliebigen Adressen öffnen.
 
+### D-060 · CPU-Temperatur auch über den LHM-Webserver (1.5.1)
+LibreHardwareMonitor hat die WMI-Schnittstelle in Version 0.9.5 entfernt – DARKCORE bekam mit aktuellen Versionen
+keine Temperatur mehr (beim Einrichten bemerkt). Neu: Ist kein WMI-Namespace da, liest DARKCORE
+`http://127.0.0.1:8085/data.json` (LHM: „Options → Remote Web Server → Run“). Nur die eigene Adresse, Zeitlimit
+800 ms, gleicher Rhythmus wie WMI (alle 2 s lesen, sonst alle 30 s neu suchen). Zahlen kommen in der Sprache von
+Windows („52,4 °C“) und werden entsprechend gelesen. Der LHM-Webserver lauscht im ganzen Netzwerk; die Anleitung
+empfiehlt deshalb, die Firewall-Abfrage nicht zuzulassen. WMI bleibt für ältere LHM- und OpenHardwareMonitor-Versionen.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

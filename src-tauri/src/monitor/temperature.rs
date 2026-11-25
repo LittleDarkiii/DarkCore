@@ -2,7 +2,11 @@
 //!
 //! Windows selbst bietet keine zuverlässige CPU-Temperatur: AMD- und Intel-Sensoren lassen sich nur mit
 //! einem Kernel-Treiber auslesen. DARKCORE installiert bewusst keinen solchen Treiber (Sicherheit,
-//! Anti-Cheat). Läuft aber LibreHardwareMonitor, stellt es seine Sensorwerte über WMI bereit – die lesen wir.
+//! Anti-Cheat). Läuft aber LibreHardwareMonitor, lesen wir seine Sensorwerte:
+//! - bis Version 0.9.4 (und OpenHardwareMonitor) über WMI,
+//! - ab Version 0.9.5 (WMI wurde dort entfernt) über den eingebauten Webserver
+//!   („Options → Remote Web Server → Run“), Adresse `http://127.0.0.1:8085/data.json`.
+//!   DARKCORE fragt nur den eigenen PC ab – nie das Netzwerk.
 
 use serde::Deserialize;
 use std::time::{Duration, Instant};
@@ -16,6 +20,10 @@ const SOURCES: [(&str, &str); 2] = [
 const RETRY_AFTER: Duration = Duration::from_secs(30);
 /// Wie oft die Temperatur gelesen wird (öfter ist unnötig)
 const READ_EVERY: Duration = Duration::from_secs(2);
+/// Webserver von LibreHardwareMonitor (Standard-Port) – nur der eigene PC
+pub const LHM_WEB: &str = "http://127.0.0.1:8085/data.json";
+const WEB_LABEL: &str = "LibreHardwareMonitor";
+const WEB_TIMEOUT: Duration = Duration::from_millis(800);
 
 #[derive(Deserialize)]
 #[serde(rename_all = "PascalCase")]
@@ -25,8 +33,14 @@ struct Sensor {
     value: f32,
 }
 
+/// Woher die Werte kommen.
+enum Source {
+    Wmi(WMIConnection, &'static str),
+    Web,
+}
+
 pub struct CpuTemperature {
-    connection: Option<(WMIConnection, &'static str)>,
+    connection: Option<Source>,
     last_connect_try: Option<Instant>,
     last_read: Option<Instant>,
     cached: Option<(f32, &'static str)>,
@@ -44,9 +58,12 @@ impl CpuTemperature {
         self.last_connect_try = Some(Instant::now());
         for (namespace, label) in SOURCES {
             if let Ok(conn) = WMIConnection::with_namespace_path(namespace) {
-                self.connection = Some((conn, label));
+                self.connection = Some(Source::Wmi(conn, label));
                 return;
             }
+        }
+        if web_sensors().is_some() {
+            self.connection = Some(Source::Web);
         }
     }
 
@@ -58,11 +75,9 @@ impl CpuTemperature {
         self.last_read = Some(Instant::now());
         self.connect();
 
-        let result = self.connection.as_ref().and_then(|(conn, label)| {
-            let sensors: Vec<Sensor> = conn
-                .raw_query("SELECT Name, Identifier, Value FROM Sensor WHERE SensorType = 'Temperature'")
-                .ok()?;
-            pick_cpu_temperature(&sensors).map(|t| (t, *label))
+        let result = self.connection.as_ref().and_then(|source| match source {
+            Source::Wmi(conn, label) => pick_cpu_temperature(&wmi_sensors(conn)?).map(|t| (t, *label)),
+            Source::Web => pick_cpu_temperature(&web_sensors()?).map(|t| (t, WEB_LABEL)),
         });
 
         // Programm wurde beendet? Verbindung verwerfen und später neu suchen.
@@ -84,14 +99,51 @@ pub struct TemperatureStatus {
     pub temperature: Option<f32>,
 }
 
+fn wmi_sensors(conn: &WMIConnection) -> Option<Vec<Sensor>> {
+    conn.raw_query("SELECT Name, Identifier, Value FROM Sensor WHERE SensorType = 'Temperature'").ok()
+}
+
+/// Temperatursensoren vom Webserver (LibreHardwareMonitor ab 0.9.5). None = Webserver nicht erreichbar.
+fn web_sensors() -> Option<Vec<Sensor>> {
+    let agent = ureq::AgentBuilder::new().timeout(WEB_TIMEOUT).build();
+    let json: serde_json::Value = agent.get(LHM_WEB).call().ok()?.into_json().ok()?;
+    let mut out = Vec::new();
+    collect_web_sensors(&json, &mut out);
+    Some(out)
+}
+
+/// Sensorbaum von `data.json` durchgehen: Knoten mit `Type = "Temperature"` und `SensorId`.
+fn collect_web_sensors(node: &serde_json::Value, out: &mut Vec<Sensor>) {
+    let text = |k: &str| node.get(k).and_then(|v| v.as_str()).unwrap_or_default();
+    if text("Type") == "Temperature" && !text("SensorId").is_empty() {
+        // „RawValue“ enthält die Zahl in der Sprache von Windows, z. B. „48,5 °C“
+        let raw = if text("RawValue").is_empty() { text("Value") } else { text("RawValue") };
+        if let Some(value) = parse_number(raw) {
+            out.push(Sensor { name: text("Text").to_string(), identifier: text("SensorId").to_string(), value });
+        }
+    }
+    if let Some(children) = node.get("Children").and_then(|c| c.as_array()) {
+        for c in children {
+            collect_web_sensors(c, out);
+        }
+    }
+}
+
+/// „48,5 °C“ / „48.5 °C“ → 48.5
+fn parse_number(s: &str) -> Option<f32> {
+    let num: String = s.trim().chars().take_while(|c| c.is_ascii_digit() || matches!(c, ',' | '.' | '-')).collect();
+    num.replace(',', ".").parse().ok()
+}
+
 /// Einmalig prüfen (unabhängig vom laufenden PC Monitor).
 pub fn probe() -> TemperatureStatus {
     for (namespace, label) in SOURCES {
         let Ok(conn) = WMIConnection::with_namespace_path(namespace) else { continue };
-        let sensors: Vec<Sensor> = conn
-            .raw_query("SELECT Name, Identifier, Value FROM Sensor WHERE SensorType = 'Temperature'")
-            .unwrap_or_default();
+        let sensors = wmi_sensors(&conn).unwrap_or_default();
         return TemperatureStatus { source: Some(label), temperature: pick_cpu_temperature(&sensors) };
+    }
+    if let Some(sensors) = web_sensors() {
+        return TemperatureStatus { source: Some(WEB_LABEL), temperature: pick_cpu_temperature(&sensors) };
     }
     TemperatureStatus { source: None, temperature: None }
 }
@@ -139,6 +191,28 @@ mod tests {
             s("CCD1 (Tdie)", "/amdcpu/0/temperature/3", 46.0),
         ];
         assert_eq!(pick_cpu_temperature(&sensors), Some(48.5));
+    }
+
+    #[test]
+    fn reads_the_web_server_tree() {
+        // Auszug aus einem echten data.json (deutsches Windows: Komma als Dezimaltrennzeichen)
+        let json: serde_json::Value = serde_json::from_str(
+            r#"{"id":0,"Text":"Sensor","Children":[{"id":1,"Text":"PC","Children":[
+                {"id":2,"Text":"AMD Ryzen 5 4500","Children":[{"id":3,"Text":"Temperatures","Children":[
+                    {"id":4,"Text":"Core (Tctl/Tdie)","SensorId":"/amdcpu/0/temperature/2","Type":"Temperature","Value":"52,4 °C","RawValue":"52,4 °C","Children":[]},
+                    {"id":5,"Text":"Core #1","SensorId":"/amdcpu/0/temperature/3","Type":"Temperature","Value":"49,0 °C","RawValue":"49,0 °C","Children":[]}]},
+                  {"id":6,"Text":"Load","Children":[
+                    {"id":7,"Text":"CPU Total","SensorId":"/amdcpu/0/load/0","Type":"Load","Value":"12,0 %","RawValue":"12,0 %","Children":[]}]}]},
+                {"id":8,"Text":"NVIDIA GeForce GTX 1070","Children":[
+                    {"id":9,"Text":"GPU Core","SensorId":"/gpu-nvidia/0/temperature/0","Type":"Temperature","Value":"61.0 °C","RawValue":"61.0 °C","Children":[]}]}]}]}"#,
+        )
+        .unwrap();
+        let mut sensors = Vec::new();
+        collect_web_sensors(&json, &mut sensors);
+        assert_eq!(sensors.len(), 3, "nur Temperaturen");
+        assert_eq!(pick_cpu_temperature(&sensors), Some(52.4));
+        assert_eq!(parse_number("61.0 °C"), Some(61.0));
+        assert_eq!(parse_number("-"), None);
     }
 
     #[test]
