@@ -51,6 +51,7 @@ import type {
   TrackerStatus,
   WatchdogRules,
   CustomFont,
+  KillReport,
 } from "./types";
 
 /** true, wenn die Seite innerhalb der DARKCORE-App läuft (nicht im normalen Browser). */
@@ -237,4 +238,7 @@ export const api = {
   /** Neueste Hardwarewerte; null = Messung startet gerade. Hält die Messung aktiv. */
   monitorSnapshot: () => invoke<Snapshot | null>("monitor_snapshot"),
   listProcesses: () => invoke<ProcessInfo[]>("list_processes"),
+  killProcesses: (pids: number[], name: string) => invoke<KillReport>("kill_processes", { pids, name }),
+  temperatureStatus: () => invoke<{ source: string | null; temperature: number | null }>("temperature_status"),
+  openLhmDownload: () => invoke<void>("open_lhm_download"),
 };

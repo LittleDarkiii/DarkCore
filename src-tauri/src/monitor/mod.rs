@@ -12,7 +12,7 @@ mod gpu;
 pub mod processes;
 mod recorder;
 mod sampler;
-mod temperature;
+pub mod temperature;
 pub mod types;
 
 use crate::db::{self, Database};

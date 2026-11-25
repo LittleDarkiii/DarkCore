@@ -361,3 +361,55 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ── CPU-Temperatur (LibreHardwareMonitor) ── */
+.dc-temp__status {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-2);
+  margin-bottom: var(--dc-space-3);
+  padding: var(--dc-space-2) var(--dc-space-3);
+  border: 1px solid var(--dc-border);
+  border-radius: var(--dc-radius-sm);
+  font-size: var(--dc-text-sm);
+  font-weight: 600;
+}
+.dc-temp__status svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.dc-temp__status.is-ok {
+  border-color: color-mix(in srgb, var(--dc-success) 45%, transparent);
+  background: color-mix(in srgb, var(--dc-success) 10%, transparent);
+}
+.dc-temp__status.is-ok svg {
+  color: var(--dc-success);
+}
+.dc-temp__status.is-warn {
+  border-color: color-mix(in srgb, var(--dc-warning) 45%, transparent);
+  background: color-mix(in srgb, var(--dc-warning) 10%, transparent);
+}
+.dc-temp__status.is-warn svg {
+  color: var(--dc-warning);
+}
+.dc-temp__steps {
+  margin: var(--dc-space-3) 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--dc-text-sm);
+  color: var(--dc-text-secondary);
+}
+.dc-temp__steps code {
+  font-size: var(--dc-text-xs);
+}
+.dc-temp__actions {
+  margin-bottom: var(--dc-space-3);
+}
+.dc-temp__note {
+  margin: 0;
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-muted);
+}

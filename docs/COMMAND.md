@@ -67,7 +67,9 @@ Die CPU-Temperatur ist nur messbar, wenn LibreHardwareMonitor läuft.
 - **PC Monitor → Prozesse:**
   - zeigt laufende Prozesse mit CPU, RAM und PID
   - Suche, Sortierung, gleichnamige Prozesse zusammenfassen
-  - **nur lesend**, es gibt kein Beenden
+  - **Beenden** (ab 1.5.0) über das X am Zeilenende, nach Bestätigung – zusammengefasste Zeilen beenden alle gleichnamigen
+  - Windows-Kernprozesse (z. B. csrss, winlogon, svchost) und DARKCORE selbst sind gesperrt (Schloss)
+  - läuft ein Prozess mit Administratorrechten, verweigert Windows das Beenden – DARKCORE meldet das
 - **Performance:**
   - Minutenwerte 30 Tage, danach Stundenwerte 365 Tage
   - neue Zeiträume „90 Tage“ und „1 Jahr“

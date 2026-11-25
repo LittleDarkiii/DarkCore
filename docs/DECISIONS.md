@@ -369,6 +369,25 @@ Nach dem Logo-Wechsel zeigte die Desktop-Verknüpfung noch das alte Symbol (Task
 neue): Windows hatte es zwischengespeichert. Der Installer ruft deshalb nach jeder Installation
 `SHChangeNotify(SHCNE_ASSOCCHANGED)` auf (`installer/hooks.nsh`, `NSIS_HOOK_POSTINSTALL`).
 
+### D-057 · Prozesse beenden (1.5.0)
+Ersetzt die frühere Regel „Prozessübersicht nur lesend“: Auf Wunsch lassen sich Prozesse wie im Task-Manager beenden,
+immer nach Bestätigung. Gesperrt sind PID ≤ 4, DARKCORE selbst und Windows-Kernprozesse (System, Registry, smss,
+csrss, wininit, winlogon, services, lsass, lsaiso, svchost, fontdrvhost, dwm, sihost …) – ihr Beenden führt zu
+Bluescreen oder Abmeldung. Vor dem Beenden prüft das Backend, dass unter der PID noch ein Prozess mit genau diesem
+Namen läuft (PIDs werden wiederverwendet). DARKCORE fordert keine Administratorrechte an; solche Prozesse meldet es
+als „verweigert“.
+
+### D-058 · Mehrere Kategorien filtern (1.5.0)
+„My Games“: Kategorien als Auswahl-Chips statt Liste. Standard: Ein Spiel erscheint, wenn es mindestens EINE gewählte
+Kategorie hat; umschaltbar auf „alle gewählten“. Groß-/Kleinschreibung egal (`features/games/filter.ts`).
+
+### D-059 · LibreHardwareMonitor: Anleitung statt Mitinstallation (1.5.0)
+Gewünscht war Mitinstallieren oder ein Link. Entschieden: Link und Anleitung in Einstellungen → CPU-Temperatur, dazu
+eine Statusprüfung (`temperature_status`: nicht gefunden / läuft ohne CPU-Wert → als Administrator starten / läuft).
+Kein Mitinstallieren, weil LibreHardwareMonitor Administratorrechte und einen Kernel-Treiber braucht, DARKCORE sich
+bewusst ohne Adminrechte installiert und manche Anti-Cheat-Systeme auf solche Treiber reagieren. Der Link ist fest
+im Backend hinterlegt (`open_lhm_download`), das Frontend kann keine beliebigen Adressen öffnen.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

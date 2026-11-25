@@ -1,5 +1,6 @@
 // Einstellungen – alle allgemeinen Optionen, Datensicherung, Datenbank und App-Infos.
 import { PageHeader } from "../../components/ui";
+import { TemperatureCard } from "./TemperatureCard";
 import { BackupCard } from "./BackupCard";
 import { CoverSourcesCard } from "./CoverSourcesCard";
 import { ModulesCard } from "./ModulesCard";
@@ -40,6 +41,7 @@ export function SettingsPage() {
         <StartupCard />
         <div id="set-modules" className="dc-settings__anchor" />
         <ModulesCard />
+        <TemperatureCard />
         <div id="set-notify" className="dc-settings__anchor" />
         <NotificationHistory className="dc-settings__wide" />
         <div id="set-data" className="dc-settings__anchor" />

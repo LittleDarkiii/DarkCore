@@ -1,12 +1,13 @@
 // My Games – die Spielebibliothek mit Suche, Filtern und Sortierung.
 import { useMemo, useState } from "react";
-import { Gamepad2, Loader2, Plus, Radar, Search, SearchX, Star, Wand2 } from "lucide-react";
-import { Button, EmptyState, PageHeader } from "../../components/ui";
+import { Check, Gamepad2, Loader2, Plus, Radar, Search, SearchX, Star, Tags, Wand2, X } from "lucide-react";
+import { Button, EmptyState, PageHeader, Toggle } from "../../components/ui";
 import { api } from "../../lib/api";
 import { errorText } from "../../lib/format";
 import { useGames } from "../../lib/store/games";
 import { toast } from "../../lib/store/toasts";
 import type { Game } from "../../lib/types";
+import { matchesCategories, toggleCategory } from "./filter";
 import { GameCard } from "./GameCard";
 import { GameFormDialog } from "./GameFormDialog";
 import { ScanGamesDialog } from "./ScanGamesDialog";
@@ -24,7 +25,8 @@ export function GamesPage() {
   const { games, loaded, error } = useGames();
   const [query, setQuery] = useState("");
   const [onlyFavorites, setOnlyFavorites] = useState(false);
-  const [category, setCategory] = useState("");
+  const [cats, setCats] = useState<string[]>([]);
+  const [matchAll, setMatchAll] = useState(false);
   const [sort, setSort] = useState<SortKey>("name");
   const [adding, setAdding] = useState(false);
   const [fillingCovers, setFillingCovers] = useState(false);
@@ -63,7 +65,7 @@ export function GamesPage() {
     const q = query.trim().toLowerCase();
     return games
       .filter((g) => !onlyFavorites || g.favorite)
-      .filter((g) => !category || g.categories.includes(category))
+      .filter((g) => matchesCategories(g, cats, matchAll))
       .filter(
         (g) =>
           !q ||
@@ -71,13 +73,13 @@ export function GamesPage() {
           g.categories.some((c) => c.toLowerCase().includes(q)),
       )
       .sort(SORTERS[sort]);
-  }, [games, query, onlyFavorites, category, sort]);
+  }, [games, query, onlyFavorites, cats, matchAll, sort]);
 
-  const filtersActive = Boolean(query || onlyFavorites || category);
+  const filtersActive = Boolean(query || onlyFavorites || cats.length);
   const resetFilters = () => {
     setQuery("");
     setOnlyFavorites(false);
-    setCategory("");
+    setCats([]);
   };
 
   return (
@@ -154,15 +156,6 @@ export function GamesPage() {
               Favoriten
             </button>
 
-            <select className="dc-input dc-toolbar__select" value={category} onChange={(e) => setCategory(e.target.value)}>
-              <option value="">Alle Kategorien</option>
-              {categories.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-
             <select
               className="dc-input dc-toolbar__select"
               value={sort}
@@ -173,6 +166,35 @@ export function GamesPage() {
               <option value="added">Zuletzt hinzugefügt</option>
             </select>
           </div>
+
+          {categories.length > 0 && (
+            <div className="dc-catfilter" role="group" aria-label="Kategorien">
+              <span className="dc-catfilter__label">
+                <Tags /> Kategorien
+              </span>
+              {categories.map((c) => {
+                const on = cats.includes(c);
+                return (
+                  <button key={c} className={on ? "dc-catchip is-on" : "dc-catchip"} aria-pressed={on} onClick={() => setCats((s) => toggleCategory(s, c))}>
+                    {on && <Check />}
+                    {c}
+                  </button>
+                );
+              })}
+              {cats.length > 0 && (
+                <>
+                  {cats.length > 1 && (
+                    <span className="dc-catfilter__mode">
+                      <Toggle checked={matchAll} onChange={setMatchAll} label={matchAll ? "Alle gewählten" : "Mindestens eine"} />
+                    </span>
+                  )}
+                  <button className="dc-catfilter__clear" onClick={() => setCats([])}>
+                    <X /> Auswahl aufheben
+                  </button>
+                </>
+              )}
+            </div>
+          )}
 
           {visible.length ? (
             <div className="dc-gamegrid">

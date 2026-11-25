@@ -24,7 +24,7 @@ type MonitorTab = "hardware" | "processes";
 
 const DESCRIPTION: Record<MonitorTab, string> = {
   hardware: "Echte Live-Werte deiner Hardware. Gemessen wird nur, solange diese Seite geöffnet ist.",
-  processes: "Was gerade auf deinem PC läuft – nur zum Ansehen. Gemessen wird nur, solange dieser Reiter offen ist.",
+  processes: "Was gerade auf deinem PC läuft – hängende Programme lassen sich hier beenden. Gemessen wird nur, solange dieser Reiter offen ist.",
 };
 
 export function MonitorPage() {
@@ -119,7 +119,7 @@ function Detail({ label, value, missing }: { label: string; value: string | null
 // ── CPU ──────────────────────────────────────────────────────
 
 const CPU_TEMP_HINT =
-  "Windows stellt die CPU-Temperatur nicht ohne Zusatzsoftware bereit. Starte das kostenlose Programm LibreHardwareMonitor – DARKCORE liest die Temperatur dann automatisch aus.";
+  "Windows stellt die CPU-Temperatur nicht ohne Zusatzsoftware bereit. Anleitung und Download: Einstellungen → CPU-Temperatur (LibreHardwareMonitor).";
 
 function CpuCard({ snap, history }: CardProps) {
   const { cpu } = snap;

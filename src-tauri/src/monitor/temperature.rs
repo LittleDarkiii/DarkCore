@@ -74,6 +74,28 @@ impl CpuTemperature {
     }
 }
 
+/// Ergebnis der Prüfung für die Einstellungen: läuft LibreHardwareMonitor, und liefert er eine CPU-Temperatur?
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TemperatureStatus {
+    /// Gefundene Quelle („LibreHardwareMonitor“ / „OpenHardwareMonitor“), sonst None
+    pub source: Option<&'static str>,
+    /// Aktuelle CPU-Temperatur, falls lesbar
+    pub temperature: Option<f32>,
+}
+
+/// Einmalig prüfen (unabhängig vom laufenden PC Monitor).
+pub fn probe() -> TemperatureStatus {
+    for (namespace, label) in SOURCES {
+        let Ok(conn) = WMIConnection::with_namespace_path(namespace) else { continue };
+        let sensors: Vec<Sensor> = conn
+            .raw_query("SELECT Name, Identifier, Value FROM Sensor WHERE SensorType = 'Temperature'")
+            .unwrap_or_default();
+        return TemperatureStatus { source: Some(label), temperature: pick_cpu_temperature(&sensors) };
+    }
+    TemperatureStatus { source: None, temperature: None }
+}
+
 /// Wählt den aussagekräftigsten CPU-Sensor (bevorzugt den Wert, den auch Hersteller-Tools anzeigen).
 fn pick_cpu_temperature(sensors: &[Sensor]) -> Option<f32> {
     let cpu: Vec<&Sensor> = sensors
@@ -123,5 +145,15 @@ mod tests {
     fn ignores_implausible_values() {
         let sensors = vec![s("Core (Tctl/Tdie)", "/amdcpu/0/temperature/2", 0.0)];
         assert_eq!(pick_cpu_temperature(&sensors), None);
+    }
+}
+
+#[cfg(test)]
+mod live {
+    /// Echte Prüfung auf diesem PC: `cargo test live_probe -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn live_probe() {
+        println!("LHM-Status: {:?}", super::probe());
     }
 }

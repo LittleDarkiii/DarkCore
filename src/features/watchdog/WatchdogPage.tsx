@@ -39,7 +39,7 @@ const RULES: RuleInfo[] = [
     explain: (t) => `Warnt, wenn der Prozessor länger als 30 Sekunden ${t} °C oder heißer ist – auch mitten im Spiel.`,
     current: (s) => {
       const v = s?.cpu.temperature ?? null;
-      return { value: v, text: v === null ? "Nicht messbar (benötigt LibreHardwareMonitor)" : `${v.toFixed(0)} °C` };
+      return { value: v, text: v === null ? "Nicht messbar – siehe Einstellungen → CPU-Temperatur" : `${v.toFixed(0)} °C` };
     },
   },
   {

@@ -204,7 +204,7 @@ function Charts({ history, range }: { history: PerfHistory; range: PerfRange }) 
               {...common}
             />
             {!hasCpuTemp && (
-              <p className="dc-perf__note">CPU-Temperatur nur mit LibreHardwareMonitor verfügbar (siehe PC Monitor).</p>
+              <p className="dc-perf__note">CPU-Temperatur nur mit LibreHardwareMonitor verfügbar (siehe Einstellungen → CPU-Temperatur).</p>
             )}
           </>
         ) : (

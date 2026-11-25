@@ -498,6 +498,14 @@ export interface ProcessInfo {
   /** Arbeitsspeicher in Bytes */
   memory: number;
   exe: string | null;
+  /** Windows-Kernprozess oder DARKCORE selbst – kann nicht beendet werden */
+  protected: boolean;
+}
+
+export interface KillReport {
+  killed: number;
+  gone: number;
+  denied: number;
 }
 
 // ── Gaming Project Manager ──────────────────────────────────
