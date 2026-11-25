@@ -168,7 +168,7 @@
         <article class="feature">
           <div class="feature__icon"><svg aria-hidden="true"><use href="#i-library"/></svg></div>
           <h3>Spielebibliothek</h3>
-          <p>Alle Spiele mit Cover an einem Ort. Kategorien, Favoriten, Suche und Filter helfen beim Sortieren.</p>
+          <p>Alle Spiele mit Cover an einem Ort. Kategorien (auch mehrere zugleich), Favoriten, Suche und Filter helfen beim Sortieren.</p>
           <ul>
             <li>Cover werden automatisch geladen (über SteamGridDB)</li>
             <li>Eigene Profilseite mit Notizen für jedes Spiel</li>
@@ -191,7 +191,7 @@
           <p>Live-Werte von CPU, Grafikkarte, Arbeitsspeicher, Laufwerken und Netzwerk mit Verlaufsdiagrammen.</p>
           <ul>
             <li>Ausführliche GPU-Werte bei NVIDIA-Karten</li>
-            <li>Prozessübersicht mit CPU- und RAM-Verbrauch</li>
+            <li>Prozessübersicht mit CPU- und RAM-Verbrauch – hängende Programme direkt beenden</li>
             <li>Verläufe bis zu einem Jahr</li>
           </ul>
         </article>
@@ -511,6 +511,15 @@
             Ja. Unter <b>Spiele suchen</b> kannst du Spiele-Ordner hinzufügen, etwa <i>D:\Spiele</i>. Jeder Unterordner wird
             als Spiel vorgeschlagen, mit passender Startdatei. Zusätzlich macht DARKCORE Vorschläge aus der
             Windows-Programmliste. Dort stehen auch normale Programme, deshalb wählst du selbst aus, was übernommen wird.
+          </p>
+        </details>
+        <details>
+          <summary>Warum zeigt DARKCORE keine CPU-Temperatur an?</summary>
+          <p>
+            Windows gibt die CPU-Temperatur nur über einen Hardware-Treiber heraus. Starte dafür das kostenlose Programm
+            <b>LibreHardwareMonitor</b> als Administrator – DARKCORE liest die Temperatur dann automatisch aus. Anleitung und
+            Download findest du in DARKCORE unter <b>Einstellungen → CPU-Temperatur</b>. DARKCORE installiert keinen eigenen
+            Treiber, damit es mit Anti-Cheat-Systemen keine Probleme gibt.
           </p>
         </details>
         <details>
