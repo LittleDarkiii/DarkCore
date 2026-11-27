@@ -66,6 +66,59 @@ pub struct Stats {
     pub monthly: Vec<Bucket>,
 }
 
+/// Spielzeit eines Zeitraums nach Spielen (Klick auf eine Säule im Spielzeit-Verlauf).
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Breakdown {
+    pub from: String,
+    pub to: String,
+    pub total_secs: i64,
+    /// Absteigend nach Spielzeit
+    pub games: Vec<BreakdownGame>,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct BreakdownGame {
+    pub game_id: i64,
+    pub secs: i64,
+    /// Einzelne Sitzungen, früheste zuerst
+    pub sessions: Vec<SessionRecord>,
+}
+
+/// Spielzeit von `from` bis einschließlich `to` (lokale Tage), nach Spielen aufgeteilt.
+/// Wie überall in der Statistik zählt eine Sitzung zu dem Tag, an dem sie begonnen hat.
+pub fn breakdown<Tz: TimeZone>(sessions: &[StatSession], tz: &Tz, from: NaiveDate, to: NaiveDate) -> Breakdown {
+    let mut per_game: HashMap<i64, Vec<&StatSession>> = HashMap::new();
+    for s in sessions {
+        let day = s.started_at.with_timezone(tz).date_naive();
+        if day >= from && day <= to {
+            per_game.entry(s.game_id).or_default().push(s);
+        }
+    }
+    let mut games: Vec<BreakdownGame> = per_game
+        .into_iter()
+        .map(|(game_id, mut list)| {
+            list.sort_by_key(|s| s.started_at);
+            BreakdownGame {
+                game_id,
+                secs: list.iter().map(|s| s.duration_secs).sum(),
+                sessions: list
+                    .iter()
+                    .map(|s| SessionRecord { game_id, started_at: iso(s.started_at), duration_secs: s.duration_secs })
+                    .collect(),
+            }
+        })
+        .collect();
+    games.sort_by(|a, b| b.secs.cmp(&a.secs).then(a.game_id.cmp(&b.game_id)));
+    Breakdown {
+        from: day_str(from),
+        to: day_str(to),
+        total_secs: games.iter().map(|g| g.secs).sum(),
+        games,
+    }
+}
+
 fn day_str(d: NaiveDate) -> String {
     d.format("%Y-%m-%d").to_string()
 }
@@ -275,5 +328,29 @@ mod tests {
         assert_eq!(st.monthly[1].start, "2026-01-01");
         assert_eq!(st.monthly[1].secs, 60 * 60);
         assert_eq!(st.monthly.last().unwrap().start, "2026-11-01");
+    }
+
+    #[test]
+    fn breakdown_splits_a_day_by_game() {
+        use chrono::FixedOffset;
+        let tz = FixedOffset::east_opt(3600).unwrap(); // MEZ
+        let at = |iso: &str| DateTime::parse_from_rfc3339(iso).unwrap().with_timezone(&Utc);
+        let sessions = vec![
+            StatSession { game_id: 1, started_at: at("2026-11-25T18:00:00+01:00"), duration_secs: 3600 },
+            StatSession { game_id: 1, started_at: at("2026-11-25T21:00:00+01:00"), duration_secs: 1800 },
+            StatSession { game_id: 2, started_at: at("2026-11-25T23:30:00+01:00"), duration_secs: 7200 }, // läuft über Mitternacht
+            StatSession { game_id: 2, started_at: at("2026-11-25T23:59:59+00:00"), duration_secs: 600 }, // in MEZ schon der 26.
+            StatSession { game_id: 3, started_at: at("2026-11-24T20:00:00+01:00"), duration_secs: 900 },
+        ];
+        let day = NaiveDate::from_ymd_opt(2026, 11, 25).unwrap();
+        let b = breakdown(&sessions, &tz, day, day);
+        assert_eq!(b.total_secs, 3600 + 1800 + 7200);
+        assert_eq!(b.games.iter().map(|g| (g.game_id, g.secs)).collect::<Vec<_>>(), vec![(2, 7200), (1, 5400)]);
+        assert_eq!(b.games[1].sessions.len(), 2);
+        assert!(b.games[1].sessions[0].started_at < b.games[1].sessions[1].started_at);
+        // Zeitraum über mehrere Tage (Woche)
+        let week = breakdown(&sessions, &tz, day - Duration::days(1), day + Duration::days(1));
+        assert_eq!(week.total_secs, 3600 + 1800 + 7200 + 600 + 900);
+        assert_eq!(week.from, "2026-11-24");
     }
 }

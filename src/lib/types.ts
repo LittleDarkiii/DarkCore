@@ -77,6 +77,14 @@ export interface Stats {
   monthly: Bucket[];
 }
 
+/** Spielzeit eines Zeitraums nach Spielen (Klick auf eine Säule) */
+export interface Breakdown {
+  from: string;
+  to: string;
+  totalSecs: number;
+  games: { gameId: number; secs: number; sessions: { gameId: number; startedAt: string; durationSecs: number }[] }[];
+}
+
 export interface PlaySession {
   id: number;
   gameId: number;

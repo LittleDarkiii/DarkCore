@@ -52,6 +52,7 @@ import type {
   WatchdogRules,
   CustomFont,
   KillReport,
+  Breakdown,
 } from "./types";
 
 /** true, wenn die Seite innerhalb der DARKCORE-App läuft (nicht im normalen Browser). */
@@ -151,6 +152,7 @@ export const api = {
 
   // Spielzeit & Statistiken
   getStats: (gameId?: number) => invoke<Stats>("get_stats", { gameId: gameId ?? null }),
+  statsBreakdown: (from: string, to: string) => invoke<Breakdown>("stats_breakdown", { from, to }),
   listSessions: (gameId?: number, limit = 50, offset = 0) =>
     invoke<PlaySession[]>("list_sessions", { gameId: gameId ?? null, limit, offset }),
   addManualSession: (gameId: number, startedAt: string, durationMinutes: number, note: string) =>

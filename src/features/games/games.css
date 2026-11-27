@@ -693,3 +693,15 @@
   width: 13px;
   height: 13px;
 }
+
+/* Hinweis: Start über Launcher (Riot / Epic) */
+.dc-gamecard__launcher {
+  color: var(--dc-info, #4a90da);
+  cursor: help;
+}
+.dc-profile-hero__launcher svg {
+  color: var(--dc-info, #4a90da);
+}
+.dc-profile-hero__launcher {
+  color: var(--dc-text-secondary);
+}

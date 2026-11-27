@@ -11,8 +11,8 @@ import {
   parseDay,
 } from "../../lib/format";
 import type { Stats } from "../../lib/types";
-
-type Range = "daily" | "weekly" | "monthly";
+import { BreakdownDialog, type BreakdownRange } from "./BreakdownDialog";
+import { rangeOf, type Range } from "./range";
 
 const RANGES: { id: Range; label: string }[] = [
   { id: "daily", label: "30 Tage" },
@@ -35,8 +35,14 @@ function toBars(stats: Stats, range: Range): BarDatum[] {
   });
 }
 
-export function PlaytimeChart({ stats, height = 220 }: { stats: Stats; height?: number }) {
+/** `details` = Klick auf eine Säule zeigt die Spiele dieses Zeitraums (nur in der Gesamt-Statistik). */
+export function PlaytimeChart({ stats, height = 220, details = false }: { stats: Stats; height?: number; details?: boolean }) {
   const [range, setRange] = useState<Range>("daily");
+  const [selected, setSelected] = useState<BreakdownRange | null>(null);
+  const select = (i: number) => {
+    const bucket = stats[range][i];
+    if (bucket) setSelected({ ...rangeOf(range, bucket.start), singleDay: range === "daily" });
+  };
   return (
     <div className="dc-playchart">
       <div className="dc-segmented" role="tablist" aria-label="Zeitraum">
@@ -59,7 +65,10 @@ export function PlaytimeChart({ stats, height = 220 }: { stats: Stats; height?: 
         format={formatPlaytime}
         formatAxis={formatHoursShort}
         labelEvery={range === "daily" ? 3 : 1}
+        onSelect={details ? select : undefined}
       />
+      {details && <p className="dc-playchart__hint">Klicke auf eine Säule, um zu sehen, was du wie lange gespielt hast.</p>}
+      {details && <BreakdownDialog range={selected} onClose={() => setSelected(null)} />}
     </div>
   );
 }

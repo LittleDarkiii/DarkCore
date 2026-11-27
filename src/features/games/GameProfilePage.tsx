@@ -1,5 +1,7 @@
 // Game Profile – eigene Seite pro Spiel: Infos, Notizen, persönliche Einstellungen.
 import { useEffect, useRef, useState } from "react";
+import { CircleAlert } from "lucide-react";
+import { launcherHint } from "./launcherHint";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { GameAutomationsCard } from "../command/GameAutomationsCard";
 import { GameProjectsCard } from "../projects/GameProjectsCard";
@@ -145,6 +147,12 @@ function Profile({ game }: { game: Game }) {
               Löschen
             </Button>
           </div>
+          {game.exeExists && launcherHint(game) && (
+            <p className="dc-profile-hero__warn dc-profile-hero__launcher">
+              <CircleAlert />
+              {launcherHint(game)!.text}
+            </p>
+          )}
           {!game.exeExists && (
             <p className="dc-profile-hero__warn">
               <AlertTriangle />

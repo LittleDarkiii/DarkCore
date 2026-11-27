@@ -189,6 +189,7 @@ pub fn run() {
             commands::performance::delete_layout,
             commands::stats::get_stats,
             commands::stats::list_sessions,
+            commands::stats::stats_breakdown,
             commands::stats::add_manual_session,
             commands::stats::delete_session,
             commands::stats::tracker_status,

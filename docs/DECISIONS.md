@@ -396,6 +396,18 @@ keine Temperatur mehr (beim Einrichten bemerkt). Neu: Ist kein WMI-Namespace da,
 Windows („52,4 °C“) und werden entsprechend gelesen. Der LHM-Webserver lauscht im ganzen Netzwerk; die Anleitung
 empfiehlt deshalb, die Firewall-Abfrage nicht zuzulassen. WMI bleibt für ältere LHM- und OpenHardwareMonitor-Versionen.
 
+### D-061 · Hinweis „Start über Launcher“ (1.6.0)
+Spiele aus Riot Client und Epic Games Launcher (erkannt an Herkunft oder Startziel) bekommen ein Ausrufezeichen auf der
+Karte und einen Hinweis im Profil: Der Launcher öffnet sich beim Start, die Spielzeit erfasst DARKCORE trotzdem.
+Bewusst nur Riot und Epic (Wunsch: VALORANT, Fortnite); Steam & Co. starten meist ohne sichtbaren Zwischenschritt.
+
+### D-062 · Spielzeit-Verlauf: Klick zeigt Spiele, Historie nach Tagen (1.6.0)
+Klick (oder Enter) auf eine Säule öffnet die Aufteilung nach Spielen für diesen Tag, diese Woche oder diesen Monat –
+mit Anteil, Balken und den einzelnen Sitzungen (beim Tag mit Uhrzeit). Backend: `stats_breakdown(from, to)`, gleiche
+Regel wie die übrige Statistik (eine Sitzung zählt zu ihrem Starttag, lokale Zeit), höchstens 400 Tage. Die
+Gaming-Historie ist nach Tagen gruppiert (Heute, Gestern, Datum) mit Tagessumme, Cover, Uhrzeit von–bis und
+„Ältere Sitzungen anzeigen“ statt einer flachen Tabelle.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

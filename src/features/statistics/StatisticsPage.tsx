@@ -1,5 +1,5 @@
 // Gaming Statistics – alles lokal berechnet aus deinen Spielsitzungen.
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   BarChart3,
@@ -8,6 +8,7 @@ import {
   Flame,
   History,
   Info,
+  PenLine,
   Plus,
   Trash2,
   Trophy,
@@ -16,6 +17,7 @@ import { Meter } from "../../components/charts";
 import { Button, Card, ConfirmDialog, EmptyState, PageHeader, Toggle } from "../../components/ui";
 import { api, isTauri } from "../../lib/api";
 import { errorText, formatDate, formatDateTime, formatDayLabel, formatPlaytime } from "../../lib/format";
+import { groupByDay, timeSpan } from "./range";
 import { useSessions, useStats } from "../../lib/hooks/useStats";
 import { useGames } from "../../lib/store/games";
 import { toast } from "../../lib/store/toasts";
@@ -114,7 +116,7 @@ function StatsContent({ stats }: { stats: Stats }) {
       </div>
 
       <Card title="Spielzeit-Verlauf" icon={<CalendarDays />} className="dc-stats__wide">
-        <PlaytimeChart stats={stats} />
+        <PlaytimeChart stats={stats} details />
       </Card>
 
       <TopGames stats={stats} />
@@ -212,9 +214,12 @@ function Record({ label, value, sub }: { label: string; value: string; sub?: str
 // ── Verlauf ──────────────────────────────────────────────────
 
 export function SessionHistory({ gameId, limit = 30 }: { gameId?: number; limit?: number }) {
-  const sessions = useSessions(gameId, limit);
+  const [shown, setShown] = useState(limit);
+  const sessions = useSessions(gameId, shown);
+  const games = useGames((s) => s.games);
   const bump = useTracker((s) => s.bump);
   const [toDelete, setToDelete] = useState<PlaySession | null>(null);
+  const groups = useMemo(() => groupByDay(sessions ?? []), [sessions]);
 
   async function remove() {
     if (!toDelete) return;
@@ -234,48 +239,56 @@ export function SessionHistory({ gameId, limit = 30 }: { gameId?: number; limit?
       {!sessions?.length ? (
         <p className="dc-text-secondary">Noch keine Sitzungen.</p>
       ) : (
-        <table className="dc-table">
-          <thead>
-            <tr>
-              {!gameId && <th>Spiel</th>}
-              <th>Beginn</th>
-              <th>Dauer</th>
-              <th>Erfassung</th>
-              <th>Notiz</th>
-              <th aria-label="Aktionen" />
-            </tr>
-          </thead>
-          <tbody>
-            {sessions.map((s) => (
-              <tr key={s.id}>
-                {!gameId && (
-                  <td>
-                    <Link to={`/games/${s.gameId}`}>{s.gameName}</Link>
-                  </td>
-                )}
-                <td>{formatDateTime(s.startedAt)}</td>
-                <td className="dc-table__num">{formatPlaytime(s.durationSecs)}</td>
-                <td>
-                  <span className={s.source === "tracked" ? "dc-chip" : "dc-chip dc-chip--manual"}>
-                    {s.source === "tracked" ? (
-                      <>
-                        <Clock /> Automatisch
-                      </>
-                    ) : (
-                      "Manuell"
-                    )}
+        <>
+          <div className="dc-history">
+            {groups.map((g) => (
+              <section key={g.day} className="dc-history__day">
+                <header className="dc-history__dayhead">
+                  <h4>{g.label}</h4>
+                  <span>
+                    {formatPlaytime(g.totalSecs)} · {g.sessions.length} {g.sessions.length === 1 ? "Sitzung" : "Sitzungen"}
                   </span>
-                </td>
-                <td className="dc-table__muted">{s.note || "—"}</td>
-                <td className="dc-table__actions">
-                  <button className="dc-iconbtn" title="Sitzung löschen" onClick={() => setToDelete(s)}>
-                    <Trash2 />
-                  </button>
-                </td>
-              </tr>
+                </header>
+                <ul>
+                  {g.sessions.map((s) => {
+                    const game = games.find((x) => x.id === s.gameId);
+                    return (
+                      <li key={s.id} className="dc-history__row">
+                        {!gameId && (
+                          <span className="dc-history__cover">
+                            <GameCover name={s.gameName} coverPath={game?.coverPath ?? null} />
+                          </span>
+                        )}
+                        <span className="dc-history__main">
+                          {!gameId && <Link to={`/games/${s.gameId}`}>{s.gameName}</Link>}
+                          <small>
+                            {timeSpan(s.startedAt, s.durationSecs)}
+                            {s.note && <> · {s.note}</>}
+                          </small>
+                        </span>
+                        <span className={s.source === "tracked" ? "dc-history__src" : "dc-history__src is-manual"} title={s.source === "tracked" ? "Automatisch erfasst" : "Von Hand eingetragen"}>
+                          {s.source === "tracked" ? <Clock /> : <PenLine />}
+                          {s.source === "tracked" ? "Automatisch" : "Manuell"}
+                        </span>
+                        <b className="dc-history__dur">{formatPlaytime(s.durationSecs)}</b>
+                        <button className="dc-iconbtn" title="Sitzung löschen" aria-label={`Sitzung ${s.gameName} löschen`} onClick={() => setToDelete(s)}>
+                          <Trash2 />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
             ))}
-          </tbody>
-        </table>
+          </div>
+          {sessions.length >= shown && (
+            <div className="dc-history__more">
+              <Button size="sm" variant="secondary" onClick={() => setShown((n) => n + 50)}>
+                Ältere Sitzungen anzeigen
+              </Button>
+            </div>
+          )}
+        </>
       )}
       <ConfirmDialog
         open={toDelete != null}

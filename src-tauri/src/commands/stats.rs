@@ -14,6 +14,20 @@ pub fn get_stats(db: State<'_, Database>, game_id: Option<i64>) -> AppResult<Sta
     Ok(stats::compute(&sessions, chrono::Local::now()))
 }
 
+/// Spielzeit eines Zeitraums nach Spielen (Klick auf eine Säule). Datum als YYYY-MM-DD, `to` einschließlich.
+#[tauri::command]
+pub fn stats_breakdown(db: State<'_, Database>, from: String, to: String) -> AppResult<stats::Breakdown> {
+    let parse = |s: &str| {
+        chrono::NaiveDate::parse_from_str(s.trim(), "%Y-%m-%d").map_err(|_| AppError::Invalid(format!("Ungültiges Datum: {s}")))
+    };
+    let (from, to) = (parse(&from)?, parse(&to)?);
+    if to < from || (to - from).num_days() > 400 {
+        return Err(AppError::Invalid("Ungültiger Zeitraum".into()));
+    }
+    let sessions = sessions::for_stats(&db, None)?;
+    Ok(stats::breakdown(&sessions, &chrono::Local, from, to))
+}
+
 #[tauri::command]
 pub fn list_sessions(
     db: State<'_, Database>,

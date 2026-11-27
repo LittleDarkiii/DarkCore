@@ -24,6 +24,8 @@ interface BarChartProps {
   /** Nur jede n-te Beschriftung anzeigen (bei vielen Säulen) */
   labelEvery?: number;
   ariaLabel: string;
+  /** Klick auf eine Säule (z. B. Details zu diesem Tag) */
+  onSelect?: (index: number) => void;
 }
 
 const PAD = { top: 10, right: 44, bottom: 22, left: 0 };
@@ -37,7 +39,7 @@ function niceFine(v: number): number {
   return step * exp;
 }
 
-export function BarChart({ data, height = 200, format, formatAxis = format, max, labelEvery = 1, ariaLabel }: BarChartProps) {
+export function BarChart({ data, height = 200, format, formatAxis = format, max, labelEvery = 1, ariaLabel, onSelect }: BarChartProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
@@ -90,7 +92,17 @@ export function BarChart({ data, height = 200, format, formatAxis = format, max,
             const x = PAD.left + i * slot + gap / 2;
             const active = hover === i;
             return (
-              <g key={i} onMouseEnter={() => setHover(i)}>
+              <g
+                key={i}
+                onMouseEnter={() => setHover(i)}
+                onClick={onSelect ? () => onSelect(i) : undefined}
+                className={onSelect ? "dc-bar__hit is-clickable" : undefined}
+                role={onSelect ? "button" : undefined}
+                tabIndex={onSelect ? 0 : undefined}
+                aria-label={onSelect ? `${d.title}: ${format(d.value)} – Details anzeigen` : undefined}
+                onKeyDown={onSelect ? (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onSelect(i)) : undefined}
+                onFocus={onSelect ? () => setHover(i) : undefined}
+              >
                 {/* Unsichtbare Trefferfläche über die volle Höhe */}
                 <rect x={PAD.left + i * slot} y={PAD.top} width={slot} height={h} fill="transparent" />
                 {active && <rect x={PAD.left + i * slot} y={PAD.top} width={slot} height={h} className="dc-bar__hover" />}
@@ -119,6 +131,7 @@ export function BarChart({ data, height = 200, format, formatAxis = format, max,
           <span className="dc-chart__tiprow">
             <b>{format(hovered.value)}</b>
           </span>
+          {onSelect && <span className="dc-chart__tiphint">Klicken für Details</span>}
         </div>
       )}
     </div>
