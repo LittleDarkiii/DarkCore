@@ -4,15 +4,17 @@ import { Button, EmptyState } from "../../../components/ui";
 import { formatRelative } from "../../../lib/format";
 import { useGames } from "../../../lib/store/games";
 import { GameCover } from "../../games/GameCover";
+import type { WidgetProps } from "./registry";
 
 /** Die zuletzt über DARKCORE gestarteten Spiele. */
-export function RecentGamesWidget() {
+export function RecentGamesWidget({ options }: WidgetProps) {
+  const max = Number(options.count) || 5;
   const navigate = useNavigate();
   const { games, launch } = useGames();
   const recent = games
     .filter((g) => g.lastPlayedAt)
     .sort((a, b) => b.lastPlayedAt!.localeCompare(a.lastPlayedAt!))
-    .slice(0, 5);
+    .slice(0, max);
 
   if (!recent.length) {
     return (
@@ -34,7 +36,7 @@ export function RecentGamesWidget() {
   }
 
   return (
-    <div className="dc-recent">
+    <div className="dc-recent" style={{ gridTemplateColumns: `repeat(${max}, minmax(0, 1fr))` }}>
       {recent.map((g) => (
         <div key={g.id} className="dc-recent__item" onClick={() => navigate(`/games/${g.id}`)}>
           <GameCover name={g.name} coverPath={g.coverPath} />

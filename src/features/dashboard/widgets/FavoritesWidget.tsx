@@ -3,12 +3,13 @@ import { Play, Star } from "lucide-react";
 import { EmptyState } from "../../../components/ui";
 import { useGames } from "../../../lib/store/games";
 import { GameCover } from "../../games/GameCover";
+import type { WidgetProps } from "./registry";
 
 /** Als Favorit markierte Spiele – mit Schnellstart. */
-export function FavoritesWidget() {
+export function FavoritesWidget({ options }: WidgetProps) {
   const navigate = useNavigate();
   const { games, launch } = useGames();
-  const favorites = games.filter((g) => g.favorite).slice(0, 6);
+  const favorites = games.filter((g) => g.favorite).slice(0, Number(options.count) || 6);
 
   if (!favorites.length) {
     return (

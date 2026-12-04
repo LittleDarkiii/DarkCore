@@ -4,9 +4,11 @@ import { Meter } from "../../../components/charts";
 import { isTauri } from "../../../lib/api";
 import { formatBytes, formatPercent, formatTemp } from "../../../lib/format";
 import { useMonitor } from "../../../lib/store/monitor";
+import type { WidgetProps } from "./registry";
 
 /** Kompakte Live-Auslastung für das Dashboard (misst nur, solange das Dashboard sichtbar ist). */
-export function SystemWidget() {
+export function SystemWidget({ options }: WidgetProps) {
+  const temps = options.temps !== "0";
   const { latest, error } = useMonitor();
 
   if (!isTauri() || error) {
@@ -27,22 +29,21 @@ export function SystemWidget() {
     <Link to="/monitor" className="dc-syswidget" title="Zum PC Monitor">
       <Meter
         size="sm"
-        label={cpu.temperature != null ? `CPU · ${formatTemp(cpu.temperature)}` : "CPU"}
+        label={temps && cpu.temperature != null ? `CPU · ${formatTemp(cpu.temperature)}` : "CPU"}
         percent={cpu.usage}
         value={formatPercent(cpu.usage)}
       />
-      <Meter
-        size="sm"
-        label={gpu?.temperature != null ? `GPU · ${formatTemp(gpu.temperature)}` : "GPU"}
-        percent={gpu?.usage ?? null}
-        value={formatPercent(gpu?.usage)}
-      />
-      <Meter
-        size="sm"
-        label={`RAM · ${formatBytes(memory.used)}`}
-        percent={ramPct}
-        value={formatPercent(ramPct)}
-      />
+      {options.gpu !== "0" && (
+        <Meter
+          size="sm"
+          label={temps && gpu?.temperature != null ? `GPU · ${formatTemp(gpu.temperature)}` : "GPU"}
+          percent={gpu?.usage ?? null}
+          value={formatPercent(gpu?.usage)}
+        />
+      )}
+      {options.ram !== "0" && (
+        <Meter size="sm" label={`RAM · ${formatBytes(memory.used)}`} percent={ramPct} value={formatPercent(ramPct)} />
+      )}
     </Link>
   );
 }

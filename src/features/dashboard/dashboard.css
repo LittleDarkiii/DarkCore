@@ -438,3 +438,244 @@ button.dc-quick__tile {
   color: var(--dc-accent);
   stroke-width: 1.8;
 }
+
+/* ── Hintergrundbild ─────────────────────────────────── */
+.dc-dashbg-host {
+  position: sticky;
+  top: 0;
+  z-index: 0;
+  height: 0;
+}
+.dc-dashbg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(100vh - var(--dc-titlebar-h, 36px));
+  overflow: hidden;
+  pointer-events: none;
+}
+.dc-dashbg__img {
+  position: absolute;
+  inset: 0;
+  background-position: center 30%;
+  background-size: cover;
+}
+.dc-dashbg__shade {
+  position: absolute;
+  inset: 0;
+  background: var(--dc-bg-primary);
+}
+/* unten weich in den Seitenhintergrund übergehen */
+.dc-dashbg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 55%, var(--dc-bg-primary) 100%);
+}
+.dc-main.has-dashbg > .dc-page {
+  position: relative;
+  z-index: 1;
+}
+.dc-main.has-dashbg .dc-hero,
+.dc-main.has-dashbg .dc-widget .dc-card {
+  background: color-mix(in srgb, var(--dc-bg-card) 78%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+/* Kopfbereich nur mit Uhr */
+.dc-hero.is-clockonly {
+  justify-content: flex-end;
+}
+
+/* ── Neue Widgets ────────────────────────────────────── */
+.dc-randgame {
+  display: flex;
+  gap: var(--dc-space-4);
+  align-items: center;
+}
+.dc-randgame__cover {
+  flex: none;
+  width: 86px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--dc-border);
+  border-radius: var(--dc-radius-sm);
+  background: none;
+  cursor: pointer;
+}
+.dc-randgame__info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.dc-randgame__info b {
+  overflow: hidden;
+  font-family: var(--dc-font-display);
+  font-size: var(--dc-text-lg);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dc-randgame__info small {
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-muted);
+}
+.dc-randgame__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dc-space-2);
+  margin-top: var(--dc-space-2);
+}
+.dc-topgames {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dc-topgames li {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-3);
+}
+.dc-topgames__rank {
+  width: 18px;
+  flex: none;
+  font-family: var(--dc-font-display);
+  font-weight: 700;
+  color: var(--dc-text-muted);
+  text-align: center;
+}
+.dc-topgames li:first-child .dc-topgames__rank {
+  color: var(--dc-accent);
+}
+.dc-topgames__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.dc-topgames__main a,
+.dc-topgames__main > span:first-child {
+  overflow: hidden;
+  font-size: var(--dc-text-sm);
+  font-weight: 600;
+  color: var(--dc-text-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dc-topgames__main a:hover {
+  color: var(--dc-accent-hover);
+}
+.dc-topgames__bar,
+.dc-storage__bar {
+  display: block;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--dc-bg-elevated);
+}
+.dc-topgames__bar i,
+.dc-storage__bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--dc-accent);
+}
+.dc-topgames li > b {
+  flex: none;
+  font-size: var(--dc-text-sm);
+}
+.dc-storage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-3);
+  color: inherit;
+  text-decoration: none;
+}
+.dc-storage__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px var(--dc-space-3);
+  font-size: var(--dc-text-sm);
+}
+.dc-storage__name {
+  overflow: hidden;
+  color: var(--dc-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dc-storage__name b {
+  color: var(--dc-text-primary);
+}
+.dc-storage__free {
+  color: var(--dc-text-secondary);
+}
+.dc-storage__bar {
+  grid-column: 1 / -1;
+  height: 6px;
+}
+.dc-storage__row .dc-storage__bar i {
+  background: var(--dc-success);
+}
+.dc-storage__row.is-warn .dc-storage__bar i {
+  background: var(--dc-warning);
+}
+.dc-storage__row.is-crit .dc-storage__bar i {
+  background: var(--dc-accent);
+}
+.dc-wdwidget {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-3);
+  color: inherit;
+  text-decoration: none;
+}
+.dc-wdwidget__status {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-2);
+  color: var(--dc-success);
+}
+.dc-wdwidget.is-hot .dc-wdwidget__status {
+  color: var(--dc-accent-hover);
+}
+.dc-wdwidget__status svg {
+  width: 20px;
+  height: 20px;
+}
+.dc-wdwidget__status b {
+  color: var(--dc-text-primary);
+}
+.dc-wdwidget__temps {
+  display: flex;
+  gap: var(--dc-space-5);
+  font-size: var(--dc-text-sm);
+  color: var(--dc-text-secondary);
+}
+.dc-wdwidget__temps b {
+  font-family: var(--dc-font-display);
+  font-size: var(--dc-text-lg);
+  color: var(--dc-text-primary);
+}
+.dc-wdwidget__temps small {
+  color: var(--dc-text-muted);
+}
+.dc-wdwidget__last {
+  margin: 0;
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-muted);
+}
+.dc-wdwidget__last .is-recent {
+  color: var(--dc-warning);
+}
+.dc-hero__period {
+  margin-left: 0.4em;
+  font-size: 0.42em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--dc-text-secondary);
+}

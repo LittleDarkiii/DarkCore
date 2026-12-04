@@ -520,3 +520,96 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ── Dashboard-Kopf & Hintergrund ─────────── */
+.dc-dashlook {
+  grid-column: 1 / -1;
+}
+.dc-dashlook__cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--dc-space-6);
+}
+.dc-dashlook__cols section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-3);
+}
+.dc-dashlook__bgrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dc-space-2);
+}
+.dc-dashlook__covers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+  gap: 6px;
+  max-height: 168px;
+  overflow-y: auto;
+}
+.dc-dashlook__covers button {
+  aspect-ratio: 2 / 3;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background-color: var(--dc-bg-elevated);
+  background-position: center;
+  background-size: cover;
+  cursor: pointer;
+}
+.dc-dashlook__covers button:hover {
+  border-color: var(--dc-border-strong);
+}
+.dc-dashlook__covers button.is-active {
+  border-color: var(--dc-accent);
+}
+.dc-dashlook__slider {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-3);
+  font-size: var(--dc-text-sm);
+  color: var(--dc-text-secondary);
+}
+.dc-dashlook__slider span {
+  min-width: 80px;
+}
+.dc-dashlook__slider input {
+  flex: 1;
+  accent-color: var(--dc-accent);
+}
+.dc-dashlook__slider b {
+  min-width: 48px;
+  text-align: right;
+  color: var(--dc-text-primary);
+}
+@media (max-width: 1000px) {
+  .dc-dashlook__cols {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Widget-Einstellungen (Zahnrad) */
+.dc-wlist__noopts {
+  width: 30px;
+  flex: none;
+}
+.dc-iconbtn.is-active {
+  color: var(--dc-accent);
+}
+.dc-wlist__opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dc-space-3) var(--dc-space-5);
+  align-items: center;
+  margin: -4px 0 4px var(--dc-space-6);
+  padding: var(--dc-space-3);
+  border: 1px dashed var(--dc-border-strong);
+  border-radius: var(--dc-radius-sm);
+  list-style: none;
+}
+.dc-wlist__opt {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-2);
+  font-size: var(--dc-text-sm);
+  color: var(--dc-text-secondary);
+}

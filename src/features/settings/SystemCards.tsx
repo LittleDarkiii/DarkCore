@@ -1,5 +1,6 @@
 // Einstellungen: Allgemein, Start & Benachrichtigungen, Datenbank.
 import { useCallback, useEffect, useState } from "react";
+import { SoundPicker } from "./SoundPicker";
 import { Bell, Database, FolderOpen, Loader2, Power, ShieldCheck, SlidersHorizontal, Wrench } from "lucide-react";
 import { availableNavItems, HIDDEN_SETTING, parseHidden } from "../../app/navigation";
 import { Button, Card, Field, Toggle } from "../../components/ui";
@@ -96,6 +97,10 @@ export function StartupCard() {
         <Toggle checked={notifyTimer} onChange={(v) => void set("notify.timer", v ? "1" : "0")} label="Wenn ein Gaming-Timer abläuft" />
         <Toggle checked={notifySession} onChange={(v) => void set("notify.session", v ? "1" : "0")} label="Nach einer Spielsitzung (mit gespielter Zeit)" />
       </div>
+      <div className="dc-settings__sub">
+        <Bell /> Mitteilungston
+      </div>
+      <SoundPicker />
       <Button
         size="sm"
         variant="secondary"

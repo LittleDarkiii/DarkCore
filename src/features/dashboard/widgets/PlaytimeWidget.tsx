@@ -4,11 +4,13 @@ import { BarChart } from "../../../components/charts";
 import { EmptyState } from "../../../components/ui";
 import { formatDayLabel, formatHoursShort, formatPlaytime, parseDay } from "../../../lib/format";
 import { useStats } from "../../../lib/hooks/useStats";
+import type { WidgetProps } from "./registry";
 
 const weekdayShort = new Intl.DateTimeFormat("de-DE", { weekday: "narrow" });
 
 /** Gesamtspielzeit + diese Woche + Mini-Verlauf der letzten 7 Tage. */
-export function PlaytimeWidget() {
+export function PlaytimeWidget({ options }: WidgetProps) {
+  const days = Number(options.days) || 7;
   const { stats } = useStats();
   if (!stats) return null;
 
@@ -23,7 +25,7 @@ export function PlaytimeWidget() {
     );
   }
 
-  const last7 = stats.daily.slice(-7).map((b, i, arr) => ({
+  const last7 = stats.daily.slice(-days).map((b, i, arr) => ({
     label: weekdayShort.format(parseDay(b.start)),
     title: formatDayLabel(b.start),
     value: b.secs,
@@ -36,7 +38,9 @@ export function PlaytimeWidget() {
         <span className="dc-playwidget__value">{formatPlaytime(stats.totalSecs)}</span>
         <span className="dc-playwidget__sub">Diese Woche: {formatPlaytime(stats.weekSecs)}</span>
       </div>
-      <BarChart ariaLabel="Spielzeit der letzten 7 Tage" data={last7} height={92} format={formatPlaytime} formatAxis={formatHoursShort} />
+      {options.chart !== "0" && (
+        <BarChart ariaLabel={`Spielzeit der letzten ${days} Tage`} data={last7} height={92} format={formatPlaytime} formatAxis={formatHoursShort} />
+      )}
     </Link>
   );
 }

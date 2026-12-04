@@ -225,5 +225,13 @@ pub fn test_notification(app: AppHandle) -> AppResult<()> {
         .title("DARKCORE")
         .body("Benachrichtigungen funktionieren.")
         .show()
-        .map_err(|e| AppError::Internal(e.to_string()))
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+    crate::sound::play_configured(&app);
+    Ok(())
+}
+
+/// Mitteilungston vorhören (Einstellungen). Unbekannte Namen spielen nichts.
+#[tauri::command]
+pub fn preview_sound(id: String, volume: u8) {
+    crate::sound::play(&id, volume);
 }

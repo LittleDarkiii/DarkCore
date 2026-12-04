@@ -68,7 +68,10 @@ fn gaming(app: &AppHandle) -> bool {
 }
 
 fn deliver(app: &AppHandle, msg: &Message) {
-    let _ = app.notification().builder().title(&msg.title).body(&msg.body).show();
+    // Der Toast selbst ist stumm – DARKCORE spielt seinen eigenen Ton (siehe sound.rs)
+    if app.notification().builder().title(&msg.title).body(&msg.body).show().is_ok() {
+        crate::sound::play_configured(app);
+    }
 }
 
 impl Priority {

@@ -6,10 +6,11 @@ import { Button, EmptyState } from "../../../components/ui";
 import { useProjects } from "../../../lib/store/projects";
 import { ProjectCard } from "../../projects/ProjectsPage";
 import "../../projects/projects.css";
+import type { WidgetProps } from "./registry";
 
-const MAX_SHOWN = 4;
 
-export function ProjectsWidget() {
+export function ProjectsWidget({ options }: WidgetProps) {
+  const MAX_SHOWN = Number(options.count) || 4;
   const navigate = useNavigate();
   const { projects, loaded, load } = useProjects();
 

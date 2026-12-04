@@ -809,3 +809,51 @@
 .dc-task.is-done .dc-task__prio {
   opacity: 0.55;
 }
+
+/* Beschreibung beim Überfahren einer Aufgabe */
+.dc-task {
+  position: relative;
+}
+.dc-task__hasdetails {
+  display: inline-flex;
+  align-items: center;
+  color: var(--dc-text-muted);
+}
+.dc-task__hasdetails svg {
+  width: 13px;
+  height: 13px;
+}
+.dc-task__details {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: 220px;
+  overflow: hidden;
+  padding: var(--dc-space-3);
+  border: 1px solid var(--dc-border-strong);
+  border-radius: var(--dc-radius-sm);
+  background: var(--dc-bg-elevated);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+  color: var(--dc-text-secondary);
+  font-size: var(--dc-text-sm);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity var(--dc-dur-fast) var(--dc-ease), transform var(--dc-dur-fast) var(--dc-ease);
+  /* erst nach kurzem Verweilen, damit beim Darüberfahren nichts flackert */
+  transition-delay: 0s;
+}
+.dc-task:hover .dc-task__details,
+.dc-task:focus-within .dc-task__details {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0.35s;
+}
+.dc-task.is-dragging .dc-task__details {
+  display: none;
+}

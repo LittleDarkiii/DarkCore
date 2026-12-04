@@ -1,0 +1,68 @@
+// Dashboard-Aussehen: Kopfbereich (Begrüßung, Uhr, Datum) und Hintergrundbild. Ohne Oberfläche, testbar.
+import type { Settings } from "../../lib/types";
+
+export const LOOK_KEYS = {
+  hero: "dash.hero",
+  greeting: "dash.greeting",
+  greetingText: "dash.greeting.text",
+  clock: "dash.clock",
+  seconds: "dash.clock.seconds",
+  date: "dash.date",
+  bg: "dash.bg",
+  bgDim: "dash.bg.dim",
+  bgBlur: "dash.bg.blur",
+} as const;
+
+export type GreetingMode = "auto" | "custom" | "off";
+export type Background = { kind: "none" } | { kind: "game"; gameId: number } | { kind: "file"; file: string };
+
+export interface DashboardLook {
+  showHero: boolean;
+  greeting: GreetingMode;
+  greetingText: string;
+  clock24: boolean;
+  seconds: boolean;
+  showDate: boolean;
+  background: Background;
+  /** Abdunkeln 0–90 % */
+  dim: number;
+  /** Unschärfe 0–20 px */
+  blur: number;
+}
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const num = (v: string | undefined, def: number, lo: number, hi: number) => {
+  const n = Number(v);
+  return v === undefined || v === "" || !Number.isFinite(n) ? def : clamp(Math.round(n), lo, hi);
+};
+
+export function parseBackground(v: string | undefined): Background {
+  const [kind, ...rest] = (v ?? "").split(":");
+  const arg = rest.join(":");
+  if (kind === "game" && Number.isInteger(Number(arg)) && Number(arg) > 0) return { kind: "game", gameId: Number(arg) };
+  // Nur ein einfacher Dateiname aus dem Cover-Ordner – nie ein Pfad
+  if (kind === "file" && arg && !/[\\/:]/.test(arg)) return { kind: "file", file: arg };
+  return { kind: "none" };
+}
+
+export function readLook(values: Settings): DashboardLook {
+  const g = values[LOOK_KEYS.greeting];
+  return {
+    showHero: values[LOOK_KEYS.hero] !== "0",
+    greeting: g === "custom" || g === "off" ? g : "auto",
+    greetingText: (values[LOOK_KEYS.greetingText] ?? "").slice(0, 60),
+    clock24: values[LOOK_KEYS.clock] !== "12",
+    seconds: values[LOOK_KEYS.seconds] !== "0",
+    showDate: values[LOOK_KEYS.date] !== "0",
+    background: parseBackground(values[LOOK_KEYS.bg]),
+    dim: num(values[LOOK_KEYS.bgDim], 55, 0, 90),
+    blur: num(values[LOOK_KEYS.bgBlur], 0, 0, 20),
+  };
+}
+
+export function greetingFor(hour: number): string {
+  if (hour >= 5 && hour < 11) return "Guten Morgen";
+  if (hour >= 11 && hour < 17) return "Guten Tag";
+  if (hour >= 17 && hour < 22) return "Guten Abend";
+  return "Gute Nacht";
+}

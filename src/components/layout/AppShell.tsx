@@ -1,6 +1,7 @@
 // App-Rahmen: Titelleiste oben, Sidebar links, Seiteninhalt rechts.
 import { useEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
+import { installScrollGuard } from "../../lib/scrollGuard";
 import { useSettings } from "../../lib/store/settings";
 import { ErrorBoundary, Toaster } from "../ui";
 import { Sidebar } from "./Sidebar";
@@ -12,6 +13,9 @@ export function AppShell() {
   const location = useLocation();
   const { connected, error, loaded } = useSettings();
   const mainRef = useRef<HTMLElement>(null);
+
+  // Innere Scrollbereiche scrollen erst nach einem Klick hinein (sonst scrollt die Seite weiter)
+  useEffect(() => installScrollGuard(), []);
 
   // Jede neue Seite beginnt oben (sonst bliebe die Scroll-Position der vorigen Seite erhalten).
   useEffect(() => {

@@ -1,11 +1,13 @@
 // Dashboard-Layout: welche Widgets in welcher Reihenfolge und Breite erscheinen.
 // Gespeichert als JSON in der Einstellung "dashboard.layout".
-import { WIDGETS, widgetById, type WidgetSpan } from "./widgets/registry";
+import { resolveOptions, WIDGETS, widgetById, type WidgetOptions, type WidgetSpan } from "./widgets/registry";
 
 export interface LayoutEntry {
   id: string;
   enabled: boolean;
   span: WidgetSpan;
+  /** Widget-Einstellungen (nur wenn vom Standard abweichend gesetzt) */
+  options?: WidgetOptions;
 }
 
 export interface DashboardLayout {
@@ -47,10 +49,12 @@ export function parseLayout(raw: string | undefined): DashboardLayout {
     if (!def || seen.has(def.id)) continue;
     seen.add(def.id);
     const span = (entry as LayoutEntry).span;
+    const saved = (entry as LayoutEntry).options;
     widgets.push({
       id: def.id,
       enabled: (entry as LayoutEntry).enabled !== false,
       span: def.allowedSpans.includes(span) ? span : def.defaultSpan,
+      ...(def.options?.length && saved && typeof saved === "object" ? { options: resolveOptions(def, saved) } : {}),
     });
   }
   for (const def of WIDGETS) {

@@ -127,3 +127,29 @@ a {
     animation: none !important;
   }
 }
+
+/* Hinweis bei verschachtelten Scrollbereichen (lib/scrollGuard.ts) */
+.dc-scrollhint {
+  position: fixed;
+  z-index: 9999;
+  padding: 5px 12px;
+  border: 1px solid var(--dc-border-strong);
+  border-radius: 999px;
+  background: var(--dc-bg-elevated);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  color: var(--dc-text-secondary);
+  font-size: var(--dc-text-xs);
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity 0.4s ease;
+  animation: dc-scrollhint-in 0.2s ease both;
+}
+.dc-scrollhint.is-out {
+  opacity: 0;
+}
+@keyframes dc-scrollhint-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+}

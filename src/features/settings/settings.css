@@ -413,3 +413,101 @@
   font-size: var(--dc-text-xs);
   color: var(--dc-text-muted);
 }
+
+/* ── Mitteilungston ── */
+.dc-sounds {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-3);
+  margin-bottom: var(--dc-space-3);
+}
+.dc-sounds__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dc-sound {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-2);
+  padding-right: var(--dc-space-2);
+  border: 1px solid var(--dc-border);
+  border-radius: var(--dc-radius-sm);
+  background: var(--dc-bg-secondary);
+  transition: border-color var(--dc-dur-fast) var(--dc-ease);
+}
+.dc-sound:hover {
+  border-color: var(--dc-border-strong);
+}
+.dc-sound.is-active {
+  border-color: var(--dc-accent);
+  background: color-mix(in srgb, var(--dc-accent) 8%, var(--dc-bg-secondary));
+}
+.dc-sound__pick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--dc-space-3);
+  min-width: 0;
+  padding: var(--dc-space-2) var(--dc-space-3);
+  border: none;
+  background: none;
+  color: var(--dc-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dc-sound__pick b {
+  display: block;
+  font-size: var(--dc-text-sm);
+}
+.dc-sound__pick small {
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-muted);
+}
+.dc-sound__check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--dc-border-strong);
+  border-radius: 50%;
+}
+.dc-sound.is-active .dc-sound__check {
+  border-color: var(--dc-accent);
+  background: var(--dc-accent);
+  color: var(--dc-on-accent);
+}
+.dc-sound__check svg {
+  width: 12px;
+  height: 12px;
+}
+.dc-sound .dc-iconbtn svg {
+  width: 14px;
+  height: 14px;
+}
+.dc-sounds__volume {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-2);
+  font-size: var(--dc-text-sm);
+  color: var(--dc-text-secondary);
+}
+.dc-sounds__volume svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.dc-sounds__volume input {
+  flex: 1;
+  accent-color: var(--dc-accent);
+}
+.dc-sounds__volume b {
+  min-width: 42px;
+  text-align: right;
+  color: var(--dc-text-primary);
+}
+.dc-sounds__volume.is-off {
+  opacity: 0.5;
+}

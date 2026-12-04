@@ -1,6 +1,6 @@
 // Project Manager: Aufgaben-Board mit drei Spalten. Ziehen & Ablegen oder Pfeile zum Verschieben.
 import { useState, type DragEvent } from "react";
-import { ArrowLeft, ArrowRight, CalendarClock, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarClock, NotebookText, Plus, Trash2 } from "lucide-react";
 import { Button, ConfirmDialog, Field, Modal } from "../../components/ui";
 import { api } from "../../lib/api";
 import { errorText } from "../../lib/format";
@@ -119,7 +119,7 @@ export function TaskBoard({ projectId, tasks, onChange }: Props) {
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={(e) => onDrop(e, col, t.id)}
                   >
-                    <button className="dc-task__main" onClick={() => setEditing(t)} title="Bearbeiten">
+                    <button className="dc-task__main" onClick={() => setEditing(t)} aria-label={`${t.title} bearbeiten`}>
                       <b>{t.title}</b>
                       <span className="dc-task__meta">
                         <PriorityTag priority={t.priority} />
@@ -128,8 +128,18 @@ export function TaskBoard({ projectId, tasks, onChange }: Props) {
                             <CalendarClock /> {t.status === "done" ? t.dueDate.split("-").reverse().join(".") : dueText(t.dueDate)}
                           </span>
                         )}
+                        {t.details.trim() && (
+                          <span className="dc-task__hasdetails" title="Hat eine Beschreibung">
+                            <NotebookText />
+                          </span>
+                        )}
                       </span>
                     </button>
+                    {t.details.trim() && (
+                      <div className="dc-task__details" role="tooltip">
+                        {t.details.trim()}
+                      </div>
+                    )}
                     <span className="dc-task__move">
                       {ci > 0 && (
                         <button className="dc-iconbtn" title={`Nach „${COLUMN_INFO[COLUMNS[ci - 1]].label}“`} onClick={() => void move(t.id, COLUMNS[ci - 1])}>

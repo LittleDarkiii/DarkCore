@@ -12,6 +12,7 @@ import type { SavedLayout } from "../../lib/types";
 import { parseLayout, serializeLayout } from "../dashboard/layout";
 import { useDashboardLayout, WidgetManager } from "./WidgetManager";
 import { FontCard } from "./FontCard";
+import { DashboardLookCard } from "./DashboardLookCard";
 import "./customization.css";
 
 export function CustomizationPage() {
@@ -20,6 +21,7 @@ export function CustomizationPage() {
       <PageHeader eyebrow="Anpassen" title="Customization Studio" description="Gestalte DARKCORE nach deinem Geschmack – alles wird sofort übernommen und gespeichert." />
       <div className="dc-studio">
         <WidgetManager />
+        <DashboardLookCard />
         <LayoutsCard />
         <AccentCard />
         <ThemeCard />

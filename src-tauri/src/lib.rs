@@ -15,6 +15,7 @@ mod notify;
 mod paths;
 mod power;
 mod scanner;
+mod sound;
 mod screenshots;
 mod stats;
 mod timer;
@@ -177,6 +178,7 @@ pub fn run() {
             commands::monitor::monitor_snapshot,
             commands::monitor::list_processes,
             commands::monitor::kill_processes,
+            commands::system::preview_sound,
             commands::monitor::temperature_status,
             commands::monitor::open_lhm_download,
             commands::performance::get_perf_history,

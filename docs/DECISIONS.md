@@ -408,6 +408,36 @@ Regel wie die übrige Statistik (eine Sitzung zählt zu ihrem Starttag, lokale Z
 Gaming-Historie ist nach Tagen gruppiert (Heute, Gestern, Datum) mit Tagessumme, Cover, Uhrzeit von–bis und
 „Ältere Sitzungen anzeigen“ statt einer flachen Tabelle.
 
+### D-063 · Eigene Mitteilungstöne (1.7.0)
+Beim Prüfen fiel auf: DARKCORE-Toasts waren stumm – notify-rust setzt `<audio silent="true"/>`, wenn kein Ton gewählt
+ist, und eigene Tondateien erlaubt Windows nur verpackten Apps. Deshalb spielt DARKCORE seinen Ton selbst (`sound.rs`,
+`PlaySoundW` aus dem Speicher, in eigenem Thread) direkt nach dem Anzeigen des Toasts. Vier eigene, synthetisch erzeugte
+Töne (Ping, Puls, Kern, Signal; `design/sounds/generate.py`, frei verwendbar) sind in die EXE eingebettet (~110 KB),
+dazu „Aus“ und eine Lautstärke (Samples werden skaliert). Einstellungen `notify.sound` (Standard ping), `notify.volume`.
+Gesammelte Mitteilungen nach dem Spiel klingen beim Ausliefern.
+
+### D-064 · Dashboard anpassbar (1.7.0)
+- Kopfbereich (`dash.*`): an/aus, Begrüßung automatisch/eigener Text/aus, 12/24 h, Sekunden, Datum.
+- Hintergrundbild: eigenes Bild (wird wie ein Cover in den Cover-Ordner kopiert, gespeichert nur als Dateiname) oder
+  Cover eines Spiels; Abdunkeln 0–90 %, Unschärfe 0–20 px. Liegt als „sticky“-Ebene oben im Scrollbereich hinter der
+  Seite; Karten werden dabei leicht durchscheinend.
+- Widget-Einstellungen: im Register als `options` beschrieben (Auswahl oder Schalter), im Layout pro Widget gespeichert
+  und beim Laden gegen das Register geprüft; Zahnrad im Customization Studio.
+- Neue Widgets (anfangs aus): „Was spiele ich heute?“, „Meistgespielt“ (Woche/Monat/insgesamt), „Speicherplatz“,
+  „Systemwächter“ (nur mit eingeschaltetem Modul).
+
+### D-065 · Aufgabenbeschreibung beim Überfahren (1.7.0)
+Hat eine Aufgabe Details, zeigt ein Notiz-Symbol das an; beim Überfahren (nach 0,35 s) oder per Tastatur-Fokus
+erscheint die Beschreibung unter der Karte. Beim Ziehen ausgeblendet.
+
+### D-066 · Innere Scrollbereiche erst nach Klick (1.7.0)
+Verschachtelte Scrollbereiche (Mitteilungsverlauf, Schriftliste, Notizen, Spieleauswahl …) fingen das Mausrad ab, bis
+sie ganz durchgescrollt waren. Jetzt gilt app-weit (`lib/scrollGuard.ts`, einmal in der AppShell eingeschaltet): Das
+Mausrad scrollt die Seite, solange man nicht in den inneren Bereich geklickt oder per Tastatur hineingesprungen ist;
+dann scrollt der Bereich selbst. Ein Klick daneben schaltet zurück. Beim ersten abgefangenen Scrollen erscheint kurz
+„Zum Scrollen hineinklicken“. Seiten-Scroller (normales Verhalten): Hauptbereich, Dialoginhalt, Seitenleiste.
+Strg + Mausrad (Zoom) bleibt unberührt. Gilt automatisch auch für künftige Bereiche.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

@@ -235,6 +235,7 @@ export const api = {
   getAutostart: () => invoke<boolean>("get_autostart"),
   setAutostart: (enabled: boolean) => invoke<boolean>("set_autostart", { enabled }),
   testNotification: () => invoke<void>("test_notification"),
+  previewSound: (id: string, volume: number) => invoke<void>("preview_sound", { id, volume }),
 
   // PC Monitor
   /** Neueste Hardwarewerte; null = Messung startet gerade. Hält die Messung aktiv. */

@@ -1,6 +1,8 @@
 // Widgets verwalten: Reihenfolge per Ziehen, ein-/ausblenden, Größe wählen – mit Live-Vorschau.
 import { useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical, LayoutGrid, RotateCcw } from "lucide-react";
+import { Fragment } from "react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical, LayoutGrid, RotateCcw, Settings2 } from "lucide-react";
+import { Toggle } from "../../components/ui";
 import { Button, Card } from "../../components/ui";
 import { useSetting, useSettings } from "../../lib/store/settings";
 import { toast } from "../../lib/store/toasts";
@@ -13,7 +15,7 @@ import {
   updateWidget,
   type DashboardLayout,
 } from "../dashboard/layout";
-import { isWidgetAvailable, SPAN_LABEL, widgetById } from "../dashboard/widgets/registry";
+import { isWidgetAvailable, resolveOptions, SPAN_LABEL, widgetById } from "../dashboard/widgets/registry";
 
 export function useDashboardLayout() {
   const raw = useSetting(LAYOUT_SETTING_KEY);
@@ -27,6 +29,7 @@ export function WidgetManager() {
   const { layout, save } = useDashboardLayout();
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
+  const [openOptions, setOpenOptions] = useState<string | null>(null);
 
   const values = useSettings((s) => s.values);
   const visibleCount = layout.widgets.filter((w) => w.enabled && isWidgetAvailable(w.id, values)).length;
@@ -67,9 +70,11 @@ export function WidgetManager() {
             const def = widgetById.get(w.id)!;
             // Widgets ausgeschalteter Module ausblenden (Position im Layout bleibt erhalten)
             if (!isWidgetAvailable(w.id, values)) return null;
+            const opts = resolveOptions(def, w.options);
+            const setOpt = (key: string, value: string) => save(updateWidget(layout, w.id, { options: { ...opts, [key]: value } }));
             return (
+              <Fragment key={w.id}>
               <li
-                key={w.id}
                 className={[
                   "dc-wlist__item",
                   !w.enabled && "is-off",
@@ -128,6 +133,19 @@ export function WidgetManager() {
                     </button>
                   ))}
                 </div>
+                {def.options?.length ? (
+                  <button
+                    className={openOptions === w.id ? "dc-iconbtn is-active" : "dc-iconbtn"}
+                    title="Einstellungen"
+                    aria-expanded={openOptions === w.id}
+                    aria-label={`${def.title}: Einstellungen`}
+                    onClick={() => setOpenOptions((o) => (o === w.id ? null : w.id))}
+                  >
+                    <Settings2 />
+                  </button>
+                ) : (
+                  <span className="dc-wlist__noopts" />
+                )}
                 <button
                   className="dc-iconbtn"
                   title={w.enabled ? "Ausblenden" : "Einblenden"}
@@ -137,6 +155,27 @@ export function WidgetManager() {
                   {w.enabled ? <Eye /> : <EyeOff />}
                 </button>
               </li>
+              {openOptions === w.id && def.options && (
+                <li className="dc-wlist__opts">
+                  {def.options.map((o) =>
+                    o.toggle ? (
+                      <Toggle key={o.key} checked={opts[o.key] === "1"} onChange={(v) => setOpt(o.key, v ? "1" : "0")} label={o.label} />
+                    ) : (
+                      <label key={o.key} className="dc-wlist__opt">
+                        <span>{o.label}</span>
+                        <div className="dc-segmented">
+                          {o.choices!.map((c) => (
+                            <button key={c.value} className={opts[o.key] === c.value ? "is-active" : undefined} onClick={() => setOpt(o.key, c.value)}>
+                              {c.label}
+                            </button>
+                          ))}
+                        </div>
+                      </label>
+                    ),
+                  )}
+                </li>
+              )}
+              </Fragment>
             );
           })}
         </ul>

@@ -1,7 +1,8 @@
-// Kopfbereich des Dashboards: persönliche Begrüßung, Datum und Uhrzeit.
+// Kopfbereich des Dashboards: Begrüßung, Datum und Uhrzeit – im Customization Studio anpassbar.
 import { Link } from "react-router-dom";
 import { useNow } from "../../lib/hooks/useNow";
-import { useSetting } from "../../lib/store/settings";
+import { useSetting, useSettings } from "../../lib/store/settings";
+import { greetingFor, readLook } from "./look";
 
 const dateFmt = new Intl.DateTimeFormat("de-DE", {
   weekday: "long",
@@ -9,41 +10,52 @@ const dateFmt = new Intl.DateTimeFormat("de-DE", {
   month: "long",
   year: "numeric",
 });
-const timeFmt = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit" });
+const time24 = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit" });
+const time12 = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
 const secFmt = new Intl.DateTimeFormat("de-DE", { second: "2-digit" });
 
-function greetingFor(hour: number): string {
-  if (hour >= 5 && hour < 11) return "Guten Morgen";
-  if (hour >= 11 && hour < 17) return "Guten Tag";
-  if (hour >= 17 && hour < 22) return "Guten Abend";
-  return "Gute Nacht";
-}
-
 export function Hero() {
-  const now = useNow(1000);
+  const look = readLook(useSettings((s) => s.values));
+  const now = useNow(look.seconds ? 1000 : 15_000);
   const name = useSetting("user.name").trim();
 
+  if (!look.showHero) return null;
+
+  // 12-Stunden-Format: „9:41“ und „PM“ getrennt anzeigen
+  const parts = look.clock24 ? null : time12.formatToParts(now);
+  const clock = look.clock24 ? time24.format(now) : parts!.filter((p) => p.type !== "dayPeriod").map((p) => p.value).join("").trim();
+  const period = parts?.find((p) => p.type === "dayPeriod")?.value;
+
   return (
-    <section className="dc-hero">
-      <div className="dc-hero__text">
-        <span className="dc-eyebrow">Command Center</span>
-        <h1 className="dc-hero__greeting">
-          {greetingFor(now.getHours())},<br />
-          <span>{name || "Spieler"}</span>
-        </h1>
-        {!name && (
-          <Link to="/settings" className="dc-hero__hint">
-            Namen festlegen →
-          </Link>
-        )}
-      </div>
+    <section className={look.greeting === "off" ? "dc-hero is-clockonly" : "dc-hero"}>
+      {look.greeting !== "off" && (
+        <div className="dc-hero__text">
+          <span className="dc-eyebrow">Command Center</span>
+          {look.greeting === "custom" && look.greetingText.trim() ? (
+            <h1 className="dc-hero__greeting">
+              <span>{look.greetingText.trim()}</span>
+            </h1>
+          ) : (
+            <h1 className="dc-hero__greeting">
+              {greetingFor(now.getHours())},<br />
+              <span>{name || "Spieler"}</span>
+            </h1>
+          )}
+          {!name && look.greeting === "auto" && (
+            <Link to="/settings" className="dc-hero__hint">
+              Namen festlegen →
+            </Link>
+          )}
+        </div>
+      )}
 
       <div className="dc-hero__clock" aria-live="off">
         <div className="dc-hero__time">
-          {timeFmt.format(now)}
-          <span className="dc-hero__sec">{secFmt.format(now).padStart(2, "0")}</span>
+          {clock}
+          {look.seconds && <span className="dc-hero__sec">{secFmt.format(now).padStart(2, "0")}</span>}
+          {period && <span className="dc-hero__period">{period}</span>}
         </div>
-        <div className="dc-hero__date">{dateFmt.format(now)}</div>
+        {look.showDate && <div className="dc-hero__date">{dateFmt.format(now)}</div>}
       </div>
     </section>
   );

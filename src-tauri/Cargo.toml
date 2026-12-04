@@ -1,6 +1,6 @@
 [package]
 name = "darkcore"
-version = "1.6.0"
+version = "1.7.0"
 description = "DARKCORE – Gaming Command Center"
 edition = "2021"
 
@@ -34,7 +34,7 @@ nvml-wrapper = "0.13.0"
 # Optionale CPU-Temperatur über LibreHardwareMonitor (WMI)
 wmi = "0.18.4"
 # Windows-Leistungszähler für den echten CPU-Takt (wie im Task-Manager)
-windows-sys = { version = "0.61.2", features = ["Win32_System_Performance", "Win32_Foundation"] }
+windows-sys = { version = "0.61.2", features = ["Win32_System_Performance", "Win32_Foundation", "Win32_Media_Audio"] }
 # Datum/Uhrzeit mit lokaler Zeitzone (Statistik nach Tagen/Wochen/Monaten)
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
 # Windows-Benachrichtigungen (z. B. wenn der Gaming-Timer abläuft)

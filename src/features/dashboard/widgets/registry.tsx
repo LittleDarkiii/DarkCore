@@ -2,7 +2,11 @@
 // Das Layout (welche Widgets, Reihenfolge, Breite) wird separat gespeichert – siehe layout.ts.
 // Das Customization Studio nutzt dieses Register zum Verschieben, Ein-/Ausblenden und für die Größe.
 import type { ComponentType, ReactNode } from "react";
-import { Clock, Cpu, FolderKanban, Gamepad2, NotebookPen, Star, Timer, Zap, Link2, Workflow } from "lucide-react";
+import { Clock, Cpu, Dices, FolderKanban, Gamepad2, HardDrive, NotebookPen, Radar, Star, Timer, Trophy, Zap, Link2, Workflow } from "lucide-react";
+import { RandomGameWidget } from "./RandomGameWidget";
+import { StorageWidget } from "./StorageWidget";
+import { TopGamesWidget } from "./TopGamesWidget";
+import { WatchdogWidget } from "./WatchdogWidget";
 import { ProjectsWidget } from "./ProjectsWidget";
 import { isModuleEnabled } from "../../../lib/modules";
 import type { ModuleId, Settings } from "../../../lib/types";
@@ -19,6 +23,40 @@ import { TimerWidget } from "./TimerWidget";
 /** Breite im 12-Spalten-Raster. */
 export type WidgetSpan = 3 | 4 | 6 | 8 | 12;
 
+/** Einstellung eines Widgets: Auswahl (`choices`) oder Schalter (`toggle`, Werte "1"/"0"). */
+export interface WidgetOption {
+  key: string;
+  label: string;
+  default: string;
+  choices?: { value: string; label: string }[];
+  toggle?: boolean;
+}
+
+/** Werte der Widget-Einstellungen (immer vollständig, Standardwerte ergänzt). */
+export type WidgetOptions = Record<string, string>;
+export interface WidgetProps {
+  options: WidgetOptions;
+}
+
+/** Gespeicherte Werte prüfen und mit Standardwerten ergänzen. */
+export function resolveOptions(def: Pick<WidgetDefinition, "options">, saved: Record<string, unknown> | undefined): WidgetOptions {
+  const out: WidgetOptions = {};
+  for (const o of def.options ?? []) {
+    const v = saved?.[o.key];
+    const valid = typeof v === "string" && (o.toggle ? v === "1" || v === "0" : !o.choices || o.choices.some((c) => c.value === v));
+    out[o.key] = valid ? v : o.default;
+  }
+  return out;
+}
+
+const count = (key: string, label: string, values: number[], def: number): WidgetOption => ({
+  key,
+  label,
+  default: String(def),
+  choices: values.map((v) => ({ value: String(v), label: String(v) })),
+});
+const toggle = (key: string, label: string, def = true): WidgetOption => ({ key, label, default: def ? "1" : "0", toggle: true });
+
 export interface WidgetDefinition {
   id: string;
   title: string;
@@ -28,7 +66,9 @@ export interface WidgetDefinition {
   allowedSpans: WidgetSpan[];
   /** Neu hinzugekommene Widgets sind standardmäßig ausgeblendet, damit sich das Dashboard nicht ungefragt ändert. */
   defaultEnabled?: boolean;
-  component: ComponentType;
+  component: ComponentType<WidgetProps>;
+  /** Einstellungen im Customization Studio (Zahnrad) */
+  options?: WidgetOption[];
   /** Gehört zu einem zuschaltbaren Modul → nur verfügbar, wenn das Modul eingeschaltet ist. */
   module?: ModuleId;
 }
@@ -44,6 +84,10 @@ export const WIDGETS: WidgetDefinition[] = [
     defaultSpan: 3,
     allowedSpans: [3, 4, 6],
     component: PlaytimeWidget,
+    options: [
+      toggle("chart", "Diagramm anzeigen"),
+      { key: "days", label: "Tage im Diagramm", default: "7", choices: [{ value: "7", label: "7" }, { value: "14", label: "14" }] },
+    ],
   },
   {
     id: "system",
@@ -53,6 +97,7 @@ export const WIDGETS: WidgetDefinition[] = [
     defaultSpan: 3,
     allowedSpans: [3, 4, 6],
     component: SystemWidget,
+    options: [toggle("gpu", "Grafikkarte anzeigen"), toggle("ram", "Arbeitsspeicher anzeigen"), toggle("temps", "Temperaturen anzeigen")],
   },
   {
     id: "quick-access",
@@ -71,6 +116,7 @@ export const WIDGETS: WidgetDefinition[] = [
     defaultSpan: 8,
     allowedSpans: [6, 8, 12],
     component: RecentGamesWidget,
+    options: [count("count", "Anzahl Spiele", [3, 4, 5, 6, 8], 5)],
   },
   {
     id: "favorites",
@@ -80,6 +126,7 @@ export const WIDGETS: WidgetDefinition[] = [
     defaultSpan: 4,
     allowedSpans: [4, 6, 8, 12],
     component: FavoritesWidget,
+    options: [count("count", "Anzahl Spiele", [3, 6, 9, 12], 6)],
   },
   {
     id: "shortcuts",
@@ -120,6 +167,7 @@ export const WIDGETS: WidgetDefinition[] = [
     allowedSpans: [4, 6, 8, 12],
     defaultEnabled: false,
     component: ProjectsWidget,
+    options: [count("count", "Anzahl Projekte", [2, 4, 6], 4)],
   },
   {
     id: "command",
@@ -131,6 +179,73 @@ export const WIDGETS: WidgetDefinition[] = [
     defaultEnabled: false,
     component: CommandWidget,
     module: "command",
+  },
+  {
+    id: "random-game",
+    title: "Was spiele ich heute?",
+    description: "Ein zufälliger Spielvorschlag aus deiner Bibliothek",
+    icon: <Dices />,
+    defaultSpan: 4,
+    allowedSpans: [3, 4, 6],
+    defaultEnabled: false,
+    component: RandomGameWidget,
+    options: [
+      {
+        key: "pool",
+        label: "Vorschläge aus",
+        default: "all",
+        choices: [
+          { value: "all", label: "Allen Spielen" },
+          { value: "favorites", label: "Favoriten" },
+          { value: "forgotten", label: "Lange nicht gespielt" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "top-games",
+    title: "Meistgespielt",
+    description: "Deine meistgespielten Spiele im gewählten Zeitraum",
+    icon: <Trophy />,
+    defaultSpan: 4,
+    allowedSpans: [3, 4, 6, 8],
+    defaultEnabled: false,
+    component: TopGamesWidget,
+    options: [
+      {
+        key: "range",
+        label: "Zeitraum",
+        default: "week",
+        choices: [
+          { value: "week", label: "Diese Woche" },
+          { value: "month", label: "Dieser Monat" },
+          { value: "all", label: "Insgesamt" },
+        ],
+      },
+      count("count", "Anzahl Spiele", [3, 5, 8], 5),
+    ],
+  },
+  {
+    id: "storage",
+    title: "Speicherplatz",
+    description: "Freier Platz auf deinen Laufwerken",
+    icon: <HardDrive />,
+    defaultSpan: 4,
+    allowedSpans: [3, 4, 6, 8],
+    defaultEnabled: false,
+    component: StorageWidget,
+    options: [toggle("external", "Externe Laufwerke anzeigen", false)],
+  },
+  {
+    id: "watchdog",
+    title: "Systemwächter",
+    description: "Temperaturen und die letzte Warnung auf einen Blick",
+    icon: <Radar />,
+    defaultSpan: 4,
+    allowedSpans: [3, 4, 6],
+    defaultEnabled: false,
+    component: WatchdogWidget,
+    module: "watchdog",
   },
 ];
 
