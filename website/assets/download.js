@@ -1,14 +1,16 @@
 // Zeigt Version, Größe und Datum der aktuellen DARKCORE-Version an (Quelle: /api/release).
 // Die Download-Buttons funktionieren auch ohne dieses Skript: Sie zeigen auf /download.
 (() => {
+  // Seitensprache (index.html: de, en/index.html: en) bestimmt Zahlen- und Datumsformat
+  const locale = document.documentElement.lang === "en" ? "en-GB" : "de-DE";
   const fill = (name, text) => {
     for (const el of document.querySelectorAll(`[data-release="${name}"]`)) el.textContent = text;
   };
   const show = (name) => {
     for (const el of document.querySelectorAll(`[data-release-show="${name}"]`)) el.hidden = false;
   };
-  const mb = (bytes) => (bytes / 1024 / 1024).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " MB";
-  const date = (iso) => new Date(iso).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
+  const mb = (bytes) => (bytes / 1024 / 1024).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " MB";
+  const date = (iso) => new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" });
 
   fetch("/api/release", { headers: { Accept: "application/json" } })
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
@@ -25,7 +27,8 @@
         show("date");
       }
       if (info.fileName) fill("file", info.fileName);
-      if (info.notes) {
+      // Die Neuerungen stehen nur auf Deutsch in latest.json – auf der englischen Seite weglassen
+      if (info.notes && locale === "de-DE") {
         fill("notes", info.notes);
         show("notes");
       }

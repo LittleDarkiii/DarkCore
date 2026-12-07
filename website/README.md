@@ -3,7 +3,12 @@
 Statische Seite ohne Build-Schritt (`index.html`, `impressum.html`, `datenschutz.html`, `assets/`) plus zwei kleine Vercel-Funktionen in `api/`.
 
 - Farben und Schriften wie in der App (`src/styles/tokens.css`). Die Schriften liegen in `assets/fonts/` und werden **nicht** von Google geladen.
-- Keine Cookies, kein Tracking. Einziges Skript: `assets/download.js` (Versionsanzeige).
+- Keine Cookies, kein Tracking über Websites hinweg. Skripte: `assets/download.js` (Versionsanzeige), Vercel Web Analytics
+  und ein kleines Inline-Skript in `index.html` für die Sprachwahl.
+- **Sprachen:** Deutsch (`/`, `impressum.html`, `datenschutz.html`) und Englisch (`/en/`, `en/imprint.html`, `en/privacy.html`).
+  Umschalter DE | EN oben rechts. Wer von außen mit nicht-deutscher Browsersprache auf `/` kommt, landet einmalig auf `/en/`;
+  „DE“ führt auf `/?lang=de`, Klicks innerhalb der Website leiten nie um. Gespeichert wird dabei nichts.
+  Änderungen an Texten immer in beiden Fassungen machen.
 
 ## Download und Versionsanzeige
 

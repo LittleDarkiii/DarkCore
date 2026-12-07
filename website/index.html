@@ -12,7 +12,22 @@
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="preload" href="assets/fonts/oxanium-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="alternate" hreflang="de" href="https://darkcore-website.vercel.app/">
+  <link rel="alternate" hreflang="en" href="https://darkcore-website.vercel.app/en/">
+  <link rel="alternate" hreflang="x-default" href="https://darkcore-website.vercel.app/">
   <link rel="stylesheet" href="assets/style.css">
+  <script>
+    // Erster Besuch mit nicht-deutschem Browser → englische Seite. Es wird nichts gespeichert:
+    // „DE“ führt auf /?lang=de, und Klicks innerhalb der Website leiten nie um.
+    (function () {
+      try {
+        if (new URLSearchParams(location.search).get("lang") === "de") return;
+        if (document.referrer && new URL(document.referrer).origin === location.origin) return;
+        var l = (navigator.languages && navigator.languages[0]) || navigator.language || "";
+        if (l && !/^de\b/i.test(l)) location.replace("/en/" + location.hash);
+      } catch (e) {}
+    })();
+  </script>
   <script src="assets/download.js" defer></script>
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -52,6 +67,7 @@
       <a href="#installation">Installation</a>
       <a href="#faq">FAQ</a>
     </nav>
+    <a class="nav__lang" href="/en/" hreflang="en" lang="en" title="English version">EN</a>
     <a class="btn btn--primary btn--sm" href="#download">
       <svg aria-hidden="true"><use href="#i-download"/></svg>Download
     </a>
@@ -164,7 +180,7 @@
       <div class="section__head">
         <p class="eyebrow">Funktionen</p>
         <h2>Alles, was du beim Zocken brauchst.</h2>
-        <p class="muted">Alles in einer Oberfläche, komplett auf Deutsch.</p>
+        <p class="muted">Alles in einer Oberfläche, auf Deutsch oder Englisch.</p>
       </div>
       <div class="features">
         <article class="feature">
@@ -484,7 +500,7 @@
       </div>
       <div class="requirements">
         <span><b>System:</b> Windows 10 oder 11, 64-Bit</span>
-        <span><b>Sprache:</b> Deutsch</span>
+        <span><b>Sprache:</b> Deutsch, Englisch</span>
         <span><b>Konto:</b> nicht nötig</span>
         <span><b>Preis:</b> kostenlos</span>
       </div>
