@@ -1,5 +1,7 @@
 // Musik: Auswertungen für die Anzeige (Vergleich, Lieblingszeit, Live-Position, Verlauf, Cover-Farbe) – testbar.
-import type { NowPlaying, RecentPlay } from "../../lib/types";
+import type { BarDatum } from "../../components/charts";
+import { formatDayLabel, formatMonthLabel, formatMonthShort, parseDay } from "../../lib/format";
+import type { MusicStats, NowPlaying, RecentPlay } from "../../lib/types";
 import { dayKey } from "../statistics/range";
 import type { MusicRange } from "./range";
 
@@ -112,4 +114,60 @@ export function accentFromPixels(data: ArrayLike<number>): string | null {
   }
   const hex = (v: number) => Math.round(Math.min(255, v)).toString(16).padStart(2, "0");
   return `#${hex(cr)}${hex(cg)}${hex(cb)}`;
+}
+
+/** Säulen für „Hörzeit pro …“ – je Zeitraum immer dieselbe Form:
+ *  Heute → 24 Stunden, Woche → Mo–So, Monat → alle Tage (Wochentag), Jahr → Jan–Dez, Insgesamt → Monate. */
+export function listenBars(
+  range: MusicRange,
+  stats: Pick<MusicStats, "from" | "daily" | "monthly" | "hours">,
+  now = new Date(),
+): { title: string; data: BarDatum[]; labelEvery: number } {
+  const today = dayKey(now);
+  const perDay = new Map(stats.daily.map((d) => [d.start, d.secs]));
+  const perMonth = new Map(stats.monthly.map((m) => [m.start, m.secs]));
+  const start = parseDay(stats.from);
+  const days = (count: number) =>
+    Array.from({ length: count }, (_, i) => {
+      const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      const key = dayKey(d);
+      const wd = WEEKDAYS[(d.getDay() + 6) % 7]!;
+      return { label: wd, shortLabel: wd[0], title: formatDayLabel(key), value: perDay.get(key) ?? 0, current: key === today };
+    });
+  const monthKey = (y: number, m: number) => dayKey(new Date(y, m, 1));
+  const thisMonth = monthKey(now.getFullYear(), now.getMonth());
+
+  if (range === "today") {
+    const data = Array.from({ length: 24 }, (_, h) => ({
+      label: String(h),
+      title: `${h}–${h + 1} Uhr`,
+      value: stats.hours.reduce((sum, row) => sum + (row[h] ?? 0), 0),
+      current: h === now.getHours(),
+    }));
+    return { title: "Hörzeit pro Stunde", data, labelEvery: 3 };
+  }
+  if (range === "week") return { title: "Hörzeit pro Tag", data: days(7), labelEvery: 1 };
+  if (range === "month") {
+    const length = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate();
+    return { title: "Hörzeit pro Tag", data: days(length), labelEvery: 1 };
+  }
+  if (range === "year") {
+    const data = Array.from({ length: 12 }, (_, m) => {
+      const key = monthKey(start.getFullYear(), m);
+      return { label: formatMonthShort(key).replace(".", ""), title: formatMonthLabel(key), value: perMonth.get(key) ?? 0, current: key === thisMonth };
+    });
+    return { title: "Hörzeit pro Monat", data, labelEvery: 1 };
+  }
+  const long = stats.monthly.length > 12;
+  const data = stats.monthly.map((m) => {
+    const d = parseDay(m.start);
+    const short = formatMonthShort(m.start).replace(".", "");
+    return {
+      label: long ? `${short} ${String(d.getFullYear()).slice(2)}` : short,
+      title: formatMonthLabel(m.start),
+      value: m.secs,
+      current: m.start === thisMonth,
+    };
+  });
+  return { title: "Hörzeit pro Monat", data, labelEvery: Math.max(1, Math.ceil(data.length / 12)) };
 }

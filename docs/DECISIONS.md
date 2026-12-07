@@ -508,6 +508,13 @@ Bild leicht durchsichtig mit Unschärfe, damit Text lesbar bleibt.
 - **Verlauf:** `music_recent` (neueste zuerst, 60 je Seite, Suche in Titel/Künstler/Album mit wörtlichem `%`/`_`),
   nach Tagen gruppiert, mit dem Spiel, das dabei lief.
 
+### D-072 · Musik: gleiche Anordnung in jedem Zeitraum (1.9.1)
+Vorher erschien „Hörzeit pro Tag“ nur bei mehr als einem Tag und höchstens 31 Tagen – die Seite sah je Tab anders
+aus. Jetzt stehen in jedem Zeitraum Säulen und Heatmap nebeneinander (`listenBars`, getestet): Heute → 24 Stunden
+(aus der Heatmap), Woche → immer Mo–So, Monat → alle Tage des Monats mit Wochentag, Jahr → Jan–Dez, Insgesamt →
+Monate ab der ersten Musik (`music_stats.monthly`). Das Säulendiagramm kürzt Beschriftungen bei Platzmangel selbst
+(„Mo“ → „M“, danach nur jede n-te), damit sich nichts überlappt.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

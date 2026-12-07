@@ -85,6 +85,8 @@ pub struct MusicStats {
     pub top_albums: Vec<AlbumStat>,
     /// Hörzeit je Tag (nur für Zeiträume bis 31 Tage)
     pub daily: Vec<DayBucket>,
+    /// Hörzeit je Monat (`start` = erster des Monats), vom ersten Monat mit Musik bis `to`
+    pub monthly: Vec<DayBucket>,
     /// Hörzeit nach Wochentag (0 = Montag) und Stunde (0–23, Beginn des Songs, lokale Zeit)
     pub hours: Vec<Vec<i64>>,
 }
@@ -191,6 +193,22 @@ pub fn aggregate<Tz: TimeZone>(rows: &[PlayRow], tz: &Tz, from: NaiveDate, to: N
     } else {
         Vec::new()
     };
+    let mut monthly = Vec::new();
+    if let Some(first) = per_day.keys().next() {
+        let mut m = first.with_day(1).unwrap_or(*first);
+        let last = to.with_day(1).unwrap_or(to);
+        while m <= last {
+            let next = if m.month() == 12 {
+                NaiveDate::from_ymd_opt(m.year() + 1, 1, 1)
+            } else {
+                NaiveDate::from_ymd_opt(m.year(), m.month() + 1, 1)
+            };
+            let Some(next) = next else { break };
+            let secs = per_day.range(m..next).map(|(_, s)| *s).sum();
+            monthly.push(DayBucket { start: m.format("%Y-%m-%d").to_string(), secs });
+            m = next;
+        }
+    }
     MusicStats {
         from: from.format("%Y-%m-%d").to_string(),
         to: to.format("%Y-%m-%d").to_string(),
@@ -201,6 +219,7 @@ pub fn aggregate<Tz: TimeZone>(rows: &[PlayRow], tz: &Tz, from: NaiveDate, to: N
         top_artists,
         top_albums,
         daily,
+        monthly,
         hours,
     }
 }
@@ -373,6 +392,22 @@ mod tests {
         let s = aggregate(&[], &tz, from, from + Duration::days(200));
         assert!(s.daily.is_empty());
         assert_eq!(aggregate(&[], &tz, from, from + Duration::days(6)).daily.len(), 7);
+        assert!(s.monthly.is_empty());
+    }
+
+    #[test]
+    fn monthly_buckets_from_first_music_until_end() {
+        let tz = FixedOffset::east_opt(3600).unwrap();
+        let rows = vec![
+            row("A", "X", "2025-11-30T23:30:00+00:00", 100, None), // MEZ: 1. Dezember
+            row("B", "X", "2025-12-15T12:00:00+01:00", 50, None),
+            row("C", "X", "2026-02-02T12:00:00+01:00", 30, None),
+        ];
+        let from = NaiveDate::from_ymd_opt(2000, 1, 1).unwrap();
+        let to = NaiveDate::from_ymd_opt(2026, 3, 4).unwrap();
+        let s = aggregate(&rows, &tz, from, to);
+        let got: Vec<(&str, i64)> = s.monthly.iter().map(|b| (b.start.as_str(), b.secs)).collect();
+        assert_eq!(got, vec![("2025-12-01", 150), ("2026-01-01", 0), ("2026-02-01", 30), ("2026-03-01", 0)]);
     }
 
     #[test]

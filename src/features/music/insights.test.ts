@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RecentPlay } from "../../lib/types";
-import { accentFromPixels, change, favoriteTimes, groupByDay, livePosition, previousRange } from "./insights";
+import { accentFromPixels, change, favoriteTimes, groupByDay, listenBars, livePosition, previousRange } from "./insights";
 
 describe("Musik-Auswertungen", () => {
   it("findet den gleich langen Zeitraum davor", () => {
@@ -65,5 +65,44 @@ describe("Lieblingszeit spät abends", () => {
     const hours = Array.from({ length: 7 }, () => Array(24).fill(0));
     hours[0][23] = 100;
     expect(favoriteTimes(hours)!.text).toBe("Am meisten hörst du nachts zwischen 23 und 24 Uhr, am liebsten Montags.");
+  });
+});
+
+describe("listenBars: gleiche Form für jeden Zeitraum", () => {
+  const empty = { daily: [], monthly: [], hours: Array.from({ length: 7 }, () => Array(24).fill(0)) };
+  const now = new Date(2026, 11, 7, 15, 30); // Montag, 7. Dezember 2026
+
+  it("Heute: 24 Stunden aus der Heatmap", () => {
+    const hours = empty.hours.map((r) => [...r]);
+    hours[0]![15] = 600;
+    const b = listenBars("today", { ...empty, from: "2026-12-07", hours }, now);
+    expect(b.title).toBe("Hörzeit pro Stunde");
+    expect(b.data).toHaveLength(24);
+    expect(b.data[15]).toMatchObject({ label: "15", value: 600, current: true, title: "15–16 Uhr" });
+  });
+
+  it("Woche: immer Mo bis So, auch wenn erst Montag ist", () => {
+    const b = listenBars("week", { ...empty, from: "2026-12-07", daily: [{ start: "2026-12-07", secs: 900 }] }, now);
+    expect(b.data.map((d) => d.label)).toEqual(["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]);
+    expect(b.data[0]).toMatchObject({ value: 900, current: true });
+    expect(b.data[6]!.value).toBe(0);
+  });
+
+  it("Monat: alle Tage des Monats mit Wochentag", () => {
+    const b = listenBars("month", { ...empty, from: "2026-12-01" }, now);
+    expect(b.data).toHaveLength(31);
+    expect(b.data[0]!.label).toBe("Di"); // 1.12.2026 ist ein Dienstag
+    expect(b.data[6]).toMatchObject({ label: "Mo", current: true });
+  });
+
+  it("Jahr: Jan bis Dez, Insgesamt: Monate mit Jahr ab 13 Monaten", () => {
+    const y = listenBars("year", { ...empty, from: "2026-01-01", monthly: [{ start: "2026-12-01", secs: 50 }] }, now);
+    expect(y.data).toHaveLength(12);
+    expect(y.data[0]!.label).toBe("Jan");
+    expect(y.data[11]).toMatchObject({ value: 50, current: true });
+    const monthly = Array.from({ length: 14 }, (_, i) => ({ start: `${i < 2 ? 2025 : 2026}-${String(((i + 10) % 12) + 1).padStart(2, "0")}-01`, secs: i }));
+    const a = listenBars("all", { ...empty, from: "2000-01-01", monthly }, now);
+    expect(a.data[0]!.label).toBe("Nov 25");
+    expect(a.labelEvery).toBe(2);
   });
 });

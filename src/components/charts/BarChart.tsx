@@ -6,6 +6,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 export interface BarDatum {
   /** Beschriftung unter der Säule (kurz) */
   label: string;
+  /** Noch kürzere Beschriftung, wenn der Platz für `label` nicht reicht (z. B. „M“ statt „Mo“) */
+  shortLabel?: string;
   /** Ausführliche Bezeichnung im Infofeld */
   title: string;
   value: number;
@@ -63,6 +65,13 @@ export function BarChart({ data, height = 200, format, formatAxis = format, max,
   const y = (v: number) => PAD.top + h - (Math.min(v, top) / top) * h;
   const radius = Math.min(4, barW / 2);
 
+  // Beschriftungen dürfen sich nicht überlappen: erst kürzere Form, dann nur jede n-te
+  const labelPx = (labels: string[]) => Math.max(0, ...labels.map((l) => l.length)) * 6 + 4;
+  const fits = (labels: string[]) => labelPx(labels) <= slot * labelEvery;
+  const useShort = !fits(data.map((d) => d.label)) && data.some((d) => d.shortLabel);
+  const shown = data.map((d) => (useShort ? (d.shortLabel ?? d.label) : d.label));
+  const every = slot > 0 ? Math.max(labelEvery, Math.ceil(labelPx(shown) / slot)) : labelEvery;
+
   /** Säule mit abgerundeten oberen Ecken, unten gerade auf der Grundlinie */
   const barPath = (x: number, v: number) => {
     const yTop = y(v);
@@ -111,9 +120,9 @@ export function BarChart({ data, height = 200, format, formatAxis = format, max,
                   className={d.current ? "dc-bar dc-bar--current" : "dc-bar"}
                   opacity={hover == null || active ? 1 : 0.55}
                 />
-                {i % labelEvery === 0 && (
+                {i % every === 0 && (
                   <text x={x + barW / 2} y={height - 5} textAnchor="middle" className="dc-chart__axis">
-                    {d.label}
+                    {shown[i]}
                   </text>
                 )}
               </g>

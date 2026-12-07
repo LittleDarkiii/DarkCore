@@ -407,6 +407,8 @@ export interface MusicStats {
   topArtists: { artist: string; plays: number; secs: number }[];
   topAlbums: { album: string; artist: string; plays: number; secs: number; art: string | null }[];
   daily: { start: string; secs: number }[];
+  /** Hörzeit je Monat (start = erster des Monats), vom ersten Monat mit Musik bis „to“ */
+  monthly: { start: string; secs: number }[];
   /** Hörzeit [Wochentag 0 = Mo][Stunde 0–23] */
   hours: number[][];
 }

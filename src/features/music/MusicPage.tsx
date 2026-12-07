@@ -5,10 +5,10 @@ import { BarChart3, Clock3, Crown, Disc3, Flame, Headphones, History, Info, List
 import { BarChart } from "../../components/charts";
 import { Card, EmptyState, PageHeader, Toggle } from "../../components/ui";
 import { api, isTauri } from "../../lib/api";
-import { errorText, formatDayLabel, formatHoursShort, formatPlaytime, parseDay } from "../../lib/format";
+import { errorText, formatHoursShort, formatPlaytime } from "../../lib/format";
 import { useSetting, useSettings } from "../../lib/store/settings";
 import type { MusicStats, MusicStreak } from "../../lib/types";
-import { change, previousRange } from "./insights";
+import { change, listenBars, previousRange } from "./insights";
 import { AlbumArt, ArtistImage } from "./MusicArt";
 import { MusicHeatmap } from "./MusicHeatmap";
 import { MusicHistory } from "./MusicHistory";
@@ -34,6 +34,7 @@ export function MusicPage() {
   const artistImagesOn = useSetting("music.artistImages", "1") !== "0";
   const set = useSettings((s) => s.set);
   const [artistImages, setArtistImages] = useState<Record<string, string | null>>({});
+  const bars = stats ? listenBars(range, stats) : null;
   const artistKey = stats?.topArtists.map((a) => a.artist).join("|") ?? "";
 
   // Künstlerbilder: aus dem Zwischenspeicher, sonst (falls erlaubt) einmalig von Deezer
@@ -143,24 +144,17 @@ export function MusicPage() {
             )}
           </div>
 
-          {stats.daily.length > 1 && (
-            <Card title="Hörzeit pro Tag" icon={<Disc3 />}>
-              <BarChart
-                ariaLabel="Hörzeit pro Tag"
-                height={170}
-                data={stats.daily.map((d, i, arr) => ({
-                  label: String(parseDay(d.start).getDate()),
-                  title: formatDayLabel(d.start),
-                  value: d.secs,
-                  current: i === arr.length - 1,
-                }))}
-                format={formatPlaytime}
-                formatAxis={formatHoursShort}
-                labelEvery={stats.daily.length > 14 ? 3 : 1}
-              />
-            </Card>
-          )}
-          <Card title="Wann du hörst" icon={<Clock3 />} className={stats.daily.length > 1 ? undefined : "dc-music__wide"}>
+          <Card title={bars!.title} icon={<Disc3 />}>
+            <BarChart
+              ariaLabel={bars!.title}
+              height={170}
+              data={bars!.data}
+              format={formatPlaytime}
+              formatAxis={formatHoursShort}
+              labelEvery={bars!.labelEvery}
+            />
+          </Card>
+          <Card title="Wann du hörst" icon={<Clock3 />}>
             <MusicHeatmap hours={stats.hours} />
           </Card>
 
