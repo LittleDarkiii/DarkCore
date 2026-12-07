@@ -7,6 +7,7 @@ import { errorText } from "../../lib/format";
 import { useSetting } from "../../lib/store/settings";
 import { toast } from "../../lib/store/toasts";
 import type { CoverCandidate, CoverRef } from "../../lib/types";
+import { t, tj } from "../../lib/i18n";
 
 interface CoverSearchDialogProps {
   open: boolean;
@@ -66,7 +67,7 @@ export function CoverSearchDialog({ open, initialQuery, exePath, onPick, onClose
   }
 
   return (
-    <Modal open={open} title="Cover suchen" onClose={onClose} width={820}>
+    <Modal open={open} title={t("Cover suchen")} onClose={onClose} width={820}>
       <form
         className="dc-coversearch__bar"
         onSubmit={(e) => {
@@ -80,39 +81,35 @@ export function CoverSearchDialog({ open, initialQuery, exePath, onPick, onClose
             className="dc-input"
             autoFocus
             value={query}
-            placeholder="Spielname"
+            placeholder={t("Spielname")}
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
         <Button type="submit" disabled={searching}>
-          Suchen
-        </Button>
+          {t("Suchen")}</Button>
       </form>
       <p className="dc-coversearch__note">
-        Quellen: Steam{hasSgdbKey ? " und SteamGridDB" : ""}. Übertragen wird nur der Suchbegriff – keine weiteren
-        Daten.
-        {!hasSgdbKey && " Tipp: Schalte in Einstellungen → Cover-Quellen den Cover-Dienst ein, dann findest du auch Nicht-Steam-Spiele."}
+        {tj("Quellen: Steam{value}. Übertragen wird nur der Suchbegriff – keine weiteren Daten.{value2}", { value: hasSgdbKey ? t(" und SteamGridDB") : "", value2: !hasSgdbKey && t(" Tipp: Schalte in Einstellungen → Cover-Quellen den Cover-Dienst ein, dann findest du auch Nicht-Steam-Spiele.") })}
       </p>
 
       {searching && (
         <div className="dc-coversearch__state">
-          <Loader2 className="dc-spin" /> Suche läuft …
-        </div>
+          <Loader2 className="dc-spin" /> {t("Suche läuft …")}</div>
       )}
 
       {!searching && error && (
-        <EmptyState compact icon={<SearchX />} title="Suche fehlgeschlagen" text={error} />
+        <EmptyState compact icon={<SearchX />} title={t("Suche fehlgeschlagen")} text={error} />
       )}
 
       {!searching && results && results.length === 0 && (
         <EmptyState
           compact
           icon={<SearchX />}
-          title="Keine Treffer"
+          title={t("Keine Treffer")}
           text={
             hasSgdbKey
-              ? "Versuche einen anderen Suchbegriff oder wähle über „Eigenes Bild“ ein Cover von deinem PC."
-              : "Spiele, die es nicht auf Steam gibt (z. B. Valorant), findest du mit dem Cover-Dienst (Einstellungen → Cover-Quellen) – oder du wählst über „Eigenes Bild“ ein Cover von deinem PC."
+              ? t("Versuche einen anderen Suchbegriff oder wähle über „Eigenes Bild“ ein Cover von deinem PC.")
+              : t("Spiele, die es nicht auf Steam gibt (z. B. Valorant), findest du mit dem Cover-Dienst (Einstellungen → Cover-Quellen) – oder du wählst über „Eigenes Bild“ ein Cover von deinem PC.")
           }
         />
       )}
@@ -127,14 +124,14 @@ export function CoverSearchDialog({ open, initialQuery, exePath, onPick, onClose
                 type="button"
                 className="dc-coversearch__item"
                 disabled={isBroken || picking !== null}
-                title={isBroken ? "Kein Hochformat-Cover verfügbar" : `${c.title} übernehmen`}
+                title={isBroken ? t("Kein Hochformat-Cover verfügbar") : t("{title} übernehmen", { title: c.title })}
                 onClick={() => void pick(c)}
               >
                 <div className="dc-cover">
                   {isBroken ? (
                     <div className="dc-coversearch__missing">
                       <ImageOff />
-                      <span>Kein Cover</span>
+                      <span>{t("Kein Cover")}</span>
                     </div>
                   ) : (
                     <img
@@ -152,8 +149,7 @@ export function CoverSearchDialog({ open, initialQuery, exePath, onPick, onClose
                 </div>
                 {c.installed && (
                   <span className="dc-coversearch__badge">
-                    <HardDrive /> Installiert
-                  </span>
+                    <HardDrive /> {t("Installiert")}</span>
                 )}
                 <span className="dc-coversearch__title">{c.title}</span>
                 <span className="dc-coversearch__source">{c.source === "steam" ? "Steam" : "SteamGridDB"}</span>

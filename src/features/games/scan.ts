@@ -1,5 +1,6 @@
 // Spielesuche: Gruppen und Vorauswahl (ohne Oberfläche, testbar).
 import type { FoundGame, GameSource } from "../../lib/types";
+import { t } from "../../lib/i18n";
 
 export const SOURCE_LABEL: Record<GameSource, string> = {
   steam: "Steam",
@@ -11,7 +12,7 @@ export const SOURCE_LABEL: Record<GameSource, string> = {
   battlenet: "Battle.net",
   rockstar: "Rockstar",
   windows: "Windows",
-  folder: "Ordner",
+  folder: t("Ordner"),
 };
 
 export const keyOf = (g: FoundGame) => `${g.source}:${g.externalId}`;

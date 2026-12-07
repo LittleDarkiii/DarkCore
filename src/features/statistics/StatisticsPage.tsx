@@ -28,6 +28,7 @@ import { ManualSessionDialog } from "./ManualSessionDialog";
 import { PlaytimeChart } from "./PlaytimeChart";
 import { RunningNow } from "./RunningNow";
 import "./statistics.css";
+import { t, tj, tp } from "../../lib/i18n";
 
 export function StatisticsPage() {
   const { stats, error } = useStats();
@@ -37,20 +38,19 @@ export function StatisticsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Übersicht"
-        title="Statistiken"
-        description="Deine Spielzeit – automatisch erfasst oder von Hand eingetragen. Alles bleibt lokal auf deinem PC."
+        eyebrow={t("Übersicht")}
+        title={t("Statistiken")}
+        description={t("Deine Spielzeit – automatisch erfasst oder von Hand eingetragen. Alles bleibt lokal auf deinem PC.")}
         actions={
           <>
             <Toggle
               checked={tracker.status.enabled}
               onChange={(v) => void tracker.setEnabled(v)}
-              label="Automatisch erfassen"
+              label={t("Automatisch erfassen")}
               disabled={!isTauri()}
             />
             <Button icon={<Plus />} onClick={() => setAdding(true)}>
-              Spielzeit eintragen
-            </Button>
+              {t("Spielzeit eintragen")}</Button>
           </>
         }
       />
@@ -59,23 +59,22 @@ export function StatisticsPage() {
       <RunningNow />
 
       {!isTauri() ? (
-        <EmptyState icon={<BarChart3 />} title="Nur in der App verfügbar" />
+        <EmptyState icon={<BarChart3 />} title={t("Nur in der App verfügbar")} />
       ) : error ? (
-        <EmptyState icon={<BarChart3 />} title="Statistiken konnten nicht geladen werden" text={error} />
+        <EmptyState icon={<BarChart3 />} title={t("Statistiken konnten nicht geladen werden")} text={error} />
       ) : !stats ? null : stats.sessionCount === 0 ? (
         <div className="dc-stats__empty">
           <EmptyState
             icon={<BarChart3 />}
-            title="Noch keine Spielzeit erfasst"
+            title={t("Noch keine Spielzeit erfasst")}
             text={
               tracker.status.enabled
-                ? "Starte ein Spiel aus deiner Bibliothek – DARKCORE erfasst die Spielzeit automatisch. Oder trage vergangene Sitzungen von Hand ein."
-                : "Die automatische Erfassung ist aus. Schalte sie oben ein oder trage Sitzungen von Hand ein."
+                ? t("Starte ein Spiel aus deiner Bibliothek – DARKCORE erfasst die Spielzeit automatisch. Oder trage vergangene Sitzungen von Hand ein.")
+                : t("Die automatische Erfassung ist aus. Schalte sie oben ein oder trage Sitzungen von Hand ein.")
             }
             action={
               <Button size="sm" variant="secondary" icon={<Plus />} onClick={() => setAdding(true)}>
-                Spielzeit eintragen
-              </Button>
+                {t("Spielzeit eintragen")}</Button>
             }
           />
         </div>
@@ -98,9 +97,7 @@ function TrackingInfo() {
     <p className="dc-stats__hint">
       <Info />
       <span>
-        Nicht automatisch erfassbar: <b>{missing.map((g) => g.name).join(", ")}</b>. Trage unter „Bearbeiten“ den
-        Installationsordner oder den Prozessnamen ein.
-      </span>
+        {tj("Nicht automatisch erfassbar: <b>{value}</b>. Trage unter „Bearbeiten“ den Installationsordner oder den Prozessnamen ein.", { value: missing.map((g) => g.name).join(", ") })}</span>
     </p>
   );
 }
@@ -109,13 +106,13 @@ function StatsContent({ stats }: { stats: Stats }) {
   return (
     <div className="dc-stats">
       <div className="dc-stats__tiles">
-        <Tile label="Gesamt" value={formatPlaytime(stats.totalSecs)} sub={`${stats.sessionCount} Sitzungen an ${stats.daysPlayed} Tagen`} />
-        <Tile label="Heute" value={formatPlaytime(stats.todaySecs)} />
-        <Tile label="Diese Woche" value={formatPlaytime(stats.weekSecs)} />
-        <Tile label="Dieser Monat" value={formatPlaytime(stats.monthSecs)} />
+        <Tile label={t("Gesamt")} value={formatPlaytime(stats.totalSecs)} sub={t("{sessionCount} Sitzungen an {daysPlayed} Tagen", { sessionCount: stats.sessionCount, daysPlayed: stats.daysPlayed })} />
+        <Tile label={t("Heute")} value={formatPlaytime(stats.todaySecs)} />
+        <Tile label={t("Diese Woche")} value={formatPlaytime(stats.weekSecs)} />
+        <Tile label={t("Dieser Monat")} value={formatPlaytime(stats.monthSecs)} />
       </div>
 
-      <Card title="Spielzeit-Verlauf" icon={<CalendarDays />} className="dc-stats__wide">
+      <Card title={t("Spielzeit-Verlauf")} icon={<CalendarDays />} className="dc-stats__wide">
         <PlaytimeChart stats={stats} details />
       </Card>
 
@@ -143,25 +140,24 @@ function TopGames({ stats }: { stats: Stats }) {
   const top = stats.perGame.slice(0, 6);
   const max = top[0]?.secs ?? 1;
   return (
-    <Card title="Meistgespielt" icon={<Trophy />}>
+    <Card title={t("Meistgespielt")} icon={<Trophy />}>
       <ol className="dc-topgames">
-        {top.map((t, i) => {
-          const game = games.find((g) => g.id === t.gameId);
-          const share = stats.totalSecs ? Math.round((t.secs / stats.totalSecs) * 100) : 0;
+        {top.map((item, i) => {
+          const game = games.find((g) => g.id === item.gameId);
+          const share = stats.totalSecs ? Math.round((item.secs / stats.totalSecs) * 100) : 0;
           return (
-            <li key={t.gameId}>
+            <li key={item.gameId}>
               <span className="dc-topgames__rank">{i + 1}</span>
               <GameCover name={game?.name ?? "?"} coverPath={game?.coverPath ?? null} className="dc-topgames__cover" />
               <div className="dc-topgames__main">
-                <Link to={`/games/${t.gameId}`} className="dc-topgames__name">
-                  {game?.name ?? "Entferntes Spiel"}
+                <Link to={`/games/${item.gameId}`} className="dc-topgames__name">
+                  {game?.name ?? t("Entferntes Spiel")}
                 </Link>
-                <Meter size="sm" percent={(t.secs / max) * 100} warnAt={101} />
+                <Meter size="sm" percent={(item.secs / max) * 100} warnAt={101} />
                 <span className="dc-topgames__meta">
-                  {t.sessions} Sitzungen · {share} % deiner Spielzeit
-                </span>
+                  {t("{sessions} Sitzungen · {share} % deiner Spielzeit", { sessions: item.sessions, share })}</span>
               </div>
-              <span className="dc-topgames__time">{formatPlaytime(t.secs)}</span>
+              <span className="dc-topgames__time">{formatPlaytime(item.secs)}</span>
             </li>
           );
         })}
@@ -176,26 +172,26 @@ function Records({ stats }: { stats: Stats }) {
   const games = useGames((s) => s.games);
   const longestGame = games.find((g) => g.id === stats.longestSession?.gameId);
   return (
-    <Card title="Persönliche Rekorde" icon={<Flame />}>
+    <Card title={t("Persönliche Rekorde")} icon={<Flame />}>
       <div className="dc-records">
         <Record
-          label="Längste Sitzung"
+          label={t("Längste Sitzung")}
           value={stats.longestSession ? formatPlaytime(stats.longestSession.durationSecs) : "—"}
-          sub={stats.longestSession ? `${longestGame?.name ?? "Spiel"} · ${formatDate(stats.longestSession.startedAt)}` : undefined}
+          sub={stats.longestSession ? `${longestGame?.name ?? t("Spiel")} · ${formatDate(stats.longestSession.startedAt)}` : undefined}
         />
         <Record
-          label="Bester Tag"
+          label={t("Bester Tag")}
           value={stats.bestDay ? formatPlaytime(stats.bestDay.secs) : "—"}
           sub={stats.bestDay ? formatDayLabel(stats.bestDay.date) : undefined}
         />
-        <Record label="Längste Serie" value={`${stats.longestStreak} ${stats.longestStreak === 1 ? "Tag" : "Tage"}`} sub="in Folge gespielt" />
+        <Record label={t("Längste Serie")} value={tp(stats.longestStreak, "{n} Tag", "{n} Tage")} sub={t("in Folge gespielt")} />
         <Record
-          label="Aktuelle Serie"
-          value={`${stats.currentStreak} ${stats.currentStreak === 1 ? "Tag" : "Tage"}`}
-          sub={stats.currentStreak ? "weiter so!" : "heute spielen, um eine zu starten"}
+          label={t("Aktuelle Serie")}
+          value={tp(stats.currentStreak, "{n} Tag", "{n} Tage")}
+          sub={stats.currentStreak ? t("weiter so!") : t("heute spielen, um eine zu starten")}
         />
-        <Record label="Ø Sitzung" value={formatPlaytime(stats.avgSessionSecs)} />
-        <Record label="Spieltage" value={String(stats.daysPlayed)} />
+        <Record label={t("Ø Sitzung")} value={formatPlaytime(stats.avgSessionSecs)} />
+        <Record label={t("Spieltage")} value={String(stats.daysPlayed)} />
       </div>
     </Card>
   );
@@ -225,7 +221,7 @@ export function SessionHistory({ gameId, limit = 30 }: { gameId?: number; limit?
     if (!toDelete) return;
     try {
       await api.deleteSession(toDelete.id);
-      toast.success("Sitzung gelöscht");
+      toast.success(t("Sitzung gelöscht"));
       bump();
     } catch (e) {
       toast.error(errorText(e));
@@ -235,9 +231,9 @@ export function SessionHistory({ gameId, limit = 30 }: { gameId?: number; limit?
   }
 
   return (
-    <Card title="Gaming-Historie" icon={<History />} className="dc-stats__wide">
+    <Card title={t("Gaming-Historie")} icon={<History />} className="dc-stats__wide">
       {!sessions?.length ? (
-        <p className="dc-text-secondary">Noch keine Sitzungen.</p>
+        <p className="dc-text-secondary">{t("Noch keine Sitzungen.")}</p>
       ) : (
         <>
           <div className="dc-history">
@@ -246,7 +242,7 @@ export function SessionHistory({ gameId, limit = 30 }: { gameId?: number; limit?
                 <header className="dc-history__dayhead">
                   <h4>{g.label}</h4>
                   <span>
-                    {formatPlaytime(g.totalSecs)} · {g.sessions.length} {g.sessions.length === 1 ? "Sitzung" : "Sitzungen"}
+                    {formatPlaytime(g.totalSecs)} · {tp(g.sessions.length, "{n} Sitzung", "{n} Sitzungen")}
                   </span>
                 </header>
                 <ul>
@@ -266,12 +262,12 @@ export function SessionHistory({ gameId, limit = 30 }: { gameId?: number; limit?
                             {s.note && <> · {s.note}</>}
                           </small>
                         </span>
-                        <span className={s.source === "tracked" ? "dc-history__src" : "dc-history__src is-manual"} title={s.source === "tracked" ? "Automatisch erfasst" : "Von Hand eingetragen"}>
+                        <span className={s.source === "tracked" ? "dc-history__src" : "dc-history__src is-manual"} title={s.source === "tracked" ? t("Automatisch erfasst") : t("Von Hand eingetragen")}>
                           {s.source === "tracked" ? <Clock /> : <PenLine />}
-                          {s.source === "tracked" ? "Automatisch" : "Manuell"}
+                          {s.source === "tracked" ? t("Automatisch") : t("Manuell")}
                         </span>
                         <b className="dc-history__dur">{formatPlaytime(s.durationSecs)}</b>
-                        <button className="dc-iconbtn" title="Sitzung löschen" aria-label={`Sitzung ${s.gameName} löschen`} onClick={() => setToDelete(s)}>
+                        <button className="dc-iconbtn" title={t("Sitzung löschen")} aria-label={t("Sitzung {gameName} löschen", { gameName: s.gameName })} onClick={() => setToDelete(s)}>
                           <Trash2 />
                         </button>
                       </li>
@@ -284,18 +280,17 @@ export function SessionHistory({ gameId, limit = 30 }: { gameId?: number; limit?
           {sessions.length >= shown && (
             <div className="dc-history__more">
               <Button size="sm" variant="secondary" onClick={() => setShown((n) => n + 50)}>
-                Ältere Sitzungen anzeigen
-              </Button>
+                {t("Ältere Sitzungen anzeigen")}</Button>
             </div>
           )}
         </>
       )}
       <ConfirmDialog
         open={toDelete != null}
-        title="Sitzung löschen?"
+        title={t("Sitzung löschen?")}
         message={
           toDelete
-            ? `${toDelete.gameName} · ${formatDateTime(toDelete.startedAt)} · ${formatPlaytime(toDelete.durationSecs)} wird aus deiner Statistik entfernt.`
+            ? t("{gameName} · {startedAt} · {durationSecs} wird aus deiner Statistik entfernt.", { gameName: toDelete.gameName, startedAt: formatDateTime(toDelete.startedAt), durationSecs: formatPlaytime(toDelete.durationSecs) })
             : ""
         }
         onConfirm={remove}

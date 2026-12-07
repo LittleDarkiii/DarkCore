@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "./Button";
 import { Modal } from "./Modal";
+import { t } from "../../lib/i18n";
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -12,7 +13,7 @@ interface ConfirmDialogProps {
 }
 
 /** Sicherheitsabfrage vor endgültigen Aktionen wie Löschen. */
-export function ConfirmDialog({ open, title, message, confirmLabel = "Löschen", onConfirm, onClose }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, title, message, confirmLabel = t("Löschen"), onConfirm, onClose }: ConfirmDialogProps) {
   const [busy, setBusy] = useState(false);
 
   async function confirm() {
@@ -33,8 +34,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel = "Löschen",
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Abbrechen
-          </Button>
+            {t("Abbrechen")}</Button>
           <Button onClick={() => void confirm()} disabled={busy}>
             {confirmLabel}
           </Button>

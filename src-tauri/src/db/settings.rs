@@ -24,7 +24,7 @@ pub fn get(db: &Database, key: &str) -> AppResult<Option<String>> {
 pub fn set(db: &Database, key: &str, value: &str) -> AppResult<()> {
     let key = key.trim();
     if key.is_empty() || key.len() > 64 {
-        return Err(AppError::Invalid("Einstellungs-Schlüssel muss 1–64 Zeichen lang sein".into()));
+        return Err(AppError::Invalid(tr!("Einstellungs-Schlüssel muss 1–64 Zeichen lang sein", "Setting key must be 1–64 characters long").into()));
     }
     db.with(|c| {
         c.execute(

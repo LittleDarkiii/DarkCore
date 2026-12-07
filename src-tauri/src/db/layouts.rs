@@ -29,10 +29,10 @@ pub fn list(db: &Database) -> AppResult<Vec<SavedLayout>> {
 pub fn save(db: &Database, name: &str, layout: &str) -> AppResult<()> {
     let name = name.trim();
     if name.is_empty() || name.chars().count() > 40 {
-        return Err(AppError::Invalid("Der Name muss 1–40 Zeichen lang sein".into()));
+        return Err(AppError::Invalid(tr!("Der Name muss 1–40 Zeichen lang sein", "The name must be 1–40 characters long").into()));
     }
     if layout.len() > 20_000 || serde_json::from_str::<serde_json::Value>(layout).is_err() {
-        return Err(AppError::Invalid("Ungültiges Layout".into()));
+        return Err(AppError::Invalid(tr!("Ungültiges Layout", "Invalid layout").into()));
     }
     db.with(|c| {
         c.execute(
@@ -47,7 +47,7 @@ pub fn save(db: &Database, name: &str, layout: &str) -> AppResult<()> {
 pub fn delete(db: &Database, id: i64) -> AppResult<()> {
     let n = db.with(|c| c.execute("DELETE FROM dashboard_layouts WHERE id = ?1", [id]))?;
     if n == 0 {
-        return Err(AppError::NotFound(format!("Layout #{id}")));
+        return Err(AppError::NotFound(trf!("Layout #{id}", "Layout #{id}")));
     }
     Ok(())
 }

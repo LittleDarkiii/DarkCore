@@ -66,15 +66,15 @@ impl<'a> Runner<'a> {
     /// false = abgebrochen (Fehler mit „abbrechen“ oder vom Nutzer gestoppt).
     pub fn run(&mut self, action: &Action) -> bool {
         if self.stack.contains(&action.id) {
-            self.fail(0, &action.name, "Endlosschleife verhindert: Die Aktion ruft sich selbst wieder auf");
+            self.fail(0, &action.name, tr!("Endlosschleife verhindert: Die Aktion ruft sich selbst wieder auf", "Endless loop prevented: the action calls itself again"));
             return false;
         }
         if self.stack.len() >= MAX_DEPTH {
-            self.fail(0, &action.name, &format!("Höchstens {MAX_DEPTH} Ebenen verschachtelter Aktionen"));
+            self.fail(0, &action.name, &trf!("Höchstens {MAX_DEPTH} Ebenen verschachtelter Aktionen", "No more than {MAX_DEPTH} levels of nested actions"));
             return false;
         }
         if action.steps.len() > MAX_STEPS {
-            self.fail(0, &action.name, &format!("Höchstens {MAX_STEPS} Schritte pro Aktion"));
+            self.fail(0, &action.name, &trf!("Höchstens {MAX_STEPS} Schritte pro Aktion", "No more than {MAX_STEPS} steps per action"));
             return false;
         }
         self.stack.push(action.id);
@@ -95,15 +95,15 @@ impl<'a> Runner<'a> {
 
             let result = match step {
                 Step::RunAction { action_id } => match self.exec.load(*action_id) {
-                    None => Err("Die aufgerufene Aktion gibt es nicht mehr".to_string()),
-                    Some(inner) if !inner.enabled => Err(format!("„{}“ ist ausgeschaltet", inner.name)),
+                    None => Err(tr!("Die aufgerufene Aktion gibt es nicht mehr", "The called action no longer exists").to_string()),
+                    Some(inner) if !inner.enabled => Err(trf!("„{}“ ist ausgeschaltet", "“{}” is turned off", inner.name)),
                     Some(inner) => {
                         if self.run(&inner) {
                             Ok(())
                         } else if self.cancel.load(Ordering::Relaxed) {
-                            Err("Vom Nutzer gestoppt".to_string())
+                            Err(tr!("Vom Nutzer gestoppt", "Stopped by user").to_string())
                         } else {
-                            Err(format!("„{}“ wurde wegen eines Fehlers abgebrochen", inner.name))
+                            Err(trf!("„{}“ wurde wegen eines Fehlers abgebrochen", "“{}” was stopped because of an error", inner.name))
                         }
                     }
                 },

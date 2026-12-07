@@ -30,6 +30,7 @@ import { useTracker } from "../lib/store/tracker";
 import { shouldRecheckUpdates, UPDATE_RECHECK_TICK_MS, useUpdates } from "../lib/store/updates";
 import { UPDATE_AUTO_SETTING } from "../features/settings/UpdateCard";
 import { availableNavItems } from "./navigation";
+import { LANG, LANGUAGE_SETTING, LANGUAGE_STORAGE, RESOLVED_SETTING, rememberLanguage, resolveLanguage, t } from "../lib/i18n";
 
 /** Seiten, die bereits fertig gebaut sind. Alle anderen zeigen ihren Entwicklungsplan. */
 const PAGES: Record<string, ComponentType> = {
@@ -79,7 +80,7 @@ export function App() {
   // Schriftart (eigene Dateien werden vom Backend geladen; fehlt die Datei, bleibt der Standard)
   useEffect(() => {
     void applyFont(font, isTauri() ? api.readCustomFont : undefined).then((ok) => {
-      if (!ok) toast.error("Die eigene Schrift konnte nicht geladen werden – es gilt die Standardschrift.");
+      if (!ok) toast.error(t("Die eigene Schrift konnte nicht geladen werden – es gilt die Standardschrift."));
     });
   }, [font]);
 
@@ -93,6 +94,31 @@ export function App() {
   // Einmalig nach dem Laden: gewählte Startseite öffnen und melden, falls ein Backup wiederhergestellt wurde.
   const startPage = useSetting("ui.startPage", "dashboard");
   const startHandled = useRef(false);
+  // Sprache: Datenbank (überlebt Backups) und localStorage (gilt schon vor dem Laden) abgleichen,
+  // und dem Backend die aktive Sprache mitteilen (Mitteilungen, Fehlermeldungen).
+  useEffect(() => {
+    if (!loaded) return;
+    const { values, connected, set } = useSettings.getState();
+    if (!connected) return;
+    const stored = values[LANGUAGE_SETTING];
+    let local: string | null = null;
+    try {
+      local = window.localStorage.getItem(LANGUAGE_STORAGE);
+    } catch {
+      local = null;
+    }
+    if (stored && stored !== local) {
+      rememberLanguage(stored);
+      if (resolveLanguage(stored, navigator.language) !== LANG) {
+        window.location.reload();
+        return;
+      }
+    } else if (!stored && local) {
+      void set(LANGUAGE_SETTING, local);
+    }
+    if (values[RESOLVED_SETTING] !== LANG) void set(RESOLVED_SETTING, LANG);
+  }, [loaded]);
+
   useEffect(() => {
     if (!loaded || startHandled.current) return;
     startHandled.current = true;
@@ -103,7 +129,7 @@ export function App() {
     if (isTauri()) {
       api
         .wasRestored()
-        .then((restored) => restored && toast.success("Backup erfolgreich wiederhergestellt"))
+        .then((restored) => restored && toast.success(t("Backup erfolgreich wiederhergestellt")))
         .catch(() => undefined);
     }
   }, [loaded, startPage]);
@@ -116,8 +142,8 @@ export function App() {
   useEffect(() => {
     if (!loaded || !autoUpdate || updateChecked.current || !isTauri()) return;
     updateChecked.current = true;
-    const t = window.setTimeout(() => void useUpdates.getState().checkNow(), 8000);
-    return () => window.clearTimeout(t);
+    const item = window.setTimeout(() => void useUpdates.getState().checkNow(), 8000);
+    return () => window.clearTimeout(item);
   }, [loaded, autoUpdate]);
   useEffect(() => {
     if (!loaded || !autoUpdate || !isTauri()) return;

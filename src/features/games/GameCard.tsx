@@ -5,6 +5,7 @@ import { useRunningSince } from "../../lib/store/tracker";
 import type { Game } from "../../lib/types";
 import { GameCover } from "./GameCover";
 import { launcherHint } from "./launcherHint";
+import { t } from "../../lib/i18n";
 
 /** Kachel in der Bibliothek: Klick öffnet das Profil, Hover zeigt Spielen + Favorit. */
 export function GameCard({ game }: { game: Game }) {
@@ -27,7 +28,7 @@ export function GameCard({ game }: { game: Game }) {
           <button
             className="dc-gamecard__play"
             disabled={!canLaunch}
-            title={canLaunch ? "Spielen" : "Keine gültige EXE hinterlegt"}
+            title={canLaunch ? t("Spielen") : t("Keine gültige EXE hinterlegt")}
             onClick={(e) => {
               e.stopPropagation();
               void launch(game.id);
@@ -38,8 +39,8 @@ export function GameCard({ game }: { game: Game }) {
         </div>
         <button
           className={game.favorite ? "dc-gamecard__fav is-on" : "dc-gamecard__fav"}
-          aria-label={game.favorite ? "Aus Favoriten entfernen" : "Zu Favoriten hinzufügen"}
-          title={game.favorite ? "Aus Favoriten entfernen" : "Zu Favoriten hinzufügen"}
+          aria-label={game.favorite ? t("Aus Favoriten entfernen") : t("Zu Favoriten hinzufügen")}
+          title={game.favorite ? t("Aus Favoriten entfernen") : t("Zu Favoriten hinzufügen")}
           onClick={(e) => {
             e.stopPropagation();
             void toggleFavorite(game.id);
@@ -47,9 +48,9 @@ export function GameCard({ game }: { game: Game }) {
         >
           <Star />
         </button>
-        {running && <span className="dc-runbadge dc-gamecard__running">Läuft</span>}
+        {running && <span className="dc-runbadge dc-gamecard__running">{t("Läuft")}</span>}
         {!game.exeExists ? (
-          <span className="dc-gamecard__warn" title={game.exePath ? "EXE wurde nicht gefunden" : "Keine EXE hinterlegt"}>
+          <span className="dc-gamecard__warn" title={game.exePath ? t("EXE wurde nicht gefunden") : t("Keine EXE hinterlegt")}>
             <AlertTriangle />
           </span>
         ) : (
@@ -62,7 +63,7 @@ export function GameCard({ game }: { game: Game }) {
       </div>
       <div className="dc-gamecard__info">
         <h3 title={game.name}>{game.name}</h3>
-        <p>{game.categories.length ? game.categories.join(" · ") : "Ohne Kategorie"}</p>
+        <p>{game.categories.length ? game.categories.join(" · ") : t("Ohne Kategorie")}</p>
       </div>
     </article>
   );

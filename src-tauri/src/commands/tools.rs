@@ -76,7 +76,7 @@ pub fn run_shortcut(db: &Database, id: i64) -> AppResult<()> {
         "folder" => launcher::open_folder(Path::new(&s.target)),
         "program" => launcher::launch(&s.target, &s.args, ""),
         "url" => launcher::open_url(&s.target),
-        _ => Err(AppError::Invalid("Unbekannte Art von Schnellzugriff".into())),
+        _ => Err(AppError::Invalid(tr!("Unbekannte Art von Schnellzugriff", "Unknown shortcut type").into())),
     }
 }
 
@@ -128,7 +128,7 @@ fn check_screenshot(db: &Database, path: &str) -> AppResult<()> {
     if is_image && inside && !lower.contains("..") {
         Ok(())
     } else {
-        Err(AppError::Invalid("Diese Datei liegt nicht in einem Screenshot-Ordner".into()))
+        Err(AppError::Invalid(tr!("Diese Datei liegt nicht in einem Screenshot-Ordner", "This file isn't in a screenshot folder").into()))
     }
 }
 
@@ -170,12 +170,12 @@ pub fn add_screenshot_folder(db: State<'_, Database>, path: String) -> AppResult
     let path = path.trim().trim_matches('"').to_string();
     let p = Path::new(&path);
     if !p.is_dir() || p.parent().is_none() {
-        return Err(AppError::Invalid("Bitte einen vorhandenen Ordner wählen (kein ganzes Laufwerk)".into()));
+        return Err(AppError::Invalid(tr!("Bitte einen vorhandenen Ordner wählen (kein ganzes Laufwerk)", "Please choose an existing folder (not a whole drive)").into()));
     }
     let mut folders = custom_folders(&db);
     if !folders.iter().any(|f| f.eq_ignore_ascii_case(&path)) {
         if folders.len() >= 20 {
-            return Err(AppError::Invalid("Höchstens 20 eigene Ordner".into()));
+            return Err(AppError::Invalid(tr!("Höchstens 20 eigene Ordner", "No more than 20 custom folders").into()));
         }
         folders.push(path);
         db::settings::set(&db, SETTING_FOLDERS, &serde_json::to_string(&folders).unwrap_or_default())?;

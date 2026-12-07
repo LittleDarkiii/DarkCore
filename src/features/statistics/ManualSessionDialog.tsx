@@ -6,6 +6,7 @@ import { errorText } from "../../lib/format";
 import { useGames } from "../../lib/store/games";
 import { toast } from "../../lib/store/toasts";
 import { useTracker } from "../../lib/store/tracker";
+import { t } from "../../lib/i18n";
 
 interface Props {
   open: boolean;
@@ -49,13 +50,13 @@ export function ManualSessionDialog({ open, onClose, gameId }: Props) {
     // Datum + Uhrzeit sind lokale Zeit → als UTC-Zeitpunkt ans Backend
     const start = new Date(`${date}T${time}:00`);
     if (Number.isNaN(start.getTime())) {
-      toast.error("Bitte ein gültiges Datum und eine Uhrzeit angeben");
+      toast.error(t("Bitte ein gültiges Datum und eine Uhrzeit angeben"));
       return;
     }
     setSaving(true);
     try {
       await api.addManualSession(game, start.toISOString(), duration, note);
-      toast.success("Spielzeit eingetragen");
+      toast.success(t("Spielzeit eingetragen"));
       bump();
       void useGames.getState().load();
       onClose();
@@ -69,25 +70,23 @@ export function ManualSessionDialog({ open, onClose, gameId }: Props) {
   return (
     <Modal
       open={open}
-      title="Spielzeit eintragen"
+      title={t("Spielzeit eintragen")}
       onClose={onClose}
       width={520}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Abbrechen
-          </Button>
+            {t("Abbrechen")}</Button>
           <Button onClick={() => void save()} disabled={saving || game === "" || duration < 1}>
-            Eintragen
-          </Button>
+            {t("Eintragen")}</Button>
         </>
       }
     >
       {games.length === 0 ? (
-        <p className="dc-text-secondary">Füge zuerst ein Spiel in My Games hinzu.</p>
+        <p className="dc-text-secondary">{t("Füge zuerst ein Spiel in My Games hinzu.")}</p>
       ) : (
         <div className="dc-manual">
-          <Field label="Spiel" required>
+          <Field label={t("Spiel")} required>
             <select className="dc-input" value={game} onChange={(e) => setGame(Number(e.target.value))}>
               {games.map((g) => (
                 <option key={g.id} value={g.id}>
@@ -97,15 +96,15 @@ export function ManualSessionDialog({ open, onClose, gameId }: Props) {
             </select>
           </Field>
           <div className="dc-manual__row">
-            <Field label="Datum" required>
+            <Field label={t("Datum")} required>
               <input className="dc-input" type="date" value={date} max={todayStr()} onChange={(e) => setDate(e.target.value)} />
             </Field>
-            <Field label="Beginn" required>
+            <Field label={t("Beginn")} required>
               <input className="dc-input" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
             </Field>
           </div>
           <div className="dc-manual__row">
-            <Field label="Stunden">
+            <Field label={t("Stunden")}>
               <input
                 className="dc-input"
                 type="number"
@@ -115,7 +114,7 @@ export function ManualSessionDialog({ open, onClose, gameId }: Props) {
                 onChange={(e) => setHours(Math.max(0, Math.min(24, Number(e.target.value) || 0)))}
               />
             </Field>
-            <Field label="Minuten">
+            <Field label={t("Minuten")}>
               <input
                 className="dc-input"
                 type="number"
@@ -127,7 +126,7 @@ export function ManualSessionDialog({ open, onClose, gameId }: Props) {
               />
             </Field>
           </div>
-          <Field label="Notiz" hint="Optional, z. B. „Ranked mit Freunden“">
+          <Field label={t("Notiz")} hint={t("Optional, z. B. „Ranked mit Freunden“")}>
             <input className="dc-input" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
           </Field>
         </div>

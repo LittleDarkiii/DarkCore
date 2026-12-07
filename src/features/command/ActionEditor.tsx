@@ -9,6 +9,7 @@ import type { CommandAction, CommandStep, CommandTriggerInput, OnError, ScriptAp
 import { ACTION_ICONS, STEP_TYPES, stepInfo, stepLabel, type LabelContext } from "./meta";
 import { StepFields } from "./StepFields";
 import { newTrigger, TriggerEditor } from "./TriggerEditor";
+import { t } from "../../lib/i18n";
 
 const MAX_STEPS = 25;
 
@@ -91,7 +92,7 @@ export function ActionEditor({ open, action, ctx, onClose, presetGameId }: Props
         enabled: action?.enabled ?? true,
         steps: steps.map((d) => d.step),
       }, triggers);
-      toast.success(action ? "Aktion gespeichert" : "Aktion angelegt");
+      toast.success(action ? t("Aktion gespeichert") : t("Aktion angelegt"));
       onClose();
     } catch (e) {
       toast.error(errorText(e));
@@ -103,27 +104,25 @@ export function ActionEditor({ open, action, ctx, onClose, presetGameId }: Props
   return (
     <Modal
       open={open}
-      title={action ? "Aktion bearbeiten" : "Neue Aktion"}
+      title={action ? t("Aktion bearbeiten") : t("Neue Aktion")}
       onClose={onClose}
       width={760}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Abbrechen
-          </Button>
+            {t("Abbrechen")}</Button>
           <Button onClick={() => void submit()} disabled={busy || !name.trim() || steps.length === 0}>
-            Speichern
-          </Button>
+            {t("Speichern")}</Button>
         </>
       }
     >
       <div className="dc-cmd-editor">
         <div className="dc-cmd-row dc-cmd-row--split">
-          <Field label="Name" required>
-            <input className="dc-input" value={name} maxLength={60} placeholder="z. B. Gaming starten" onChange={(e) => setName(e.target.value)} />
+          <Field label={t("Name")} required>
+            <input className="dc-input" value={name} maxLength={60} placeholder={t("z. B. Gaming starten")} onChange={(e) => setName(e.target.value)} />
           </Field>
-          <Field label="Symbol">
-            <div className="dc-cmd-icons" role="radiogroup" aria-label="Symbol">
+          <Field label={t("Symbol")}>
+            <div className="dc-cmd-icons" role="radiogroup" aria-label={t("Symbol")}>
               {Object.entries(ACTION_ICONS).map(([id, Icon]) => (
                 <button
                   key={id}
@@ -140,16 +139,16 @@ export function ActionEditor({ open, action, ctx, onClose, presetGameId }: Props
             </div>
           </Field>
         </div>
-        <Field label="Beschreibung" hint="Optional – wofür ist diese Aktion?">
+        <Field label={t("Beschreibung")} hint={t("Optional – wofür ist diese Aktion?")}>
           <input className="dc-input" value={description} maxLength={300} onChange={(e) => setDescription(e.target.value)} />
         </Field>
 
         <div className="dc-cmd-steps">
           <div className="dc-cmd-steps__head">
             <h4>
-              Schritte <span>{steps.length} / {MAX_STEPS}</span>
+              {t("Schritte")}{" "}<span>{steps.length} / {MAX_STEPS}</span>
             </h4>
-            <span className="dc-muted">Werden nacheinander ausgeführt – der nächste beginnt erst, wenn der vorige fertig ist.</span>
+            <span className="dc-muted">{t("Werden nacheinander ausgeführt – der nächste beginnt erst, wenn der vorige fertig ist.")}</span>
           </div>
 
           {steps.map((d, i) => {
@@ -160,13 +159,13 @@ export function ActionEditor({ open, action, ctx, onClose, presetGameId }: Props
                   <span className="dc-cmd-step__num">{i + 1}</span>
                   <info.icon className="dc-cmd-step__icon" />
                   <span className="dc-cmd-step__title">{stepLabel(d.step, labelCtx)}</span>
-                  <button className="dc-iconbtn" title="Nach oben" onClick={() => move(i, -1)} disabled={i === 0}>
+                  <button className="dc-iconbtn" title={t("Nach oben")} onClick={() => move(i, -1)} disabled={i === 0}>
                     <ArrowUp />
                   </button>
-                  <button className="dc-iconbtn" title="Nach unten" onClick={() => move(i, 1)} disabled={i === steps.length - 1}>
+                  <button className="dc-iconbtn" title={t("Nach unten")} onClick={() => move(i, 1)} disabled={i === steps.length - 1}>
                     <ArrowDown />
                   </button>
-                  <button className="dc-iconbtn" title="Schritt entfernen" onClick={() => remove(d.key)}>
+                  <button className="dc-iconbtn" title={t("Schritt entfernen")} onClick={() => remove(d.key)}>
                     <Trash2 />
                   </button>
                 </div>
@@ -179,36 +178,34 @@ export function ActionEditor({ open, action, ctx, onClose, presetGameId }: Props
 
           {picking ? (
             <div className="dc-cmd-picker">
-              {STEP_TYPES.map((t) => (
-                <button key={t.type} type="button" className="dc-cmd-picker__item" onClick={() => add(t.create)} disabled={full}>
-                  <t.icon />
-                  <b>{t.label}</b>
-                  <span>{t.hint}</span>
+              {STEP_TYPES.map((item) => (
+                <button key={item.type} type="button" className="dc-cmd-picker__item" onClick={() => add(item.create)} disabled={full}>
+                  <item.icon />
+                  <b>{item.label}</b>
+                  <span>{item.hint}</span>
                 </button>
               ))}
             </div>
           ) : (
             <Button variant="secondary" icon={<Plus />} onClick={() => setPicking(true)} disabled={full}>
-              {full ? `Höchstens ${MAX_STEPS} Schritte` : "Schritt hinzufügen"}
+              {full ? t("Höchstens {MAXSTEPS} Schritte", { MAXSTEPS: MAX_STEPS }) : t("Schritt hinzufügen")}
             </Button>
           )}
         </div>
 
         <TriggerEditor triggers={triggers} games={ctx.games} onChange={setTriggers} />
 
-        <Field label="Wenn ein Schritt fehlschlägt">
-          <div className="dc-segmented" role="radiogroup" aria-label="Verhalten bei Fehlern">
+        <Field label={t("Wenn ein Schritt fehlschlägt")}>
+          <div className="dc-segmented" role="radiogroup" aria-label={t("Verhalten bei Fehlern")}>
             <button role="radio" aria-checked={onError === "stop"} className={onError === "stop" ? "is-active" : undefined} onClick={() => setOnError("stop")}>
-              Aktion abbrechen
-            </button>
+              {t("Aktion abbrechen")}</button>
             <button
               role="radio"
               aria-checked={onError === "continue"}
               className={onError === "continue" ? "is-active" : undefined}
               onClick={() => setOnError("continue")}
             >
-              Mit nächstem Schritt weitermachen
-            </button>
+              {t("Mit nächstem Schritt weitermachen")}</button>
           </div>
         </Field>
       </div>

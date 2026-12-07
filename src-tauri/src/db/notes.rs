@@ -44,7 +44,7 @@ pub fn list(db: &Database) -> AppResult<Vec<Note>> {
 
 fn get(db: &Database, id: i64) -> AppResult<Note> {
     db.with(|c| c.query_row(&format!("{SELECT} WHERE id = ?1"), [id], row).optional())?
-        .ok_or_else(|| AppError::NotFound(format!("Notiz #{id}")))
+        .ok_or_else(|| AppError::NotFound(trf!("Notiz #{id}", "Note #{id}")))
 }
 
 pub fn create(db: &Database) -> AppResult<Note> {
@@ -57,10 +57,10 @@ pub fn create(db: &Database) -> AppResult<Note> {
 
 pub fn update(db: &Database, id: i64, title: &str, content: &str) -> AppResult<Note> {
     if title.chars().count() > MAX_TITLE {
-        return Err(AppError::Invalid(format!("Der Titel darf höchstens {MAX_TITLE} Zeichen lang sein")));
+        return Err(AppError::Invalid(trf!("Der Titel darf höchstens {MAX_TITLE} Zeichen lang sein", "The title may be at most {MAX_TITLE} characters long")));
     }
     if content.chars().count() > MAX_CONTENT {
-        return Err(AppError::Invalid("Die Notiz ist zu lang".into()));
+        return Err(AppError::Invalid(tr!("Die Notiz ist zu lang", "The note is too long").into()));
     }
     let n = db.with(|c| {
         c.execute(
@@ -69,7 +69,7 @@ pub fn update(db: &Database, id: i64, title: &str, content: &str) -> AppResult<N
         )
     })?;
     if n == 0 {
-        return Err(AppError::NotFound(format!("Notiz #{id}")));
+        return Err(AppError::NotFound(trf!("Notiz #{id}", "Note #{id}")));
     }
     get(db, id)
 }
@@ -77,7 +77,7 @@ pub fn update(db: &Database, id: i64, title: &str, content: &str) -> AppResult<N
 pub fn set_pinned(db: &Database, id: i64, pinned: bool) -> AppResult<Note> {
     let n = db.with(|c| c.execute("UPDATE notes SET pinned = ?1 WHERE id = ?2", params![pinned, id]))?;
     if n == 0 {
-        return Err(AppError::NotFound(format!("Notiz #{id}")));
+        return Err(AppError::NotFound(trf!("Notiz #{id}", "Note #{id}")));
     }
     get(db, id)
 }
@@ -85,7 +85,7 @@ pub fn set_pinned(db: &Database, id: i64, pinned: bool) -> AppResult<Note> {
 pub fn delete(db: &Database, id: i64) -> AppResult<()> {
     let n = db.with(|c| c.execute("DELETE FROM notes WHERE id = ?1", [id]))?;
     if n == 0 {
-        return Err(AppError::NotFound(format!("Notiz #{id}")));
+        return Err(AppError::NotFound(trf!("Notiz #{id}", "Note #{id}")));
     }
     Ok(())
 }

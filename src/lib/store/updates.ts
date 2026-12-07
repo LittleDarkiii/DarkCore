@@ -6,6 +6,7 @@ import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { api, isTauri } from "../api";
 import { errorText } from "../format";
+import { t } from "../i18n";
 
 export type UpdateStatus = "idle" | "checking" | "none" | "available" | "backup" | "downloading" | "installing" | "error";
 
@@ -88,8 +89,8 @@ export const useUpdates = create<UpdateState>((setState, get) => ({
 /** Fehlermeldungen des Updaters für Anfänger verständlich machen. */
 export function friendlyUpdateError(e: unknown): string {
   const text = errorText(e);
-  if (/signature/i.test(text)) return "Die Signatur des Updates ist ungültig. Aus Sicherheitsgründen wurde nichts installiert.";
-  if (/404|not found/i.test(text)) return "Es wurde noch keine Version veröffentlicht.";
-  if (/network|dns|connect|timed? ?out|request|resolve/i.test(text)) return "Keine Verbindung zum Update-Server. Bitte Internetverbindung prüfen.";
+  if (/signature/i.test(text)) return t("Die Signatur des Updates ist ungültig. Aus Sicherheitsgründen wurde nichts installiert.");
+  if (/404|not found/i.test(text)) return t("Es wurde noch keine Version veröffentlicht.");
+  if (/network|dns|connect|timed? ?out|request|resolve/i.test(text)) return t("Keine Verbindung zum Update-Server. Bitte Internetverbindung prüfen.");
   return text;
 }

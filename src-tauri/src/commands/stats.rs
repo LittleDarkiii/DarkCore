@@ -18,11 +18,11 @@ pub fn get_stats(db: State<'_, Database>, game_id: Option<i64>) -> AppResult<Sta
 #[tauri::command]
 pub fn stats_breakdown(db: State<'_, Database>, from: String, to: String) -> AppResult<stats::Breakdown> {
     let parse = |s: &str| {
-        chrono::NaiveDate::parse_from_str(s.trim(), "%Y-%m-%d").map_err(|_| AppError::Invalid(format!("Ungültiges Datum: {s}")))
+        chrono::NaiveDate::parse_from_str(s.trim(), "%Y-%m-%d").map_err(|_| AppError::Invalid(trf!("Ungültiges Datum: {s}", "Invalid date: {s}")))
     };
     let (from, to) = (parse(&from)?, parse(&to)?);
     if to < from || (to - from).num_days() > 400 {
-        return Err(AppError::Invalid("Ungültiger Zeitraum".into()));
+        return Err(AppError::Invalid(tr!("Ungültiger Zeitraum", "Invalid period").into()));
     }
     let sessions = sessions::for_stats(&db, None)?;
     Ok(stats::breakdown(&sessions, &chrono::Local, from, to))
@@ -47,7 +47,7 @@ pub fn add_manual_session(
     duration_minutes: i64,
     note: Option<String>,
 ) -> AppResult<i64> {
-    let start = sessions::parse_iso(&started_at).ok_or_else(|| AppError::Invalid("Ungültiger Startzeitpunkt".into()))?;
+    let start = sessions::parse_iso(&started_at).ok_or_else(|| AppError::Invalid(tr!("Ungültiger Startzeitpunkt", "Invalid start time").into()))?;
     sessions::add_manual(
         &db,
         game_id,

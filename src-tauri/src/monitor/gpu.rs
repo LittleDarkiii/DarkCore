@@ -42,7 +42,7 @@ impl GpuReader {
         gpus.refresh(true);
         let gpu = gpus.iter().max_by_key(|g| g.total_memory().unwrap_or(0))?;
         Some(GpuStats {
-            name: gpu.model().unwrap_or("Grafikkarte").to_string(),
+            name: gpu.model().unwrap_or(tr!("Grafikkarte", "Graphics card")).to_string(),
             source: "windows",
             usage: gpu.usage(),
             temperature: None,

@@ -2,6 +2,7 @@
 // - eine Serie, eine Y-Achse, 4px abgerundete Säulenköpfe an der Grundlinie
 // - Hover über die gesamte Spaltenbreite → Infofeld mit exaktem Wert
 import { useLayoutEffect, useRef, useState } from "react";
+import { t } from "../../lib/i18n";
 
 export interface BarDatum {
   /** Beschriftung unter der Säule (kurz) */
@@ -108,7 +109,7 @@ export function BarChart({ data, height = 200, format, formatAxis = format, max,
                 className={onSelect ? "dc-bar__hit is-clickable" : undefined}
                 role={onSelect ? "button" : undefined}
                 tabIndex={onSelect ? 0 : undefined}
-                aria-label={onSelect ? `${d.title}: ${format(d.value)} – Details anzeigen` : undefined}
+                aria-label={onSelect ? t("{title}: {value} – Details anzeigen", { title: d.title, value: format(d.value) }) : undefined}
                 onKeyDown={onSelect ? (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onSelect(i)) : undefined}
                 onFocus={onSelect ? () => setHover(i) : undefined}
               >
@@ -140,7 +141,7 @@ export function BarChart({ data, height = 200, format, formatAxis = format, max,
           <span className="dc-chart__tiprow">
             <b>{format(hovered.value)}</b>
           </span>
-          {onSelect && <span className="dc-chart__tiphint">Klicken für Details</span>}
+          {onSelect && <span className="dc-chart__tiphint">{t("Klicken für Details")}</span>}
         </div>
       )}
     </div>

@@ -158,12 +158,12 @@ pub fn flush(app: &AppHandle) {
         1 => deliver(app, &pending[0]),
         count => {
             let lines: Vec<String> = pending.iter().rev().take(3).map(|m| format!("• {}", m.title)).collect();
-            let more = if count > 3 { format!("\n… und {} weitere", count - 3) } else { String::new() };
+            let more = if count > 3 { trf!("\n… und {} weitere", "\n… and {} more", count - 3) } else { String::new() };
             deliver(
                 app,
                 &Message {
                     category: "summary",
-                    title: format!("DARKCORE · {count} Mitteilungen während deines Spiels"),
+                    title: trf!("DARKCORE · {count} Mitteilungen während deines Spiels", "DARKCORE · {count} notifications during your game"),
                     body: format!("{}{more}", lines.join("\n")),
                 },
             );

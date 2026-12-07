@@ -8,15 +8,16 @@ import type { RecentPlay } from "../../lib/types";
 import { dayKey } from "../statistics/range";
 import { groupByDay } from "./insights";
 import { AlbumArt } from "./MusicArt";
+import { LOCALE, t, tp } from "../../lib/i18n";
 
 const PAGE = 60;
-const timeFmt = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit" });
+const timeFmt = new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit" });
 
 function dayTitle(day: string): string {
   const today = new Date();
   const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
-  if (day === dayKey(today)) return "Heute";
-  if (day === dayKey(yesterday)) return "Gestern";
+  if (day === dayKey(today)) return t("Heute");
+  if (day === dayKey(yesterday)) return t("Gestern");
   return formatDayLabel(day);
 }
 
@@ -47,22 +48,22 @@ export function MusicHistory({ reloadKey }: { reloadKey: string }) {
 
   // Suche leicht verzögert; neuer Song → oben neu laden
   useEffect(() => {
-    const t = window.setTimeout(() => void load(query, null), query ? 250 : 0);
-    return () => window.clearTimeout(t);
+    const item = window.setTimeout(() => void load(query, null), query ? 250 : 0);
+    return () => window.clearTimeout(item);
   }, [query, reloadKey, load]);
 
   const groups = groupByDay(plays);
 
   return (
     <Card
-      title="Zuletzt gehört"
+      title={t("Zuletzt gehört")}
       icon={<History />}
       action={
         <label className="dc-music-search">
           <Search aria-hidden />
-          <input className="dc-input" placeholder="Song, Künstler oder Album …" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input className="dc-input" placeholder={t("Song, Künstler oder Album …")} value={query} onChange={(e) => setQuery(e.target.value)} />
           {query && (
-            <button type="button" aria-label="Suche leeren" onClick={() => setQuery("")}>
+            <button type="button" aria-label={t("Suche leeren")} onClick={() => setQuery("")}>
               <X />
             </button>
           )}
@@ -72,7 +73,7 @@ export function MusicHistory({ reloadKey }: { reloadKey: string }) {
       {error ? (
         <p className="dc-muted">{error}</p>
       ) : plays.length === 0 && !loading ? (
-        <EmptyState compact icon={<History />} title={query ? "Keine Treffer" : "Noch nichts gehört"} />
+        <EmptyState compact icon={<History />} title={query ? t("Keine Treffer") : t("Noch nichts gehört")} />
       ) : (
         <div className="dc-music-history">
           {groups.map((g) => (
@@ -80,7 +81,7 @@ export function MusicHistory({ reloadKey }: { reloadKey: string }) {
               <h4>
                 {dayTitle(g.day)}
                 <small>
-                  {g.plays.length} {g.plays.length === 1 ? "Song" : "Songs"} · {formatPlaytime(g.plays.reduce((s, p) => s + p.listenedSecs, 0))}
+                  {tp(g.plays.length, "{n} Song", "{n} Songs")} · {formatPlaytime(g.plays.reduce((s, p) => s + p.listenedSecs, 0))}
                 </small>
               </h4>
               <ul>
@@ -96,7 +97,7 @@ export function MusicHistory({ reloadKey }: { reloadKey: string }) {
                       </small>
                     </span>
                     {p.game && (
-                      <span className="dc-music-history__game" title={`Lief beim Spielen von ${p.game}`}>
+                      <span className="dc-music-history__game" title={t("Lief beim Spielen von {game}", { game: p.game })}>
                         <Gamepad2 aria-hidden /> {p.game}
                       </span>
                     )}
@@ -108,7 +109,7 @@ export function MusicHistory({ reloadKey }: { reloadKey: string }) {
           ))}
           {more && (
             <Button variant="secondary" size="sm" disabled={loading} onClick={() => void load(query, plays[plays.length - 1]?.id ?? null)}>
-              {loading ? "Lädt …" : "Ältere laden"}
+              {loading ? t("Lädt …") : t("Ältere laden")}
             </Button>
           )}
         </div>

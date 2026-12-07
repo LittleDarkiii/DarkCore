@@ -7,6 +7,7 @@ import { errorText } from "../format";
 import type { TrackerStatus } from "../types";
 import { useGames } from "./games";
 import { toast } from "./toasts";
+import { t } from "../i18n";
 
 interface TrackerState {
   status: TrackerStatus;
@@ -48,7 +49,7 @@ export const useTracker = create<TrackerState>((set, get) => ({
     set({ status: { ...previous, enabled } });
     try {
       await api.setTrackingEnabled(enabled);
-      toast.info(enabled ? "Automatische Spielzeit-Erfassung ist an" : "Automatische Spielzeit-Erfassung ist aus");
+      toast.info(enabled ? t("Automatische Spielzeit-Erfassung ist an") : t("Automatische Spielzeit-Erfassung ist aus"));
     } catch (e) {
       set({ status: previous });
       toast.error(errorText(e));

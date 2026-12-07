@@ -21,6 +21,7 @@ import { RecentGamesWidget } from "./RecentGamesWidget";
 import { ShortcutsWidget } from "./ShortcutsWidget";
 import { SystemWidget } from "./SystemWidget";
 import { TimerWidget } from "./TimerWidget";
+import { t } from "../../../lib/i18n";
 
 /** Breite im 12-Spalten-Raster. */
 export type WidgetSpan = 3 | 4 | 6 | 8 | 12;
@@ -75,26 +76,26 @@ export interface WidgetDefinition {
   module?: ModuleId;
 }
 
-export const SPAN_LABEL: Record<WidgetSpan, string> = { 3: "S", 4: "M", 6: "L", 8: "XL", 12: "Voll" };
+export const SPAN_LABEL: Record<WidgetSpan, string> = { 3: "S", 4: "M", 6: "L", 8: "XL", 12: t("Voll") };
 
 export const WIDGETS: WidgetDefinition[] = [
   {
     id: "playtime",
-    title: "Gesamtspielzeit",
-    description: "Spielzeit gesamt, diese Woche und die letzten 7 Tage",
+    title: t("Gesamtspielzeit"),
+    description: t("Spielzeit gesamt, diese Woche und die letzten 7 Tage"),
     icon: <Clock />,
     defaultSpan: 3,
     allowedSpans: [3, 4, 6],
     component: PlaytimeWidget,
     options: [
       toggle("chart", "Diagramm anzeigen"),
-      { key: "days", label: "Tage im Diagramm", default: "7", choices: [{ value: "7", label: "7" }, { value: "14", label: "14" }] },
+      { key: "days", label: t("Tage im Diagramm"), default: "7", choices: [{ value: "7", label: "7" }, { value: "14", label: "14" }] },
     ],
   },
   {
     id: "system",
-    title: "PC-Auslastung",
-    description: "Live-Auslastung von CPU, GPU und RAM",
+    title: t("PC-Auslastung"),
+    description: t("Live-Auslastung von CPU, GPU und RAM"),
     icon: <Cpu />,
     defaultSpan: 3,
     allowedSpans: [3, 4, 6],
@@ -103,8 +104,8 @@ export const WIDGETS: WidgetDefinition[] = [
   },
   {
     id: "quick-access",
-    title: "Schnellzugriff",
-    description: "Direkt zu den wichtigsten Bereichen von DARKCORE",
+    title: t("Schnellzugriff"),
+    description: t("Direkt zu den wichtigsten Bereichen von DARKCORE"),
     icon: <Zap />,
     defaultSpan: 6,
     allowedSpans: [6, 8, 12],
@@ -112,28 +113,28 @@ export const WIDGETS: WidgetDefinition[] = [
   },
   {
     id: "recent-games",
-    title: "Zuletzt gespielt",
-    description: "Deine zuletzt gestarteten Spiele mit Schnellstart",
+    title: t("Zuletzt gespielt"),
+    description: t("Deine zuletzt gestarteten Spiele mit Schnellstart"),
     icon: <Gamepad2 />,
     defaultSpan: 8,
     allowedSpans: [6, 8, 12],
     component: RecentGamesWidget,
-    options: [count("count", "Anzahl Spiele", [3, 4, 5, 6, 8], 5)],
+    options: [count("count", t("Anzahl Spiele"), [3, 4, 5, 6, 8], 5)],
   },
   {
     id: "favorites",
-    title: "Lieblingsspiele",
-    description: "Als Favorit markierte Spiele",
+    title: t("Lieblingsspiele"),
+    description: t("Als Favorit markierte Spiele"),
     icon: <Star />,
     defaultSpan: 4,
     allowedSpans: [4, 6, 8, 12],
     component: FavoritesWidget,
-    options: [count("count", "Anzahl Spiele", [3, 6, 9, 12], 6)],
+    options: [count("count", t("Anzahl Spiele"), [3, 6, 9, 12], 6)],
   },
   {
     id: "shortcuts",
-    title: "Eigene Schnellzugriffe",
-    description: "Ordner, Programme und Links aus den Quick Tools",
+    title: t("Eigene Schnellzugriffe"),
+    description: t("Ordner, Programme und Links aus den Quick Tools"),
     icon: <Link2 />,
     defaultSpan: 6,
     allowedSpans: [4, 6, 8, 12],
@@ -142,8 +143,8 @@ export const WIDGETS: WidgetDefinition[] = [
   },
   {
     id: "timer",
-    title: "Gaming-Timer",
-    description: "Laufende Timer und Schnellstart",
+    title: t("Gaming-Timer"),
+    description: t("Laufende Timer und Schnellstart"),
     icon: <Timer />,
     defaultSpan: 3,
     allowedSpans: [3, 4, 6],
@@ -152,8 +153,8 @@ export const WIDGETS: WidgetDefinition[] = [
   },
   {
     id: "notes",
-    title: "Notizen",
-    description: "Angeheftete Notizen aus dem Notizblock",
+    title: t("Notizen"),
+    description: t("Angeheftete Notizen aus dem Notizblock"),
     icon: <NotebookPen />,
     defaultSpan: 4,
     allowedSpans: [3, 4, 6, 8],
@@ -162,19 +163,19 @@ export const WIDGETS: WidgetDefinition[] = [
   },
   {
     id: "projects",
-    title: "Aktive Projekte",
-    description: "Laufende Projekte mit Fortschritt und nächster Fälligkeit",
+    title: t("Aktive Projekte"),
+    description: t("Laufende Projekte mit Fortschritt und nächster Fälligkeit"),
     icon: <FolderKanban />,
     defaultSpan: 4,
     allowedSpans: [4, 6, 8, 12],
     defaultEnabled: false,
     component: ProjectsWidget,
-    options: [count("count", "Anzahl Projekte", [2, 4, 6], 4)],
+    options: [count("count", t("Anzahl Projekte"), [2, 4, 6], 4)],
   },
   {
     id: "command",
     title: "COMMAND",
-    description: "Deine Aktionen mit einem Klick starten",
+    description: t("Deine Aktionen mit einem Klick starten"),
     icon: <Workflow />,
     defaultSpan: 4,
     allowedSpans: [4, 6, 8, 12],
@@ -184,8 +185,8 @@ export const WIDGETS: WidgetDefinition[] = [
   },
   {
     id: "random-game",
-    title: "Was spiele ich heute?",
-    description: "Ein zufälliger Spielvorschlag aus deiner Bibliothek",
+    title: t("Was spiele ich heute?"),
+    description: t("Ein zufälliger Spielvorschlag aus deiner Bibliothek"),
     icon: <Dices />,
     defaultSpan: 4,
     allowedSpans: [3, 4, 6],
@@ -194,20 +195,20 @@ export const WIDGETS: WidgetDefinition[] = [
     options: [
       {
         key: "pool",
-        label: "Vorschläge aus",
+        label: t("Vorschläge aus"),
         default: "all",
         choices: [
-          { value: "all", label: "Allen Spielen" },
-          { value: "favorites", label: "Favoriten" },
-          { value: "forgotten", label: "Lange nicht gespielt" },
+          { value: "all", label: t("Allen Spielen") },
+          { value: "favorites", label: t("Favoriten") },
+          { value: "forgotten", label: t("Lange nicht gespielt") },
         ],
       },
     ],
   },
   {
     id: "top-games",
-    title: "Meistgespielt",
-    description: "Deine meistgespielten Spiele im gewählten Zeitraum",
+    title: t("Meistgespielt"),
+    description: t("Deine meistgespielten Spiele im gewählten Zeitraum"),
     icon: <Trophy />,
     defaultSpan: 4,
     allowedSpans: [3, 4, 6, 8],
@@ -216,21 +217,21 @@ export const WIDGETS: WidgetDefinition[] = [
     options: [
       {
         key: "range",
-        label: "Zeitraum",
+        label: t("Zeitraum"),
         default: "week",
         choices: [
-          { value: "week", label: "Diese Woche" },
-          { value: "month", label: "Dieser Monat" },
-          { value: "all", label: "Insgesamt" },
+          { value: "week", label: t("Diese Woche") },
+          { value: "month", label: t("Dieser Monat") },
+          { value: "all", label: t("Insgesamt") },
         ],
       },
-      count("count", "Anzahl Spiele", [3, 5, 8], 5),
+      count("count", t("Anzahl Spiele"), [3, 5, 8], 5),
     ],
   },
   {
     id: "storage",
-    title: "Speicherplatz",
-    description: "Freier Platz auf deinen Laufwerken",
+    title: t("Speicherplatz"),
+    description: t("Freier Platz auf deinen Laufwerken"),
     icon: <HardDrive />,
     defaultSpan: 4,
     allowedSpans: [3, 4, 6, 8],
@@ -240,8 +241,8 @@ export const WIDGETS: WidgetDefinition[] = [
   },
   {
     id: "watchdog",
-    title: "Systemwächter",
-    description: "Temperaturen und die letzte Warnung auf einen Blick",
+    title: t("Systemwächter"),
+    description: t("Temperaturen und die letzte Warnung auf einen Blick"),
     icon: <Radar />,
     defaultSpan: 4,
     allowedSpans: [3, 4, 6],
@@ -251,8 +252,8 @@ export const WIDGETS: WidgetDefinition[] = [
   },
   {
     id: "now-playing",
-    title: "Läuft gerade",
-    description: "Aktueller Spotify-Song und heutige Hörzeit",
+    title: t("Läuft gerade"),
+    description: t("Aktueller Spotify-Song und heutige Hörzeit"),
     icon: <Headphones />,
     defaultSpan: 4,
     allowedSpans: [3, 4, 6],

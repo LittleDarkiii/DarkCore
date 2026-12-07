@@ -10,6 +10,7 @@ import { accentFromPixels, livePosition } from "./insights";
 import { AlbumArt } from "./MusicArt";
 import { clock } from "./range";
 import { refreshMusicNow } from "./useMusicNow";
+import { t, tj } from "../../lib/i18n";
 
 const colorCache = new Map<string, string | null>();
 
@@ -57,8 +58,8 @@ function useLivePosition(now: NowPlaying | null): number | null {
   const [, tick] = useState(0);
   useEffect(() => {
     if (!now?.playing) return;
-    const t = window.setInterval(() => tick((n) => n + 1), 1000);
-    return () => window.clearInterval(t);
+    const item = window.setInterval(() => tick((n) => n + 1), 1000);
+    return () => window.clearInterval(item);
   }, [now?.playing, now?.sampledAt]);
   return now ? livePosition(now) : null;
 }
@@ -82,14 +83,14 @@ function Controls({ now, size }: { now: NowPlaying; size: "lg" | "sm" }) {
   };
 
   return (
-    <span className={`dc-np-controls is-${size}`} role="group" aria-label="Wiedergabe steuern">
-      <button type="button" title="Zurück" aria-label="Zurück" onClick={() => void send("prev")}>
+    <span className={`dc-np-controls is-${size}`} role="group" aria-label={t("Wiedergabe steuern")}>
+      <button type="button" title={t("Zurück")} aria-label={t("Zurück")} onClick={() => void send("prev")}>
         <SkipBack />
       </button>
-      <button type="button" className="is-main" title={playing ? "Pause" : "Abspielen"} aria-label={playing ? "Pause" : "Abspielen"} onClick={() => void send("toggle")}>
+      <button type="button" className="is-main" title={playing ? t("Pause") : t("Abspielen")} aria-label={playing ? t("Pause") : t("Abspielen")} onClick={() => void send("toggle")}>
         {playing ? <Pause /> : <Play />}
       </button>
-      <button type="button" title="Weiter" aria-label="Weiter" onClick={() => void send("next")}>
+      <button type="button" title={t("Weiter")} aria-label={t("Weiter")} onClick={() => void send("next")}>
         <SkipForward />
       </button>
     </span>
@@ -132,9 +133,9 @@ export function NowPlayingHero({ now }: { now: NowPlaying | null }) {
           <Headphones />
         </span>
         <span className="dc-np-hero__main">
-          <span className="dc-np-hero__eyebrow">Läuft gerade</span>
-          <b className="dc-np-hero__title">Gerade läuft nichts</b>
-          <small>Starte Musik in der Spotify-App für Windows – hier erscheint sie dann mit Cover und Steuerung.</small>
+          <span className="dc-np-hero__eyebrow">{t("Läuft gerade")}</span>
+          <b className="dc-np-hero__title">{t("Gerade läuft nichts")}</b>
+          <small>{t("Starte Musik in der Spotify-App für Windows – hier erscheint sie dann mit Cover und Steuerung.")}</small>
         </span>
       </div>
     );
@@ -148,7 +149,7 @@ export function NowPlayingHero({ now }: { now: NowPlaying | null }) {
       <span className="dc-np-hero__main">
         <span className="dc-np-hero__eyebrow">
           <Equalizer playing={now.playing} />
-          {now.playing ? "Läuft gerade" : "Pausiert"}
+          {now.playing ? t("Läuft gerade") : t("Pausiert")}
         </span>
         <b className="dc-np-hero__title" title={now.title}>
           {now.title}
@@ -174,8 +175,7 @@ export function NowPlayingCard({ now, compact = false }: { now: NowPlaying | nul
           <Headphones />
         </span>
         <span className="dc-nowplaying__main">
-          <b>Gerade läuft nichts</b>
-          <small>Starte Musik in der Spotify-App</small>
+          {tj("<b>Gerade läuft nichts</b><small>Starte Musik in der Spotify-App</small>")}
         </span>
       </div>
     );

@@ -6,6 +6,7 @@ import { STATUS_TEXT, useCommand } from "../../lib/store/command";
 import type { ActiveRun, CommandAction, RunStatus } from "../../lib/types";
 import { actionIcon, stepLabel, type LabelContext } from "./meta";
 import { triggerSummary } from "./TriggerEditor";
+import { t, tp } from "../../lib/i18n";
 
 export function StatusPill({ status }: { status: RunStatus }) {
   const Icon = status === "ok" ? CheckCircle2 : status === "partial" ? CircleAlert : status === "failed" ? XCircle : Play;
@@ -25,9 +26,9 @@ export function RunProgress({ run, compact }: { run: ActiveRun; compact?: boolea
     <div className={compact ? "dc-cmd-progress is-compact" : "dc-cmd-progress"}>
       <div className="dc-cmd-progress__text">
         <span>
-          Schritt {Math.max(run.step, 1)} / {run.stepsTotal} · {run.label}
+          {t("Schritt {step} / {stepsTotal} · {label}", { step: Math.max(run.step, 1), stepsTotal: run.stepsTotal, label: run.label })}
         </span>
-        <button className="dc-iconbtn" title="Stoppen" onClick={() => void cancel(run.runId)}>
+        <button className="dc-iconbtn" title={t("Stoppen")} onClick={() => void cancel(run.runId)}>
           <Square />
         </button>
       </div>
@@ -62,11 +63,11 @@ export function ActionCard({ action, ctx, onEdit, onDelete }: Props) {
         <div className="dc-cmd-card__title">
           <h3>{action.name}</h3>
           <span>
-            {action.steps.length} {action.steps.length === 1 ? "Schritt" : "Schritte"} ·{" "}
-            {action.onError === "stop" ? "bricht bei Fehler ab" : "macht bei Fehler weiter"}
+            {tp(action.steps.length, "{n} Schritt", "{n} Schritte")} ·{" "}
+            {action.onError === "stop" ? t("bricht bei Fehler ab") : t("macht bei Fehler weiter")}
           </span>
         </div>
-        <Toggle checked={action.enabled} onChange={(v) => void setEnabled(action.id, v)} label={`${action.name} aktiv`} hideLabel />
+        <Toggle checked={action.enabled} onChange={(v) => void setEnabled(action.id, v)} label={t("{name} aktiv", { name: action.name })} hideLabel />
       </header>
 
       {action.description && <p className="dc-cmd-card__desc">{action.description}</p>}
@@ -79,11 +80,11 @@ export function ActionCard({ action, ctx, onEdit, onDelete }: Props) {
       </ol>
 
       {action.triggers.length > 0 && (
-        <ul className="dc-cmd-card__triggers" aria-label="Auslöser">
-          {action.triggers.map((t) => (
-            <li key={t.id} className={t.enabled ? undefined : "is-off"} title={t.enabled ? "Auslöser aktiv" : "Auslöser ausgeschaltet"}>
+        <ul className="dc-cmd-card__triggers" aria-label={t("Auslöser")}>
+          {action.triggers.map((item) => (
+            <li key={item.id} className={item.enabled ? undefined : "is-off"} title={item.enabled ? t("Auslöser aktiv") : t("Auslöser ausgeschaltet")}>
               <Zap />
-              {triggerSummary(t, ctx.games)}
+              {triggerSummary(item, ctx.games)}
             </li>
           ))}
         </ul>
@@ -91,8 +92,7 @@ export function ActionCard({ action, ctx, onEdit, onDelete }: Props) {
 
       {blocked && (
         <p className="dc-cmd-card__warn">
-          <ShieldAlert /> Ein Skript braucht deine Freigabe – sonst schlägt dieser Schritt fehl.
-        </p>
+          <ShieldAlert /> {t("Ein Skript braucht deine Freigabe – sonst schlägt dieser Schritt fehl.")}</p>
       )}
 
       {active ? (
@@ -100,19 +100,18 @@ export function ActionCard({ action, ctx, onEdit, onDelete }: Props) {
       ) : (
         <footer className="dc-cmd-card__foot">
           <Button size="sm" icon={<Play />} onClick={() => void run(action.id)} disabled={!action.enabled}>
-            Ausführen
-          </Button>
+            {t("Ausführen")}</Button>
           {last && (
-            <span className="dc-cmd-card__last" title={`Zuletzt: ${STATUS_TEXT[last.status]}`}>
+            <span className="dc-cmd-card__last" title={t("Zuletzt: {STATUSTEXT}", { STATUSTEXT: STATUS_TEXT[last.status] })}>
               <StatusPill status={last.status} />
               {formatRelative(last.at)}
             </span>
           )}
           <span className="dc-cmd-card__tools">
-            <button className="dc-iconbtn" title="Bearbeiten" onClick={onEdit}>
+            <button className="dc-iconbtn" title={t("Bearbeiten")} onClick={onEdit}>
               <Pencil />
             </button>
-            <button className="dc-iconbtn" title="Löschen" onClick={onDelete}>
+            <button className="dc-iconbtn" title={t("Löschen")} onClick={onDelete}>
               <Trash2 />
             </button>
           </span>

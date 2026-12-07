@@ -3,13 +3,14 @@ import { useRef } from "react";
 import { Check, Play, Volume2, VolumeX } from "lucide-react";
 import { api, isTauri } from "../../lib/api";
 import { useSetting, useSettings } from "../../lib/store/settings";
+import { t } from "../../lib/i18n";
 
 export const SOUNDS = [
-  { id: "ping", name: "Ping", hint: "Hell und kurz (Standard)" },
-  { id: "pulse", name: "Puls", hint: "Zwei tiefe Impulse" },
-  { id: "core", name: "Kern", hint: "Ruhiger Dreiklang" },
-  { id: "signal", name: "Signal", hint: "Eindringlich – gut für Warnungen" },
-  { id: "off", name: "Aus", hint: "Nur die Mitteilung, ohne Ton" },
+  { id: "ping", name: "Ping", hint: t("Hell und kurz (Standard)") },
+  { id: "pulse", name: t("Puls"), hint: t("Zwei tiefe Impulse") },
+  { id: "core", name: t("Kern"), hint: t("Ruhiger Dreiklang") },
+  { id: "signal", name: "Signal", hint: t("Eindringlich – gut für Warnungen") },
+  { id: "off", name: t("Aus"), hint: t("Nur die Mitteilung, ohne Ton") },
 ] as const;
 
 export function SoundPicker() {
@@ -36,7 +37,7 @@ export function SoundPicker() {
 
   return (
     <div className="dc-sounds">
-      <div className="dc-sounds__list" role="radiogroup" aria-label="Mitteilungston">
+      <div className="dc-sounds__list" role="radiogroup" aria-label={t("Mitteilungston")}>
         {SOUNDS.map((s) => {
           const active = sound === s.id;
           return (
@@ -49,7 +50,7 @@ export function SoundPicker() {
                 </span>
               </button>
               {s.id !== "off" && (
-                <button className="dc-iconbtn" title={`${s.name} vorhören`} aria-label={`${s.name} vorhören`} onClick={() => preview(s.id)} disabled={!isTauri()}>
+                <button className="dc-iconbtn" title={t("{name} vorhören", { name: s.name })} aria-label={t("{name} vorhören", { name: s.name })} onClick={() => preview(s.id)} disabled={!isTauri()}>
                   <Play />
                 </button>
               )}
@@ -59,8 +60,8 @@ export function SoundPicker() {
       </div>
       <label className={sound === "off" ? "dc-sounds__volume is-off" : "dc-sounds__volume"}>
         {volume === 0 || sound === "off" ? <VolumeX /> : <Volume2 />}
-        <span>Lautstärke</span>
-        <input type="range" min={0} max={100} step={5} value={volume} disabled={sound === "off"} aria-label="Lautstärke des Mitteilungstons" onChange={(e) => changeVolume(Number(e.target.value))} />
+        <span>{t("Lautstärke")}</span>
+        <input type="range" min={0} max={100} step={5} value={volume} disabled={sound === "off"} aria-label={t("Lautstärke des Mitteilungstons")} onChange={(e) => changeVolume(Number(e.target.value))} />
         <b>{volume} %</b>
       </label>
     </div>

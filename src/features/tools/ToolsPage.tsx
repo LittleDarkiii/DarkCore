@@ -6,11 +6,12 @@ import { ScreenshotsTool } from "./ScreenshotsTool";
 import { ShortcutsTool } from "./ShortcutsTool";
 import { TimerTool } from "./TimerTool";
 import "./tools.css";
+import { t } from "../../lib/i18n";
 
 export function ToolsPage() {
   return (
     <>
-      <PageHeader eyebrow="Werkzeuge" title="Quick Tools" description="Timer, Rechner, Notizen, Screenshots und deine Schnellzugriffe." />
+      <PageHeader eyebrow={t("Werkzeuge")} title={t("Quick Tools")} description={t("Timer, Rechner, Notizen, Screenshots und deine Schnellzugriffe.")} />
       <div className="dc-tools">
         <TimerTool />
         <CalculatorTool />

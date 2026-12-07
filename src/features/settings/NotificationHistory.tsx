@@ -7,19 +7,20 @@ import { api, isTauri } from "../../lib/api";
 import { errorText, formatDateTime } from "../../lib/format";
 import { toast } from "../../lib/store/toasts";
 import type { NotificationEntry } from "../../lib/types";
+import { t } from "../../lib/i18n";
 
 export const CATEGORY_TEXT: Record<string, string> = {
-  watchdog: "Systemwächter",
-  timer: "Timer",
-  session: "Spielsitzung",
+  watchdog: t("Systemwächter"),
+  timer: t("Timer"),
+  session: t("Spielsitzung"),
   command: "COMMAND",
 };
 
 const FILTERS: { id: string | null; label: string }[] = [
-  { id: null, label: "Alle" },
-  { id: "watchdog", label: "Systemwächter" },
-  { id: "timer", label: "Timer" },
-  { id: "session", label: "Sitzungen" },
+  { id: null, label: t("Alle") },
+  { id: "watchdog", label: t("Systemwächter") },
+  { id: "timer", label: t("Timer") },
+  { id: "session", label: t("Sitzungen") },
   { id: "command", label: "COMMAND" },
 ];
 
@@ -31,7 +32,7 @@ interface Props {
   className?: string;
 }
 
-export function NotificationHistory({ category, title = "Mitteilungsverlauf", limit = 100, className }: Props) {
+export function NotificationHistory({ category, title = t("Mitteilungsverlauf"), limit = 100, className }: Props) {
   const [filter, setFilter] = useState<string | null>(category ?? null);
   const [items, setItems] = useState<NotificationEntry[] | null>(null);
   const [confirm, setConfirm] = useState(false);
@@ -48,8 +49,8 @@ export function NotificationHistory({ category, title = "Mitteilungsverlauf", li
   useEffect(() => {
     void load();
     // Neue Mitteilungen erscheinen ohne Neuladen der Seite
-    const t = window.setInterval(() => !document.hidden && void load(), 30_000);
-    return () => window.clearInterval(t);
+    const item = window.setInterval(() => !document.hidden && void load(), 30_000);
+    return () => window.clearInterval(item);
   }, [load]);
 
   return (
@@ -60,13 +61,12 @@ export function NotificationHistory({ category, title = "Mitteilungsverlauf", li
       action={
         !category && items && items.length > 0 ? (
           <Button variant="ghost" size="sm" icon={<Trash2 />} onClick={() => setConfirm(true)}>
-            Leeren
-          </Button>
+            {t("Leeren")}</Button>
         ) : undefined
       }
     >
       {!category && (
-        <div className="dc-segmented dc-ntf__filter" role="tablist" aria-label="Kategorie">
+        <div className="dc-segmented dc-ntf__filter" role="tablist" aria-label={t("Kategorie")}>
           {FILTERS.map((f) => (
             <button key={f.label} role="tab" aria-selected={filter === f.id} className={filter === f.id ? "is-active" : undefined} onClick={() => setFilter(f.id)}>
               {f.label}
@@ -75,7 +75,7 @@ export function NotificationHistory({ category, title = "Mitteilungsverlauf", li
         </div>
       )}
       {items && items.length === 0 ? (
-        <EmptyState compact icon={<BellRing />} title="Keine Mitteilungen" text="Hier erscheinen alle Mitteilungen von DARKCORE – die letzten 500 werden aufbewahrt." />
+        <EmptyState compact icon={<BellRing />} title={t("Keine Mitteilungen")} text={t("Hier erscheinen alle Mitteilungen von DARKCORE – die letzten 500 werden aufbewahrt.")} />
       ) : (
         <ul className="dc-ntf">
           {(items ?? []).map((n) => (
@@ -89,13 +89,11 @@ export function NotificationHistory({ category, title = "Mitteilungsverlauf", li
                 {!category && <span className="dc-chip">{CATEGORY_TEXT[n.category] ?? n.category}</span>}
                 {n.priority === "critical" && (
                   <span className="dc-ntf__tag is-critical">
-                    <Flame /> Sofort gezeigt (kritisch)
-                  </span>
+                    <Flame /> {t("Sofort gezeigt (kritisch)")}</span>
                 )}
                 {n.deferred && (
                   <span className="dc-ntf__tag">
-                    <Clock3 /> Nach dem Spiel gezeigt
-                  </span>
+                    <Clock3 /> {t("Nach dem Spiel gezeigt")}</span>
                 )}
               </div>
             </li>
@@ -104,9 +102,9 @@ export function NotificationHistory({ category, title = "Mitteilungsverlauf", li
       )}
       <ConfirmDialog
         open={confirm}
-        title="Mitteilungsverlauf leeren?"
-        message="Alle gespeicherten Mitteilungen werden gelöscht."
-        confirmLabel="Leeren"
+        title={t("Mitteilungsverlauf leeren?")}
+        message={t("Alle gespeicherten Mitteilungen werden gelöscht.")}
+        confirmLabel={t("Leeren")}
         onConfirm={async () => {
           await api.clearNotifications();
           setConfirm(false);

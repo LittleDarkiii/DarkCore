@@ -161,8 +161,8 @@ fn agent() -> ureq::Agent {
 
 fn network_error(e: ureq::Error) -> AppError {
     match e {
-        ureq::Error::Status(code, _) => AppError::Network(format!("Server antwortet mit Status {code}")),
-        ureq::Error::Transport(t) => AppError::Network(format!("Keine Verbindung ({})", t.kind())),
+        ureq::Error::Status(code, _) => AppError::Network(trf!("Server antwortet mit Status {code}", "Server responded with status {code}")),
+        ureq::Error::Transport(t) => AppError::Network(trf!("Keine Verbindung ({})", "No connection ({})", t.kind())),
     }
 }
 
@@ -180,7 +180,7 @@ pub fn search_steam(term: &str) -> AppResult<Vec<(u32, String)>> {
         .call()
         .map_err(network_error)?
         .into_json()
-        .map_err(|e| AppError::Network(format!("Ungültige Antwort: {e}")))?;
+        .map_err(|e| AppError::Network(trf!("Ungültige Antwort: {e}", "Invalid response: {e}")))?;
     Ok(response
         .items
         .into_iter()
@@ -192,11 +192,11 @@ pub fn search_steam(term: &str) -> AppResult<Vec<(u32, String)>> {
 /// Lädt das Hochformat-Cover vom Steam-Bildserver.
 pub fn download_steam_cover(app_id: u32) -> AppResult<Vec<u8>> {
     let response = agent().get(&cdn_cover_url(app_id)).call().map_err(|e| match e {
-        ureq::Error::Status(404, _) => AppError::NotFound("Für dieses Spiel gibt es bei Steam kein Hochformat-Cover".into()),
+        ureq::Error::Status(404, _) => AppError::NotFound(tr!("Für dieses Spiel gibt es bei Steam kein Hochformat-Cover", "Steam has no portrait cover for this game").into()),
         other => network_error(other),
     })?;
     if !response.content_type().starts_with("image/") {
-        return Err(AppError::Network("Antwort ist kein Bild".into()));
+        return Err(AppError::Network(tr!("Antwort ist kein Bild", "Response is not an image").into()));
     }
     let mut bytes = Vec::new();
     response
@@ -204,7 +204,7 @@ pub fn download_steam_cover(app_id: u32) -> AppResult<Vec<u8>> {
         .take(MAX_IMAGE_BYTES + 1)
         .read_to_end(&mut bytes)?;
     if bytes.len() as u64 > MAX_IMAGE_BYTES {
-        return Err(AppError::Invalid("Bild ist größer als 15 MB".into()));
+        return Err(AppError::Invalid(tr!("Bild ist größer als 15 MB", "Image is larger than 15 MB").into()));
     }
     Ok(bytes)
 }
@@ -265,7 +265,7 @@ fn sgdb_get<T: serde::de::DeserializeOwned>(access: &SgdbAccess, path: &str, que
     req = req.set("Accept", "application/json");
     let who = match access {
         SgdbAccess::Own(_) => "SteamGridDB",
-        SgdbAccess::Service => "Cover-Dienst",
+        SgdbAccess::Service => tr!("Cover-Dienst", "cover service"),
     };
     let response = match req.call() {
         Ok(r) => r,
@@ -276,9 +276,9 @@ fn sgdb_get<T: serde::de::DeserializeOwned>(access: &SgdbAccess, path: &str, que
                 .ok()
                 .map(|b| b.errors.join(", "))
                 .filter(|s| !s.is_empty())
-                .unwrap_or_else(|| format!("Status {code}"));
+                .unwrap_or_else(|| trf!("Status {code}", "Status {code}"));
             return Err(match (code, access) {
-                (401 | 403, SgdbAccess::Own(_)) => AppError::Invalid(format!("SteamGridDB-Schlüssel ungültig ({reason})")),
+                (401 | 403, SgdbAccess::Own(_)) => AppError::Invalid(trf!("SteamGridDB-Schlüssel ungültig ({reason})", "SteamGridDB key invalid ({reason})")),
                 (404, _) => AppError::NotFound(format!("{who}: {reason}")),
                 _ => AppError::Network(format!("{who}: {reason}")),
             });
@@ -287,7 +287,7 @@ fn sgdb_get<T: serde::de::DeserializeOwned>(access: &SgdbAccess, path: &str, que
     };
     let body: SgdbResponse<T> = response
         .into_json()
-        .map_err(|e| AppError::Network(format!("Ungültige Antwort vom {who}: {e}")))?;
+        .map_err(|e| AppError::Network(trf!("Ungültige Antwort vom {who}: {e}", "Invalid response from {who}: {e}")))?;
     match body.data {
         Some(data) if body.success => Ok(data),
         _ => Err(AppError::Network(format!("{who}: {}", body.errors.join(", ")))),
@@ -298,7 +298,7 @@ fn sgdb_get<T: serde::de::DeserializeOwned>(access: &SgdbAccess, path: &str, que
 pub fn sgdb_check_key(key: &str) -> AppResult<()> {
     let key = key.trim();
     if key.is_empty() || key.len() > 200 || !key.chars().all(|c| c.is_ascii_alphanumeric()) {
-        return Err(AppError::Invalid("Der Schlüssel darf nur Buchstaben und Ziffern enthalten".into()));
+        return Err(AppError::Invalid(tr!("Der Schlüssel darf nur Buchstaben und Ziffern enthalten", "The key may only contain letters and digits").into()));
     }
     sgdb_get::<Vec<SgdbGame>>(&SgdbAccess::Own(key.to_string()), "/search/autocomplete/test", &[]).map(|_| ())
 }
@@ -356,7 +356,7 @@ fn allowed_image_host(url: &str) -> bool {
 /// Lädt ein Bild von einem erlaubten Server. Gibt Bytes + Dateiendung zurück.
 pub fn download_image(url: &str) -> AppResult<(Vec<u8>, &'static str)> {
     if !allowed_image_host(url) {
-        return Err(AppError::Invalid("Bildquelle nicht erlaubt".into()));
+        return Err(AppError::Invalid(tr!("Bildquelle nicht erlaubt", "Image source not allowed").into()));
     }
     let response = agent().get(url).call().map_err(network_error)?;
     let ext = match response.content_type() {
@@ -364,7 +364,7 @@ pub fn download_image(url: &str) -> AppResult<(Vec<u8>, &'static str)> {
         "image/jpeg" | "image/jpg" => "jpg",
         "image/webp" => "webp",
         "image/gif" => "gif",
-        other => return Err(AppError::Network(format!("Unerwarteter Dateityp: {other}"))),
+        other => return Err(AppError::Network(trf!("Unerwarteter Dateityp: {other}", "Unexpected file type: {other}"))),
     };
     let mut bytes = Vec::new();
     response
@@ -372,7 +372,7 @@ pub fn download_image(url: &str) -> AppResult<(Vec<u8>, &'static str)> {
         .take(MAX_IMAGE_BYTES + 1)
         .read_to_end(&mut bytes)?;
     if bytes.len() as u64 > MAX_IMAGE_BYTES {
-        return Err(AppError::Invalid("Bild ist größer als 15 MB".into()));
+        return Err(AppError::Invalid(tr!("Bild ist größer als 15 MB", "Image is larger than 15 MB").into()));
     }
     Ok((bytes, ext))
 }

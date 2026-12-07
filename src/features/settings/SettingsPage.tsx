@@ -10,14 +10,15 @@ import { DatabaseCard, GeneralCard, StartupCard } from "./SystemCards";
 import { TrackingCard } from "./TrackingCard";
 import { UpdateCard } from "./UpdateCard";
 import "./settings.css";
+import { t } from "../../lib/i18n";
 
 const SECTIONS = [
-  { id: "set-general", label: "Allgemein" },
-  { id: "set-modules", label: "Module" },
-  { id: "set-notify", label: "Mitteilungen" },
-  { id: "set-data", label: "Spielzeit & Cover" },
-  { id: "set-backup", label: "Datensicherung" },
-  { id: "set-system", label: "Datenbank & Updates" },
+  { id: "set-general", label: t("Allgemein") },
+  { id: "set-modules", label: t("Module") },
+  { id: "set-notify", label: t("Mitteilungen") },
+  { id: "set-data", label: t("Spielzeit & Cover") },
+  { id: "set-backup", label: t("Datensicherung") },
+  { id: "set-system", label: t("Datenbank & Updates") },
 ];
 
 export function SettingsPage() {
@@ -25,9 +26,9 @@ export function SettingsPage() {
 
   return (
     <>
-      <PageHeader eyebrow="System" title="Einstellungen" description="Alles an einem Ort – Änderungen werden sofort gespeichert." />
+      <PageHeader eyebrow={t("System")} title={t("Einstellungen")} description={t("Alles an einem Ort – Änderungen werden sofort gespeichert.")} />
 
-      <nav className="dc-settings__nav" aria-label="Bereiche">
+      <nav className="dc-settings__nav" aria-label={t("Bereiche")}>
         {SECTIONS.map((s) => (
           <button key={s.id} className="dc-filterbtn" onClick={() => jump(s.id)}>
             {s.label}

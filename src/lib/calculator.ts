@@ -2,6 +2,8 @@
 // Unterstützt: + − × ÷ (auch * /), Prozent (%), Klammern, Dezimalkomma oder -punkt, Vorzeichen.
 // Beispiel: "2 + 3 × (4 − 1)" → 11,  "200 × 15%" → 30
 
+import { LOCALE, t } from "./i18n";
+
 export class CalcError extends Error {}
 
 type Token = { t: "num"; v: number } | { t: "op"; v: string } | { t: "(" } | { t: ")" };
@@ -16,7 +18,7 @@ function tokenize(input: string): Token[] {
       let j = i;
       while (j < s.length && /[0-9.,]/.test(s[j]!)) j++;
       const raw = s.slice(i, j).replace(",", ".");
-      if ((raw.match(/\./g) ?? []).length > 1 || raw === ".") throw new CalcError("Ungültige Zahl");
+      if ((raw.match(/\./g) ?? []).length > 1 || raw === ".") throw new CalcError(t("Ungültige Zahl"));
       tokens.push({ t: "num", v: Number(raw) });
       i = j;
     } else if ("+-*/%".includes(c)) {
@@ -29,7 +31,7 @@ function tokenize(input: string): Token[] {
       tokens.push({ t: ")" });
       i++;
     } else {
-      throw new CalcError(`Unbekanntes Zeichen „${c}“`);
+      throw new CalcError(t("Unbekanntes Zeichen „{c}“", { c }));
     }
   }
   return tokens;
@@ -38,7 +40,7 @@ function tokenize(input: string): Token[] {
 /** Rekursiver Parser: Ausdruck → Summe von Produkten → Faktoren (mit Prozent und Vorzeichen). */
 export function evaluate(input: string): number {
   const tokens = tokenize(input);
-  if (!tokens.length) throw new CalcError("Leere Eingabe");
+  if (!tokens.length) throw new CalcError(t("Leere Eingabe"));
   let pos = 0;
   const peek = () => tokens[pos];
 
@@ -67,14 +69,14 @@ export function evaluate(input: string): number {
       if (tk?.t !== "op" || (tk.v !== "*" && tk.v !== "/")) return left;
       pos++;
       const right = factor();
-      if (tk.v === "/" && right === 0) throw new CalcError("Division durch 0");
+      if (tk.v === "/" && right === 0) throw new CalcError(t("Division durch 0"));
       left = tk.v === "*" ? left * right : left / right;
     }
   }
 
   function factor(): number {
     const tk = peek();
-    if (!tk) throw new CalcError("Ausdruck unvollständig");
+    if (!tk) throw new CalcError(t("Ausdruck unvollständig"));
     let value: number;
     if (tk.t === "op" && (tk.v === "-" || tk.v === "+")) {
       pos++;
@@ -87,10 +89,10 @@ export function evaluate(input: string): number {
     } else if (tk.t === "(") {
       pos++;
       value = expr();
-      if (peek()?.t !== ")") throw new CalcError("Klammer nicht geschlossen");
+      if (peek()?.t !== ")") throw new CalcError(t("Klammer nicht geschlossen"));
       pos++;
     } else {
-      throw new CalcError("Ausdruck unvollständig");
+      throw new CalcError(t("Ausdruck unvollständig"));
     }
     // Prozent: „15%“ → 0,15 (bei + / − wird es oben auf den linken Wert bezogen)
     while (peek()?.t === "op" && (peek() as { v: string }).v === "%") {
@@ -101,12 +103,15 @@ export function evaluate(input: string): number {
   }
 
   const result = expr();
-  if (pos < tokens.length) throw new CalcError("Unerwartetes Zeichen");
-  if (!Number.isFinite(result)) throw new CalcError("Ergebnis zu groß");
+  if (pos < tokens.length) throw new CalcError(t("Unerwartetes Zeichen"));
+  if (!Number.isFinite(result)) throw new CalcError(t("Ergebnis zu groß"));
   // Rundungsfehler wie 0.1 + 0.2 = 0.30000000000000004 glätten
   return Math.round(result * 1e10) / 1e10;
 }
 
-export function formatResult(n: number): string {
-  return n.toLocaleString("de-DE", { maximumFractionDigits: 10 });
+export function formatResult(n: number, grouping = true): string {
+  return n.toLocaleString(LOCALE, { maximumFractionDigits: 10, useGrouping: grouping });
 }
+
+/** Dezimalzeichen der aktiven Sprache („,“ oder „.“) – für die Taste im Rechner */
+export const DECIMAL = (1.5).toLocaleString(LOCALE).charAt(1);

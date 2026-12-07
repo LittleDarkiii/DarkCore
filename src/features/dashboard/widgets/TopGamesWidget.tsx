@@ -9,6 +9,7 @@ import { useGames } from "../../../lib/store/games";
 import { useTracker } from "../../../lib/store/tracker";
 import { dayKey } from "../../statistics/range";
 import type { WidgetProps } from "./registry";
+import { t } from "../../../lib/i18n";
 
 /** Erster Tag des Zeitraums (lokal): Montag dieser Woche, 1. des Monats oder sehr früh. */
 export function rangeStart(range: string, now = new Date()): string {
@@ -39,7 +40,7 @@ export function TopGamesWidget({ options }: WidgetProps) {
 
   if (!rows) return null;
   if (rows.length === 0) {
-    return <EmptyState compact icon={<Trophy />} title="Noch keine Spielzeit" text="In diesem Zeitraum wurde nichts gespielt." />;
+    return <EmptyState compact icon={<Trophy />} title={t("Noch keine Spielzeit")} text={t("In diesem Zeitraum wurde nichts gespielt.")} />;
   }
   const top = rows[0]!.secs || 1;
   return (
@@ -50,7 +51,7 @@ export function TopGamesWidget({ options }: WidgetProps) {
           <li key={r.gameId}>
             <span className="dc-topgames__rank">{i + 1}</span>
             <span className="dc-topgames__main">
-              {g ? <Link to={`/games/${g.id}`}>{g.name}</Link> : <span>Gelöschtes Spiel</span>}
+              {g ? <Link to={`/games/${g.id}`}>{g.name}</Link> : <span>{t("Gelöschtes Spiel")}</span>}
               <span className="dc-topgames__bar">
                 <i style={{ width: `${Math.max(3, (r.secs / top) * 100)}%` }} />
               </span>

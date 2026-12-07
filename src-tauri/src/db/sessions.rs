@@ -110,14 +110,14 @@ pub fn add_manual(
     now: DateTime<Utc>,
 ) -> AppResult<i64> {
     if !(60..=MAX_MANUAL_SECS).contains(&duration_secs) {
-        return Err(AppError::Invalid("Die Dauer muss zwischen 1 Minute und 24 Stunden liegen".into()));
+        return Err(AppError::Invalid(tr!("Die Dauer muss zwischen 1 Minute und 24 Stunden liegen", "The duration must be between 1 minute and 24 hours").into()));
     }
     if started_at > now {
-        return Err(AppError::Invalid("Der Startzeitpunkt liegt in der Zukunft".into()));
+        return Err(AppError::Invalid(tr!("Der Startzeitpunkt liegt in der Zukunft", "The start time is in the future").into()));
     }
     let note = note.trim();
     if note.chars().count() > 200 {
-        return Err(AppError::Invalid("Die Notiz darf höchstens 200 Zeichen lang sein".into()));
+        return Err(AppError::Invalid(tr!("Die Notiz darf höchstens 200 Zeichen lang sein", "The note may be at most 200 characters long").into()));
     }
     let ended = started_at + chrono::Duration::seconds(duration_secs);
     db.with(|c| {
@@ -140,13 +140,13 @@ pub fn add_manual(
         tx.commit()?;
         Ok(Some(id))
     })?
-    .ok_or_else(|| AppError::NotFound(format!("Spiel #{game_id}")))
+    .ok_or_else(|| AppError::NotFound(trf!("Spiel #{game_id}", "Game #{game_id}")))
 }
 
 pub fn delete(db: &Database, id: i64) -> AppResult<()> {
     let n = db.with(|c| c.execute("DELETE FROM play_sessions WHERE id = ?1", [id]))?;
     if n == 0 {
-        return Err(AppError::NotFound(format!("Sitzung #{id}")));
+        return Err(AppError::NotFound(trf!("Sitzung #{id}", "Session #{id}")));
     }
     Ok(())
 }

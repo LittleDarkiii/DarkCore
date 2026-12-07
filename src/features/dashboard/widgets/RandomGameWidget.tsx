@@ -8,6 +8,7 @@ import { useGames } from "../../../lib/store/games";
 import type { Game } from "../../../lib/types";
 import { GameCover } from "../../games/GameCover";
 import type { WidgetProps } from "./registry";
+import { t } from "../../../lib/i18n";
 
 /** Kandidaten je nach Einstellung: alle, Favoriten oder seit mindestens 14 Tagen nicht gespielt. */
 export function candidates(games: Game[], pool: string, now = Date.now()): Game[] {
@@ -29,8 +30,8 @@ export function RandomGameWidget({ options }: WidgetProps) {
       <EmptyState
         compact
         icon={<Dices />}
-        title="Kein passendes Spiel"
-        text={options.pool === "favorites" ? "Markiere Spiele mit einem Stern als Favorit." : "Füge Spiele in My Games hinzu."}
+        title={t("Kein passendes Spiel")}
+        text={options.pool === "favorites" ? t("Markiere Spiele mit einem Stern als Favorit.") : t("Füge Spiele in My Games hinzu.")}
       />
     );
   }
@@ -44,19 +45,17 @@ export function RandomGameWidget({ options }: WidgetProps) {
 
   return (
     <div className="dc-randgame">
-      <button className="dc-randgame__cover" onClick={() => navigate(`/games/${pick.id}`)} title={`${pick.name} öffnen`}>
+      <button className="dc-randgame__cover" onClick={() => navigate(`/games/${pick.id}`)} title={t("{name} öffnen", { name: pick.name })}>
         <GameCover name={pick.name} coverPath={pick.coverPath} />
       </button>
       <div className="dc-randgame__info">
         <b>{pick.name}</b>
-        <small>{pick.lastPlayedAt ? `Zuletzt: ${formatRelative(pick.lastPlayedAt)}` : "Noch nie über DARKCORE gestartet"}</small>
+        <small>{pick.lastPlayedAt ? t("Zuletzt: {lastPlayedAt}", { lastPlayedAt: formatRelative(pick.lastPlayedAt) }) : t("Noch nie über DARKCORE gestartet")}</small>
         <div className="dc-randgame__actions">
           <Button size="sm" icon={<Play />} onClick={() => void launch(pick.id)}>
-            Spielen
-          </Button>
+            {t("Spielen")}</Button>
           <Button size="sm" variant="secondary" icon={<Dices />} onClick={reroll} disabled={list.length < 2}>
-            Neu würfeln
-          </Button>
+            {t("Neu würfeln")}</Button>
         </div>
       </div>
     </div>

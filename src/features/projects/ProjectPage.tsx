@@ -38,6 +38,7 @@ import { ProjectNotes } from "./ProjectNotes";
 import { StatusBadge } from "./StatusBadge";
 import { TaskBoard } from "./TaskBoard";
 import "./projects.css";
+import { t, tp } from "../../lib/i18n";
 
 type Tab = "overview" | "tasks" | "notes" | "files";
 const TABS: Tab[] = ["overview", "tasks", "notes", "files"];
@@ -54,7 +55,7 @@ export function ProjectPage() {
   const [deleting, setDeleting] = useState(false);
 
   const tab: Tab = TABS.includes(params.get("tab") as Tab) ? (params.get("tab") as Tab) : "overview";
-  const setTab = (t: Tab) => setParams(t === "overview" ? {} : { tab: t }, { replace: true });
+  const setTab = (task: Tab) => setParams(task === "overview" ? {} : { tab: task }, { replace: true });
 
   const load = useCallback(async () => {
     if (!isTauri()) return;
@@ -73,11 +74,10 @@ export function ProjectPage() {
     return (
       <EmptyState
         icon={<KanbanSquare />}
-        title="Projekt nicht gefunden"
+        title={t("Projekt nicht gefunden")}
         action={
           <Button variant="secondary" icon={<ArrowLeft />} onClick={() => navigate("/projects")}>
-            Zu den Projekten
-          </Button>
+            {t("Zu den Projekten")}</Button>
         }
       />
     );
@@ -87,7 +87,7 @@ export function ProjectPage() {
   const Kind = KIND_INFO[p.kind].icon;
   const linkedGames = games.filter((g) => p.gameIds.includes(g.id));
   const openable = resources.some((r) => r.kind !== "file");
-  const count = (s: ProjectTask["status"]) => tasks.filter((t) => t.status === s).length;
+  const count = (s: ProjectTask["status"]) => tasks.filter((task) => task.status === s).length;
   const pct = progressOf({
     tasksTodo: count("todo"),
     tasksDoing: count("doing"),
@@ -99,7 +99,7 @@ export function ProjectPage() {
   const openAll = async () => {
     try {
       const n = await api.projectOpen(p.id);
-      toast.success(`${n} ${n === 1 ? "Eintrag" : "Einträge"} geöffnet`);
+      toast.success(tp(n, "{n} Eintrag geöffnet", "{n} Einträge geöffnet"));
     } catch (e) {
       toast.error(errorText(e));
     }
@@ -109,36 +109,34 @@ export function ProjectPage() {
       const project = await api.projectSetArchived(p.id, archived);
       setData({ ...data, project });
       void reloadList();
-      toast.success(archived ? "Projekt archiviert" : "Projekt wiederhergestellt");
+      toast.success(archived ? t("Projekt archiviert") : t("Projekt wiederhergestellt"));
     } catch (e) {
       toast.error(errorText(e));
     }
   };
-  const tasksChanged = (t: ProjectTask[]) => {
-    setData((d) => (d ? { ...d, tasks: t } : d));
+  const tasksChanged = (task: ProjectTask[]) => {
+    setData((d) => (d ? { ...d, tasks: task } : d));
     void reloadList();
   };
 
   const tabInfo: { id: Tab; label: string; icon: typeof KanbanSquare; badge?: number }[] = [
-    { id: "overview", label: "Übersicht", icon: LayoutDashboard },
-    { id: "tasks", label: "Aufgaben", icon: KanbanSquare, badge: tasks.length - count("done") },
-    { id: "notes", label: "Notizen", icon: NotebookPen },
-    { id: "files", label: "Dateien & Links", icon: Link2, badge: resources.length },
+    { id: "overview", label: t("Übersicht"), icon: LayoutDashboard },
+    { id: "tasks", label: t("Aufgaben"), icon: KanbanSquare, badge: tasks.length - count("done") },
+    { id: "notes", label: t("Notizen"), icon: NotebookPen },
+    { id: "files", label: t("Dateien & Links"), icon: Link2, badge: resources.length },
   ];
 
   return (
     <div className={`dc-prj-page is-st-${p.status}${p.archived ? " is-archived" : ""}`} style={{ ["--prj" as string]: p.color }}>
       <Link to="/projects" className="dc-prj-back">
-        <ArrowLeft /> Alle Projekte
-      </Link>
+        <ArrowLeft /> {t("Alle Projekte")}</Link>
 
       {p.archived && (
         <div className="dc-prj-archived" role="status">
           <Archive aria-hidden />
-          <span>Dieses Projekt ist archiviert und erscheint nur noch im Archiv der Projektliste.</span>
+          <span>{t("Dieses Projekt ist archiviert und erscheint nur noch im Archiv der Projektliste.")}</span>
           <Button size="sm" variant="secondary" icon={<ArchiveRestore />} onClick={() => void setArchived(false)}>
-            Wiederherstellen
-          </Button>
+            {t("Wiederherstellen")}</Button>
         </div>
       )}
 
@@ -154,13 +152,13 @@ export function ProjectPage() {
           </span>
           <h1>{p.name}</h1>
           {p.description && <p>{p.description}</p>}
-          <div className="dc-prj-hero__progress" aria-label={`Fortschritt ${pct} %`}>
+          <div className="dc-prj-hero__progress" aria-label={t("Fortschritt {pct} %", { pct })}>
             <span className="dc-prj-hero__bar">
               <i style={{ width: `${pct}%` }} />
             </span>
             <b>{pct} %</b>
             <small>
-              {tasks.length > 0 ? `${count("done")} von ${tasks.length} Aufgaben erledigt` : milestones.length > 0 ? "nach Meilensteinen" : "noch keine Aufgaben"}
+              {tasks.length > 0 ? t("{value} von {length} Aufgaben erledigt", { value: count("done"), length: tasks.length }) : milestones.length > 0 ? t("nach Meilensteinen") : t("noch keine Aufgaben")}
               {milestones.length > 0 && ` · ${milestones.filter((m) => m.done).length}/${milestones.length} Meilensteine`}
             </small>
           </div>
@@ -176,30 +174,28 @@ export function ProjectPage() {
         </div>
         <div className="dc-prj-hero__actions">
           {openable && (
-            <Button icon={<ExternalLink />} onClick={() => void openAll()} title="Alle Ordner und Links des Projekts öffnen">
-              Projekt öffnen
-            </Button>
+            <Button icon={<ExternalLink />} onClick={() => void openAll()} title={t("Alle Ordner und Links des Projekts öffnen")}>
+              {t("Projekt öffnen")}</Button>
           )}
           <Button variant="secondary" icon={<Pencil />} onClick={() => setEditing(true)}>
-            Bearbeiten
-          </Button>
+            {t("Bearbeiten")}</Button>
           {!p.archived && (
-            <button className="dc-iconbtn" title="Archivieren – bleibt erhalten, verschwindet aber aus den Listen" onClick={() => void setArchived(true)}>
+            <button className="dc-iconbtn" title={t("Archivieren – bleibt erhalten, verschwindet aber aus den Listen")} onClick={() => void setArchived(true)}>
               <Archive />
             </button>
           )}
-          <button className="dc-iconbtn" title="Projekt löschen" onClick={() => setDeleting(true)}>
+          <button className="dc-iconbtn" title={t("Projekt löschen")} onClick={() => setDeleting(true)}>
             <Trash2 />
           </button>
         </div>
       </header>
 
-      <nav className="dc-prj-tabs" role="tablist" aria-label="Bereiche">
-        {tabInfo.map((t) => (
-          <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "is-active" : undefined} onClick={() => setTab(t.id)}>
-            <t.icon aria-hidden />
-            {t.label}
-            {t.badge ? <span className="dc-prj-tabs__badge">{t.badge}</span> : null}
+      <nav className="dc-prj-tabs" role="tablist" aria-label={t("Bereiche")}>
+        {tabInfo.map((task) => (
+          <button key={task.id} role="tab" aria-selected={tab === task.id} className={tab === task.id ? "is-active" : undefined} onClick={() => setTab(task.id)}>
+            <task.icon aria-hidden />
+            {task.label}
+            {task.badge ? <span className="dc-prj-tabs__badge">{task.badge}</span> : null}
           </button>
         ))}
       </nav>
@@ -214,7 +210,7 @@ export function ProjectPage() {
         </div>
       )}
       {tab === "tasks" && (
-        <Card title="Aufgaben" icon={<KanbanSquare />} className="dc-prj-boardcard">
+        <Card title={t("Aufgaben")} icon={<KanbanSquare />} className="dc-prj-boardcard">
           <TaskBoard
             projectId={p.id}
             tasks={tasks}
@@ -238,12 +234,12 @@ export function ProjectPage() {
       />
       <ConfirmDialog
         open={deleting}
-        title="Projekt löschen?"
-        message={`„${p.name}“ wird mit allen Aufgaben, Meilensteinen, Notizen und Einträgen gelöscht. Deine Dateien und Ordner bleiben unangetastet. Tipp: Archivieren behält alles.`}
+        title={t("Projekt löschen?")}
+        message={t("„{name}“ wird mit allen Aufgaben, Meilensteinen, Notizen und Einträgen gelöscht. Deine Dateien und Ordner bleiben unangetastet. Tipp: Archivieren behält alles.", { name: p.name })}
         onConfirm={async () => {
           try {
             await api.projectDelete(p.id);
-            toast.success("Projekt gelöscht");
+            toast.success(t("Projekt gelöscht"));
             await reloadList();
             navigate("/projects");
           } catch (e) {
@@ -260,39 +256,39 @@ export function ProjectPage() {
 // ── Als Nächstes: laufende und bald fällige Aufgaben ─────────
 
 function NextUpCard({ tasks, onOpenTasks }: { tasks: ProjectTask[]; onOpenTasks: () => void }) {
-  const open = tasks.filter((t) => t.status !== "done");
-  const rank = (t: ProjectTask) => (t.status === "doing" ? 0 : 1);
+  const open = tasks.filter((task) => task.status !== "done");
+  const rank = (task: ProjectTask) => (task.status === "doing" ? 0 : 1);
   const next = [...open]
     .sort((a, b) => rank(a) - rank(b) || (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999") || a.position - b.position)
     .slice(0, 6);
   return (
     <Card
-      title="Als Nächstes"
+      title={t("Als Nächstes")}
       icon={<CalendarClock />}
       action={
         <button className="dc-linkbtn" onClick={onOpenTasks}>
-          Zum Board <ArrowRight />
+          {t("Zum Board")}{" "}<ArrowRight />
         </button>
       }
     >
       {next.length === 0 ? (
-        <p className="dc-muted">{tasks.length ? "Alles erledigt – stark!" : "Noch keine Aufgaben. Lege sie im Tab „Aufgaben“ an."}</p>
+        <p className="dc-muted">{tasks.length ? t("Alles erledigt – stark!") : t("Noch keine Aufgaben. Lege sie im Tab „Aufgaben“ an.")}</p>
       ) : (
         <ul className="dc-prj-next">
-          {next.map((t) => {
-            const Icon = COLUMN_INFO[t.status].icon;
-            const state = t.dueDate ? dueState(t.dueDate) : null;
+          {next.map((task) => {
+            const Icon = COLUMN_INFO[task.status].icon;
+            const state = task.dueDate ? dueState(task.dueDate) : null;
             return (
-              <li key={t.id} className={`is-col-${t.status}`}>
+              <li key={task.id} className={`is-col-${task.status}`}>
                 <Icon aria-hidden />
-                <span>{t.title}</span>
-                {t.dueDate && <small className={`dc-task__due is-${state}`}>{dueText(t.dueDate)}</small>}
+                <span>{task.title}</span>
+                {task.dueDate && <small className={`dc-task__due is-${state}`}>{dueText(task.dueDate)}</small>}
               </li>
             );
           })}
         </ul>
       )}
-      {open.length > next.length && <p className="dc-prj-next__more">+ {open.length - next.length} weitere offene Aufgaben</p>}
+      {open.length > next.length && <p className="dc-prj-next__more">{t("+ {value} weitere offene Aufgaben", { value: open.length - next.length })}</p>}
     </Card>
   );
 }
@@ -324,11 +320,11 @@ function ResourcesCard({
   };
 
   const pickFolder = async () => {
-    const path = await openDialog({ title: "Projektordner wählen", directory: true, multiple: false });
+    const path = await openDialog({ title: t("Projektordner wählen"), directory: true, multiple: false });
     if (typeof path === "string") await add("folder", path);
   };
   const pickFile = async () => {
-    const path = await openDialog({ title: "Datei wählen", multiple: false });
+    const path = await openDialog({ title: t("Datei wählen"), multiple: false });
     if (typeof path === "string") await add("file", path);
   };
 
@@ -343,9 +339,9 @@ function ResourcesCard({
   };
 
   return (
-    <Card title="Ordner, Dateien & Links" icon={<Link2 />}>
+    <Card title={t("Ordner, Dateien & Links")} icon={<Link2 />}>
       {resources.length === 0 ? (
-        <p className="dc-muted dc-prj-res__empty">Lege Projektordner, wichtige Dateien und Links ab – dann öffnest du alles mit einem Klick.</p>
+        <p className="dc-muted dc-prj-res__empty">{t("Lege Projektordner, wichtige Dateien und Links ab – dann öffnest du alles mit einem Klick.")}</p>
       ) : (
         <ul className="dc-prj-res">
           {resources.map((r) => {
@@ -359,7 +355,7 @@ function ResourcesCard({
                     <small>{r.target}</small>
                   </span>
                 </button>
-                <button className="dc-iconbtn" title="Entfernen (die Datei selbst bleibt erhalten)" onClick={() => void remove(r)}>
+                <button className="dc-iconbtn" title={t("Entfernen (die Datei selbst bleibt erhalten)")} onClick={() => void remove(r)}>
                   <X />
                 </button>
               </li>
@@ -369,11 +365,9 @@ function ResourcesCard({
       )}
       <div className="dc-prj-res__add">
         <Button size="sm" variant="secondary" icon={<FolderOpen />} onClick={() => void pickFolder()} disabled={!isTauri()}>
-          Ordner
-        </Button>
+          {t("Ordner")}</Button>
         <Button size="sm" variant="secondary" icon={<File />} onClick={() => void pickFile()} disabled={!isTauri()}>
-          Datei
-        </Button>
+          {t("Datei")}</Button>
       </div>
       <form
         className="dc-prj-res__url"
@@ -382,12 +376,11 @@ function ResourcesCard({
           if (url.trim() && (await add("url", url.trim()))) setUrl("");
         }}
       >
-        <input className="dc-input" placeholder="https://… oder steam://…" value={url} onChange={(e) => setUrl(e.target.value)} />
+        <input className="dc-input" placeholder={t("https://… oder steam://…")} value={url} onChange={(e) => setUrl(e.target.value)} />
         <Button size="sm" type="submit" variant="secondary" icon={<Plus />} disabled={!url.trim()}>
-          Link
-        </Button>
+          {t("Link")}</Button>
       </form>
-      <p className="dc-prj-res__hint">Programme und Skripte werden aus Sicherheitsgründen nicht gestartet, sondern im Explorer gezeigt.</p>
+      <p className="dc-prj-res__hint">{t("Programme und Skripte werden aus Sicherheitsgründen nicht gestartet, sondern im Explorer gezeigt.")}</p>
     </Card>
   );
 }

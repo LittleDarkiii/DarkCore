@@ -5,6 +5,7 @@ import { api, isTauri } from "../api";
 import { errorText } from "../format";
 import type { TimerInfo } from "../types";
 import { toast } from "./toasts";
+import { t } from "../i18n";
 
 interface Stopwatch {
   running: boolean;
@@ -32,15 +33,15 @@ interface TimersState {
 function beep() {
   try {
     const ctx = new AudioContext();
-    [0, 0.25, 0.5].forEach((t) => {
+    [0, 0.25, 0.5].forEach((item) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.frequency.value = 880;
-      gain.gain.setValueAtTime(0.18, ctx.currentTime + t);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.2);
+      gain.gain.setValueAtTime(0.18, ctx.currentTime + item);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + item + 0.2);
       osc.connect(gain).connect(ctx.destination);
-      osc.start(ctx.currentTime + t);
-      osc.stop(ctx.currentTime + t + 0.2);
+      osc.start(ctx.currentTime + item);
+      osc.stop(ctx.currentTime + item + 0.2);
     });
     window.setTimeout(() => void ctx.close(), 1200);
   } catch {
@@ -66,13 +67,13 @@ export const useTimers = create<TimersState>((set, get) => ({
       /* ignorieren */
     }
     await listen<TimerInfo>("timer://finished", (e) => {
-      set({ timers: get().timers.filter((t) => t.id !== e.payload.id) });
-      toast.info(`⏰ Timer abgelaufen: ${e.payload.label}`);
+      set({ timers: get().timers.filter((item) => item.id !== e.payload.id) });
+      toast.info(t("⏰ Timer abgelaufen: {label}", { label: e.payload.label }));
       beep();
     });
     // Timer, die nicht über diese Seite gestellt wurden (z. B. von einer COMMAND-Aktion)
     await listen<TimerInfo>("timer://started", (e) => {
-      if (get().timers.some((t) => t.id === e.payload.id)) return;
+      if (get().timers.some((item) => item.id === e.payload.id)) return;
       set({ timers: [...get().timers, e.payload] });
     });
   },
@@ -88,16 +89,16 @@ export const useTimers = create<TimersState>((set, get) => ({
 
   start: async (label, secs) => {
     try {
-      const t = await api.startTimer(label, secs);
+      const item = await api.startTimer(label, secs);
       // Das Ereignis „timer://started“ kann schneller sein als diese Antwort → nicht doppelt eintragen
-      if (!get().timers.some((x) => x.id === t.id)) set({ timers: [...get().timers, t] });
+      if (!get().timers.some((x) => x.id === item.id)) set({ timers: [...get().timers, item] });
     } catch (e) {
       toast.error(errorText(e));
     }
   },
 
   cancel: async (id) => {
-    set({ timers: get().timers.filter((t) => t.id !== id) });
+    set({ timers: get().timers.filter((item) => item.id !== id) });
     try {
       await api.cancelTimer(id);
     } catch {

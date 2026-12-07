@@ -5,8 +5,9 @@ import { EmptyState } from "../../../components/ui";
 import { formatDayLabel, formatHoursShort, formatPlaytime, parseDay } from "../../../lib/format";
 import { useStats } from "../../../lib/hooks/useStats";
 import type { WidgetProps } from "./registry";
+import { LOCALE, t } from "../../../lib/i18n";
 
-const weekdayShort = new Intl.DateTimeFormat("de-DE", { weekday: "narrow" });
+const weekdayShort = new Intl.DateTimeFormat(LOCALE, { weekday: "narrow" });
 
 /** Gesamtspielzeit + diese Woche + Mini-Verlauf der letzten 7 Tage. */
 export function PlaytimeWidget({ options }: WidgetProps) {
@@ -19,8 +20,8 @@ export function PlaytimeWidget({ options }: WidgetProps) {
       <EmptyState
         compact
         icon={<Timer />}
-        title="Noch keine Spielzeit"
-        text="Starte ein Spiel – DARKCORE erfasst die Zeit automatisch."
+        title={t("Noch keine Spielzeit")}
+        text={t("Starte ein Spiel – DARKCORE erfasst die Zeit automatisch.")}
       />
     );
   }
@@ -33,13 +34,13 @@ export function PlaytimeWidget({ options }: WidgetProps) {
   }));
 
   return (
-    <Link to="/statistics" className="dc-playwidget" title="Zu den Statistiken">
+    <Link to="/statistics" className="dc-playwidget" title={t("Zu den Statistiken")}>
       <div className="dc-playwidget__total">
         <span className="dc-playwidget__value">{formatPlaytime(stats.totalSecs)}</span>
-        <span className="dc-playwidget__sub">Diese Woche: {formatPlaytime(stats.weekSecs)}</span>
+        <span className="dc-playwidget__sub">{t("Diese Woche: {weekSecs}", { weekSecs: formatPlaytime(stats.weekSecs) })}</span>
       </div>
       {options.chart !== "0" && (
-        <BarChart ariaLabel={`Spielzeit der letzten ${days} Tage`} data={last7} height={92} format={formatPlaytime} formatAxis={formatHoursShort} />
+        <BarChart ariaLabel={t("Spielzeit der letzten {days} Tage", { days })} data={last7} height={92} format={formatPlaytime} formatAxis={formatHoursShort} />
       )}
     </Link>
   );

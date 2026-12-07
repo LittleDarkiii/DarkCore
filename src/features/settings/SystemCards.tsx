@@ -9,6 +9,7 @@ import { errorText, formatBytes } from "../../lib/format";
 import { useSetting, useSettings } from "../../lib/store/settings";
 import { toast } from "../../lib/store/toasts";
 import type { DbInfo } from "../../lib/types";
+import { LANGUAGE_CHOICES, LANGUAGE_NAMES, LANGUAGE_SETTING, rememberLanguage, resolveLanguage, t } from "../../lib/i18n";
 
 // ── Allgemein ────────────────────────────────────────────────
 
@@ -21,25 +22,31 @@ export function GeneralCard() {
   const [name, setName] = useState(savedName);
   useEffect(() => setName(savedName), [savedName]);
   const dirty = name.trim() !== savedName;
+  const language = useSetting(LANGUAGE_SETTING, "system");
+
+  async function changeLanguage(choice: string) {
+    rememberLanguage(choice);
+    await set(LANGUAGE_SETTING, choice);
+    window.location.reload();
+  }
 
   return (
-    <Card title="Allgemein" icon={<SlidersHorizontal />}>
-      <Field label="Spielername" hint="Wird auf dem Dashboard für die Begrüßung verwendet.">
+    <Card title={t("Allgemein")} icon={<SlidersHorizontal />}>
+      <Field label={t("Spielername")} hint={t("Wird auf dem Dashboard für die Begrüßung verwendet.")}>
         <div className="dc-field__row">
           <input
             className="dc-input"
             value={name}
             maxLength={32}
-            placeholder="Wie soll DARKCORE dich nennen?"
+            placeholder={t("Wie soll DARKCORE dich nennen?")}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && dirty && void set("user.name", name.trim())}
           />
-          <Button onClick={() => void set("user.name", name.trim()).then(() => toast.success("Name gespeichert"))} disabled={!dirty}>
-            Speichern
-          </Button>
+          <Button onClick={() => void set("user.name", name.trim()).then(() => toast.success(t("Name gespeichert")))} disabled={!dirty}>
+            {t("Speichern")}</Button>
         </div>
       </Field>
-      <Field label="Startseite" hint="Diese Seite öffnet sich beim Start von DARKCORE.">
+      <Field label={t("Startseite")} hint={t("Diese Seite öffnet sich beim Start von DARKCORE.")}>
         <select className="dc-input" value={startPage} onChange={(e) => void set("ui.startPage", e.target.value)}>
           {availableNavItems(values).filter((n) => !hidden.includes(n.id)).map((n) => (
             <option key={n.id} value={n.id}>
@@ -48,9 +55,13 @@ export function GeneralCard() {
           ))}
         </select>
       </Field>
-      <Field label="Sprache" hint="DARKCORE ist derzeit auf Deutsch. Weitere Sprachen sind für spätere Versionen vorgesehen.">
-        <select className="dc-input" value="de" disabled>
-          <option value="de">Deutsch</option>
+      <Field label={t("Sprache")} hint={t("Gilt für die ganze App und ihre Mitteilungen. DARKCORE lädt die Oberfläche dazu kurz neu.")}>
+        <select className="dc-input" value={language} onChange={(e) => void changeLanguage(e.target.value)}>
+          {LANGUAGE_CHOICES.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.id === "system" ? t("Windows-Sprache ({language})", { language: LANGUAGE_NAMES[resolveLanguage("system", navigator.language)] }) : c.label}
+            </option>
+          ))}
         </select>
       </Field>
     </Card>
@@ -73,33 +84,31 @@ export function StartupCard() {
   async function toggleAutostart(on: boolean) {
     try {
       setAutostart(await api.setAutostart(on));
-      toast.success(on ? "DARKCORE startet jetzt mit Windows" : "Autostart ausgeschaltet");
+      toast.success(on ? t("DARKCORE startet jetzt mit Windows") : t("Autostart ausgeschaltet"));
     } catch (e) {
       toast.error(errorText(e));
     }
   }
 
   return (
-    <Card title="Start & Benachrichtigungen" icon={<Power />}>
+    <Card title={t("Start & Benachrichtigungen")} icon={<Power />}>
       <div className="dc-togglelist">
-        <Toggle checked={autostart ?? false} onChange={(v) => void toggleAutostart(v)} label="Mit Windows starten" disabled={autostart == null} />
+        <Toggle checked={autostart ?? false} onChange={(v) => void toggleAutostart(v)} label={t("Mit Windows starten")} disabled={autostart == null} />
         <Toggle
           checked={minimized}
           onChange={(v) => void set("startup.minimized", v ? "1" : "0")}
-          label="Beim Autostart minimiert starten"
+          label={t("Beim Autostart minimiert starten")}
           disabled={!autostart}
         />
       </div>
       <div className="dc-settings__sub">
-        <Bell /> Benachrichtigungen
-      </div>
+        <Bell /> {t("Benachrichtigungen")}</div>
       <div className="dc-togglelist">
-        <Toggle checked={notifyTimer} onChange={(v) => void set("notify.timer", v ? "1" : "0")} label="Wenn ein Gaming-Timer abläuft" />
-        <Toggle checked={notifySession} onChange={(v) => void set("notify.session", v ? "1" : "0")} label="Nach einer Spielsitzung (mit gespielter Zeit)" />
+        <Toggle checked={notifyTimer} onChange={(v) => void set("notify.timer", v ? "1" : "0")} label={t("Wenn ein Gaming-Timer abläuft")} />
+        <Toggle checked={notifySession} onChange={(v) => void set("notify.session", v ? "1" : "0")} label={t("Nach einer Spielsitzung (mit gespielter Zeit)")} />
       </div>
       <div className="dc-settings__sub">
-        <Bell /> Mitteilungston
-      </div>
+        <Bell /> {t("Mitteilungston")}</div>
       <SoundPicker />
       <Button
         size="sm"
@@ -108,8 +117,7 @@ export function StartupCard() {
         disabled={!isTauri()}
         onClick={() => void api.testNotification().catch((e) => toast.error(errorText(e)))}
       >
-        Test-Benachrichtigung senden
-      </Button>
+        {t("Test-Benachrichtigung senden")}</Button>
     </Card>
   );
 }
@@ -137,7 +145,7 @@ export function DatabaseCard() {
     setBusy("optimize");
     try {
       const r = await api.dbOptimize();
-      toast.success(`Datenbank optimiert: ${formatBytes(r.before)} → ${formatBytes(r.after)}`);
+      toast.success(t("Datenbank optimiert: {before} → {after}", { before: formatBytes(r.before), after: formatBytes(r.after) }));
       void load();
     } catch (e) {
       toast.error(errorText(e));
@@ -150,8 +158,8 @@ export function DatabaseCard() {
     setBusy("check");
     try {
       const r = await api.dbIntegrity();
-      if (r === "ok") toast.success("Datenbank geprüft: alles in Ordnung");
-      else toast.error(`Probleme gefunden: ${r.slice(0, 200)}`);
+      if (r === "ok") toast.success(t("Datenbank geprüft: alles in Ordnung"));
+      else toast.error(t("Probleme gefunden: {value}", { value: r.slice(0, 200) }));
     } catch (e) {
       toast.error(errorText(e));
     } finally {
@@ -160,37 +168,31 @@ export function DatabaseCard() {
   }
 
   return (
-    <Card title="Datenbank" icon={<Database />}>
+    <Card title={t("Datenbank")} icon={<Database />}>
       {info ? (
         <>
           <dl className="dc-kv">
-            <dt>Größe</dt>
+            <dt>{t("Größe")}</dt>
             <dd>
-              {formatBytes(info.sizeBytes)} + {formatBytes(info.coversBytes)} Cover ({info.covers})
-            </dd>
-            <dt>Inhalt</dt>
+              {t("{sizeBytes} + {coversBytes} Cover ({covers})", { sizeBytes: formatBytes(info.sizeBytes), coversBytes: formatBytes(info.coversBytes), covers: info.covers })}</dd>
+            <dt>{t("Inhalt")}</dt>
             <dd>
-              {info.games} Spiele · {info.sessions} Sitzungen · {info.perfMinutes} Messminuten · {info.notes} Notizen ·{" "}
-              {info.shortcuts} Schnellzugriffe
-            </dd>
-            <dt>Schema</dt>
-            <dd>Version {info.schemaVersion}</dd>
+              {t("{games} Spiele · {sessions} Sitzungen · {perfMinutes} Messminuten · {notes} Notizen · {shortcuts} Schnellzugriffe", { games: info.games, sessions: info.sessions, perfMinutes: info.perfMinutes, notes: info.notes, shortcuts: info.shortcuts })}</dd>
+            <dt>{t("Schema")}</dt>
+            <dd>{t("Version {schemaVersion}", { schemaVersion: info.schemaVersion })}</dd>
           </dl>
           <code className="dc-code">{info.path}</code>
         </>
       ) : (
-        <p className="dc-muted">{isTauri() ? "Lade …" : "Nur in der App verfügbar."}</p>
+        <p className="dc-muted">{isTauri() ? t("Lade …") : t("Nur in der App verfügbar.")}</p>
       )}
       <div className="dc-row-gap dc-settings__left">
         <Button size="sm" variant="secondary" icon={busy === "check" ? <Loader2 className="dc-spin" /> : <ShieldCheck />} onClick={() => void check()} disabled={!info || busy != null}>
-          Prüfen
-        </Button>
+          {t("Prüfen")}</Button>
         <Button size="sm" variant="secondary" icon={busy === "optimize" ? <Loader2 className="dc-spin" /> : <Wrench />} onClick={() => void optimize()} disabled={!info || busy != null}>
-          Optimieren
-        </Button>
+          {t("Optimieren")}</Button>
         <Button size="sm" variant="ghost" icon={<FolderOpen />} onClick={() => void api.openDataFolder().catch((e) => toast.error(errorText(e)))} disabled={!info}>
-          Ordner öffnen
-        </Button>
+          {t("Ordner öffnen")}</Button>
       </div>
     </Card>
   );

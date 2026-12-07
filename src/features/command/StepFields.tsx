@@ -5,6 +5,7 @@ import { Button, Field } from "../../components/ui";
 import { isTauri } from "../../lib/api";
 import type { CommandStep, ScriptApproval } from "../../lib/types";
 import { isScriptPath, type LabelContext } from "./meta";
+import { t } from "../../lib/i18n";
 
 interface Props {
   step: CommandStep;
@@ -22,9 +23,9 @@ export function StepFields({ step, onChange, ctx, approval, selfId }: Props) {
   switch (step.type) {
     case "launchGame":
       return (
-        <Field label="Spiel">
+        <Field label={t("Spiel")}>
           <select className="dc-input" value={step.gameId || ""} onChange={(e) => onChange({ ...step, gameId: num(e.target.value) })}>
-            <option value="">Spiel wählen …</option>
+            <option value="">{t("Spiel wählen …")}</option>
             {[...ctx.games]
               .sort((a, b) => a.name.localeCompare(b.name, "de"))
               .map((g) => (
@@ -39,9 +40,9 @@ export function StepFields({ step, onChange, ctx, approval, selfId }: Props) {
     case "launchLauncher": {
       const installed = ctx.launchers.filter((l) => l.installed);
       return (
-        <Field label="Launcher" hint={installed.length === 0 ? "Es wurde kein installierter Launcher gefunden." : undefined}>
+        <Field label={t("Launcher")} hint={installed.length === 0 ? t("Es wurde kein installierter Launcher gefunden.") : undefined}>
           <select className="dc-input" value={step.launcherId} onChange={(e) => onChange({ ...step, launcherId: e.target.value })}>
-            <option value="">Launcher wählen …</option>
+            <option value="">{t("Launcher wählen …")}</option>
             {installed.map((l) => (
               <option key={l.id} value={l.id}>
                 {l.name}
@@ -54,9 +55,9 @@ export function StepFields({ step, onChange, ctx, approval, selfId }: Props) {
 
     case "openShortcut":
       return (
-        <Field label="Schnellzugriff" hint={ctx.shortcuts.length === 0 ? "Lege zuerst unter Quick Tools einen Schnellzugriff an." : undefined}>
+        <Field label={t("Schnellzugriff")} hint={ctx.shortcuts.length === 0 ? t("Lege zuerst unter Quick Tools einen Schnellzugriff an.") : undefined}>
           <select className="dc-input" value={step.shortcutId || ""} onChange={(e) => onChange({ ...step, shortcutId: num(e.target.value) })}>
-            <option value="">Schnellzugriff wählen …</option>
+            <option value="">{t("Schnellzugriff wählen …")}</option>
             {ctx.shortcuts.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -70,11 +71,11 @@ export function StepFields({ step, onChange, ctx, approval, selfId }: Props) {
       const script = isScriptPath(step.path);
       const browse = async () => {
         const path = await openDialog({
-          title: "Programm, Verknüpfung oder Skript wählen",
+          title: t("Programm, Verknüpfung oder Skript wählen"),
           multiple: false,
           filters: [
-            { name: "Programme & Verknüpfungen", extensions: ["exe", "lnk", "url"] },
-            { name: "Skripte (nur mit Freigabe)", extensions: ["ps1", "bat", "cmd"] },
+            { name: t("Programme & Verknüpfungen"), extensions: ["exe", "lnk", "url"] },
+            { name: t("Skripte (nur mit Freigabe)"), extensions: ["ps1", "bat", "cmd"] },
           ],
         });
         // Neue Datei → alte Freigabe gilt nicht mehr
@@ -82,20 +83,19 @@ export function StepFields({ step, onChange, ctx, approval, selfId }: Props) {
       };
       return (
         <>
-          <Field label="Datei">
+          <Field label={t("Datei")}>
             <div className="dc-cmd-row">
               <input
                 className="dc-input"
                 value={step.path}
-                placeholder="C:\Programme\…\programm.exe"
+                placeholder={t("C:\\Programme\\…\\programm.exe")}
                 onChange={(e) => onChange({ ...step, path: e.target.value, approvedHash: null, approve: false })}
               />
               <Button variant="secondary" icon={<FolderSearch />} onClick={() => void browse()} disabled={!isTauri()}>
-                Durchsuchen
-              </Button>
+                {t("Durchsuchen")}</Button>
             </div>
           </Field>
-          <Field label="Startparameter" hint="Optional, z. B. -fullscreen">
+          <Field label={t("Startparameter")} hint={t("Optional, z. B. -fullscreen")}>
             <input className="dc-input" value={step.args} maxLength={500} onChange={(e) => onChange({ ...step, args: e.target.value })} />
           </Field>
           {script && <ScriptApprovalBox step={step} approval={approval} onChange={onChange} />}
@@ -105,23 +105,22 @@ export function StepFields({ step, onChange, ctx, approval, selfId }: Props) {
 
     case "openUrl":
       return (
-        <Field label="Link" hint="Webseiten (https://) und Launcher-Links wie steam:// oder discord://">
+        <Field label={t("Link")} hint={t("Webseiten (https://) und Launcher-Links wie steam:// oder discord://")}>
           <input className="dc-input" value={step.url} maxLength={1000} onChange={(e) => onChange({ ...step, url: e.target.value })} />
         </Field>
       );
 
     case "openFolder": {
       const browse = async () => {
-        const path = await openDialog({ title: "Ordner wählen", directory: true, multiple: false });
+        const path = await openDialog({ title: t("Ordner wählen"), directory: true, multiple: false });
         if (typeof path === "string") onChange({ ...step, path });
       };
       return (
-        <Field label="Ordner">
+        <Field label={t("Ordner")}>
           <div className="dc-cmd-row">
             <input className="dc-input" value={step.path} onChange={(e) => onChange({ ...step, path: e.target.value })} />
             <Button variant="secondary" icon={<FolderSearch />} onClick={() => void browse()} disabled={!isTauri()}>
-              Durchsuchen
-            </Button>
+              {t("Durchsuchen")}</Button>
           </div>
         </Field>
       );
@@ -130,10 +129,10 @@ export function StepFields({ step, onChange, ctx, approval, selfId }: Props) {
     case "startTimer":
       return (
         <div className="dc-cmd-row dc-cmd-row--split">
-          <Field label="Name" hint="Optional, z. B. „Pause machen“">
+          <Field label={t("Name")} hint={t("Optional, z. B. „Pause machen“")}>
             <input className="dc-input" value={step.label} maxLength={60} onChange={(e) => onChange({ ...step, label: e.target.value })} />
           </Field>
-          <Field label="Minuten">
+          <Field label={t("Minuten")}>
             <input
               className="dc-input"
               type="number"
@@ -149,10 +148,10 @@ export function StepFields({ step, onChange, ctx, approval, selfId }: Props) {
     case "notify":
       return (
         <>
-          <Field label="Titel">
+          <Field label={t("Titel")}>
             <input className="dc-input" value={step.title} maxLength={80} onChange={(e) => onChange({ ...step, title: e.target.value })} />
           </Field>
-          <Field label="Text" hint="Optional">
+          <Field label={t("Text")} hint={t("Optional")}>
             <input className="dc-input" value={step.message} maxLength={300} onChange={(e) => onChange({ ...step, message: e.target.value })} />
           </Field>
         </>
@@ -160,7 +159,7 @@ export function StepFields({ step, onChange, ctx, approval, selfId }: Props) {
 
     case "wait":
       return (
-        <Field label="Sekunden" hint="1 bis 600 Sekunden. Erst danach geht es mit dem nächsten Schritt weiter.">
+        <Field label={t("Sekunden")} hint={t("1 bis 600 Sekunden. Erst danach geht es mit dem nächsten Schritt weiter.")}>
           <input
             className="dc-input"
             type="number"
@@ -175,11 +174,11 @@ export function StepFields({ step, onChange, ctx, approval, selfId }: Props) {
     case "openProject":
       return (
         <Field
-          label="Projekt"
-          hint={ctx.projects.length === 0 ? "Lege zuerst unter Projekte ein Projekt an." : "Öffnet alle Ordner und Links des Projekts."}
+          label={t("Projekt")}
+          hint={ctx.projects.length === 0 ? t("Lege zuerst unter Projekte ein Projekt an.") : t("Öffnet alle Ordner und Links des Projekts.")}
         >
           <select className="dc-input" value={step.projectId || ""} onChange={(e) => onChange({ ...step, projectId: num(e.target.value) })}>
-            <option value="">Projekt wählen …</option>
+            <option value="">{t("Projekt wählen …")}</option>
             {ctx.projects.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -192,9 +191,9 @@ export function StepFields({ step, onChange, ctx, approval, selfId }: Props) {
     case "runAction": {
       const others = ctx.actions.filter((a) => a.id !== selfId);
       return (
-        <Field label="Aktion" hint={others.length === 0 ? "Es gibt noch keine andere Aktion." : "Höchstens 3 Ebenen tief; Schleifen werden verhindert."}>
+        <Field label={t("Aktion")} hint={others.length === 0 ? t("Es gibt noch keine andere Aktion.") : t("Höchstens 3 Ebenen tief; Schleifen werden verhindert.")}>
           <select className="dc-input" value={step.actionId || ""} onChange={(e) => onChange({ ...step, actionId: num(e.target.value) })}>
-            <option value="">Aktion wählen …</option>
+            <option value="">{t("Aktion wählen …")}</option>
             {others.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name}
@@ -224,8 +223,8 @@ function ScriptApprovalBox({
       <div className="dc-cmd-script is-ok">
         <ShieldCheck />
         <div>
-          <b>Skript freigegeben</b>
-          <span>Ändert sich der Inhalt des Skripts, führt COMMAND es erst nach einer neuen Freigabe wieder aus.</span>
+          <b>{t("Skript freigegeben")}</b>
+          <span>{t("Ändert sich der Inhalt des Skripts, führt COMMAND es erst nach einer neuen Freigabe wieder aus.")}</span>
         </div>
       </div>
     );
@@ -234,15 +233,12 @@ function ScriptApprovalBox({
     <div className="dc-cmd-script">
       <AlertTriangle />
       <div>
-        <b>{approval === "changed" && step.approvedHash ? "Skript wurde verändert – neue Freigabe nötig" : "Skript braucht deine Freigabe"}</b>
+        <b>{approval === "changed" && step.approvedHash ? t("Skript wurde verändert – neue Freigabe nötig") : t("Skript braucht deine Freigabe")}</b>
         <span>
-          Ein Skript kann alles tun, was du selbst an deinem PC tun kannst. Gib nur Skripte frei, die du selbst geschrieben oder
-          geprüft hast. Es läuft unsichtbar, ohne Administratorrechte, höchstens 10 Minuten.
-        </span>
+          {t("Ein Skript kann alles tun, was du selbst an deinem PC tun kannst. Gib nur Skripte frei, die du selbst geschrieben oder geprüft hast. Es läuft unsichtbar, ohne Administratorrechte, höchstens 10 Minuten.")}</span>
         <label className="dc-cmd-check">
           <input type="checkbox" checked={!!step.approve} onChange={(e) => onChange({ ...step, approve: e.target.checked })} />
-          Ich habe dieses Skript geprüft und erlaube DARKCORE, es auszuführen.
-        </label>
+          {t("Ich habe dieses Skript geprüft und erlaube DARKCORE, es auszuführen.")}</label>
       </div>
     </div>
   );

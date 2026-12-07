@@ -3,6 +3,7 @@
 // Vorher scrollt das Mausrad die Seite weiter – so muss man lange Listen nicht erst ganz durchscrollen.
 //
 // „Seiten-Scroller“ sind der Hauptbereich, der Inhalt eines Dialogs und die Seitenleiste; dort scrollt es wie immer.
+import { t } from "./i18n";
 
 const ROOT_CLASSES = ["dc-main", "dc-modal__body", "dc-sidebar__scroll"];
 
@@ -49,7 +50,7 @@ function showHint(inner: HTMLElement) {
   const r = inner.getBoundingClientRect();
   const tip = document.createElement("div");
   tip.className = "dc-scrollhint";
-  tip.textContent = "Zum Scrollen hineinklicken";
+  tip.textContent = t("Zum Scrollen hineinklicken");
   tip.style.left = `${r.left + r.width / 2}px`;
   tip.style.top = `${Math.min(r.bottom, window.innerHeight) - 36}px`;
   document.body.appendChild(tip);

@@ -8,6 +8,7 @@ import { useGames } from "../../lib/store/games";
 import { toast } from "../../lib/store/toasts";
 import type { Project, ProjectKind, ProjectStatus } from "../../lib/types";
 import { KIND_INFO, PROJECT_COLORS, STATUS_INFO, STATUSES } from "./meta";
+import { t } from "../../lib/i18n";
 
 interface Props {
   open: boolean;
@@ -57,7 +58,7 @@ export function ProjectDialog({ open, project, presetGameId, onClose, onSaved }:
     try {
       const input = { name, kind, status, color, description, gameIds, deadline: deadline || null };
       const saved = project ? await api.projectUpdate(project.id, input) : await api.projectCreate(input);
-      toast.success(project ? "Projekt gespeichert" : "Projekt angelegt");
+      toast.success(project ? t("Projekt gespeichert") : t("Projekt angelegt"));
       onSaved(saved);
       onClose();
     } catch (e) {
@@ -70,25 +71,23 @@ export function ProjectDialog({ open, project, presetGameId, onClose, onSaved }:
   return (
     <Modal
       open={open}
-      title={project ? "Projekt bearbeiten" : "Neues Projekt"}
+      title={project ? t("Projekt bearbeiten") : t("Neues Projekt")}
       onClose={onClose}
       width={640}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Abbrechen
-          </Button>
+            {t("Abbrechen")}</Button>
           <Button onClick={() => void submit()} disabled={busy || !name.trim()}>
-            Speichern
-          </Button>
+            {t("Speichern")}</Button>
         </>
       }
     >
       <div className="dc-prj-form">
-        <Field label="Name" required>
-          <input className="dc-input" value={name} maxLength={80} placeholder="z. B. Skyrim-Texturenpaket" onChange={(e) => setName(e.target.value)} />
+        <Field label={t("Name")} required>
+          <input className="dc-input" value={name} maxLength={80} placeholder={t("z. B. Skyrim-Texturenpaket")} onChange={(e) => setName(e.target.value)} />
         </Field>
-        <Field label="Art">
+        <Field label={t("Art")}>
           <select className="dc-input" value={kind} onChange={(e) => setKind(e.target.value as ProjectKind)}>
             {(Object.keys(KIND_INFO) as ProjectKind[]).map((k) => (
               <option key={k} value={k}>
@@ -97,8 +96,8 @@ export function ProjectDialog({ open, project, presetGameId, onClose, onSaved }:
             ))}
           </select>
         </Field>
-        <Field label="Status" hint={STATUS_INFO[status].hint}>
-          <div className="dc-prj-statuspick" role="radiogroup" aria-label="Status">
+        <Field label={t("Status")} hint={STATUS_INFO[status].hint}>
+          <div className="dc-prj-statuspick" role="radiogroup" aria-label={t("Status")}>
             {STATUSES.map((s) => {
               const Icon = STATUS_INFO[s].icon;
               return (
@@ -110,18 +109,17 @@ export function ProjectDialog({ open, project, presetGameId, onClose, onSaved }:
             })}
           </div>
         </Field>
-        <Field label="Deadline" hint="Optional – bis wann soll das Projekt fertig sein?">
+        <Field label={t("Deadline")} hint={t("Optional – bis wann soll das Projekt fertig sein?")}>
           <div className="dc-prj-deadlinefield">
             <input className="dc-input" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
             {deadline && (
               <Button variant="ghost" size="sm" onClick={() => setDeadline("")}>
-                Entfernen
-              </Button>
+                {t("Entfernen")}</Button>
             )}
           </div>
         </Field>
-        <Field label="Farbe">
-          <div className="dc-prj-colors" role="radiogroup" aria-label="Farbe">
+        <Field label={t("Farbe")}>
+          <div className="dc-prj-colors" role="radiogroup" aria-label={t("Farbe")}>
             {PROJECT_COLORS.map((c) => (
               <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={c} style={{ background: c }} onClick={() => setColor(c)}>
                 {color === c && <Check />}
@@ -129,17 +127,17 @@ export function ProjectDialog({ open, project, presetGameId, onClose, onSaved }:
             ))}
           </div>
         </Field>
-        <Field label="Beschreibung" hint="Optional – worum geht es?">
+        <Field label={t("Beschreibung")} hint={t("Optional – worum geht es?")}>
           <textarea className="dc-input dc-prj-desc" value={description} maxLength={500} onChange={(e) => setDescription(e.target.value)} />
         </Field>
-        <Field label={`Spiele (${gameIds.length})`} hint="Das Projekt erscheint im Profil dieser Spiele.">
+        <Field label={t("Spiele ({length})", { length: gameIds.length })} hint={t("Das Projekt erscheint im Profil dieser Spiele.")}>
           <div className="dc-prj-games">
             <label className="dc-prj-games__search">
               <Search />
-              <input className="dc-input" placeholder="Spiel suchen …" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input className="dc-input" placeholder={t("Spiel suchen …")} value={query} onChange={(e) => setQuery(e.target.value)} />
             </label>
             <div className="dc-prj-games__list">
-              {shownGames.length === 0 && <span className="dc-muted">Keine Spiele gefunden.</span>}
+              {shownGames.length === 0 && <span className="dc-muted">{t("Keine Spiele gefunden.")}</span>}
               {shownGames.map((g) => (
                 <button key={g.id} type="button" className={gameIds.includes(g.id) ? "is-on" : undefined} onClick={() => toggleGame(g.id)}>
                   {gameIds.includes(g.id) && <Check />}

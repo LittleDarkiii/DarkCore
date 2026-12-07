@@ -5,6 +5,7 @@ import { api, isTauri } from "../../../lib/api";
 import { errorText } from "../../../lib/format";
 import { toast } from "../../../lib/store/toasts";
 import type { Shortcut } from "../../../lib/types";
+import { t } from "../../../lib/i18n";
 
 const ICONS = { folder: FolderOpen, program: AppWindow, url: Globe };
 
@@ -19,7 +20,7 @@ export function ShortcutsWidget() {
 
   if (!items) return null;
   if (!items.length) {
-    return <EmptyState compact icon={<Zap />} title="Keine Schnellzugriffe" text="Lege sie in den Quick Tools an – z. B. Discord oder deinen Clips-Ordner." />;
+    return <EmptyState compact icon={<Zap />} title={t("Keine Schnellzugriffe")} text={t("Lege sie in den Quick Tools an – z. B. Discord oder deinen Clips-Ordner.")} />;
   }
 
   return (

@@ -18,14 +18,14 @@ const ERROR_ELEVATION_REQUIRED: i32 = 740;
 pub fn launch(target: &str, args: &str, install_path: &str) -> AppResult<()> {
     let path = Path::new(target);
     if target.trim().is_empty() {
-        return Err(AppError::Launch("Für dieses Spiel ist keine ausführbare Datei hinterlegt".into()));
+        return Err(AppError::Launch(tr!("Für dieses Spiel ist keine ausführbare Datei hinterlegt", "No executable is set for this game").into()));
     }
     // App-Links wie steam://rungameid/730 → an den zuständigen Launcher übergeben
     if is_allowed_url(target) {
         return open_url(target);
     }
     if !path.is_file() {
-        return Err(AppError::Launch(format!("Datei nicht gefunden: {target}")));
+        return Err(AppError::Launch(trf!("Datei nicht gefunden: {target}", "File not found: {target}")));
     }
 
     let is_exe = path
@@ -61,7 +61,7 @@ fn shell_start(path: &Path, args: &str) -> AppResult<()> {
     // Sonderzeichen der Kommandozeile blockieren, damit Startparameter keine weiteren Befehle ausführen.
     if args.contains(['&', '|', '<', '>', '^', '%', '"', '\n', '\r']) {
         return Err(AppError::Launch(
-            "Startparameter enthalten Zeichen, die für Verknüpfungen nicht erlaubt sind (& | < > ^ % \")".into(),
+            tr!("Startparameter enthalten Zeichen, die für Verknüpfungen nicht erlaubt sind (& | < > ^ % \")", "Launch options contain characters that aren't allowed for shortcuts (& | < > ^ % \")").into(),
         ));
     }
     let mut cmd = Command::new("cmd");
@@ -75,7 +75,7 @@ fn shell_start(path: &Path, args: &str) -> AppResult<()> {
 /// Der Explorer übernimmt das – ohne Kommandozeile, daher keine Probleme mit Sonderzeichen.
 pub fn open_url(url: &str) -> AppResult<()> {
     if !is_allowed_url(url) {
-        return Err(AppError::Invalid("Diese Art von Link ist nicht erlaubt".into()));
+        return Err(AppError::Invalid(tr!("Diese Art von Link ist nicht erlaubt", "This type of link isn't allowed").into()));
     }
     Command::new("explorer")
         .arg(url.trim())
@@ -87,7 +87,7 @@ pub fn open_url(url: &str) -> AppResult<()> {
 /// Öffnet eine Datei mit dem Standardprogramm (z. B. ein Screenshot in der Fotos-App).
 pub fn open_file(path: &Path) -> AppResult<()> {
     if !path.is_file() {
-        return Err(AppError::NotFound(format!("Datei {}", path.display())));
+        return Err(AppError::NotFound(trf!("Datei {}", "File {}", path.display())));
     }
     Command::new("explorer").arg(path).spawn().map_err(|e| AppError::Launch(e.to_string()))?;
     Ok(())
@@ -96,7 +96,7 @@ pub fn open_file(path: &Path) -> AppResult<()> {
 /// Zeigt eine Datei im Explorer an (Ordner öffnen, Datei markiert).
 pub fn reveal_file(path: &Path) -> AppResult<()> {
     if !path.is_file() {
-        return Err(AppError::NotFound(format!("Datei {}", path.display())));
+        return Err(AppError::NotFound(trf!("Datei {}", "File {}", path.display())));
     }
     let mut cmd = Command::new("explorer");
     cmd.raw_arg(format!("/select,\"{}\"", path.display()));
@@ -107,7 +107,7 @@ pub fn reveal_file(path: &Path) -> AppResult<()> {
 /// Öffnet einen Ordner im Windows-Explorer.
 pub fn open_folder(path: &Path) -> AppResult<()> {
     if !path.is_dir() {
-        return Err(AppError::NotFound(format!("Ordner {}", path.display())));
+        return Err(AppError::NotFound(trf!("Ordner {}", "Folder {}", path.display())));
     }
     Command::new("explorer")
         .arg(path)

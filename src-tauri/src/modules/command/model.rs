@@ -113,9 +113,9 @@ fn text(value: &str, field: &str, min: usize, max: usize) -> AppResult<String> {
     let len = v.chars().count();
     if len < min || len > max {
         return Err(AppError::Invalid(if min > 0 {
-            format!("{field}: {min}–{max} Zeichen")
+            trf!("{field}: {min}–{max} Zeichen", "{field}: {min}–{max} characters")
         } else {
-            format!("{field}: höchstens {max} Zeichen")
+            trf!("{field}: höchstens {max} Zeichen", "{field}: no more than {max} characters")
         }));
     }
     Ok(v)
@@ -124,7 +124,7 @@ fn text(value: &str, field: &str, min: usize, max: usize) -> AppResult<String> {
 fn clean_path(path: &str, field: &str) -> AppResult<String> {
     let p = text(path.trim_matches('"'), field, 1, 1000)?;
     if p.contains(['"', '\n', '\r', '<', '>', '|', '?', '*']) {
-        return Err(AppError::Invalid(format!("{field} enthält ungültige Zeichen")));
+        return Err(AppError::Invalid(trf!("{field} enthält ungültige Zeichen", "{field} contains invalid characters")));
     }
     Ok(p)
 }
@@ -132,12 +132,12 @@ fn clean_path(path: &str, field: &str) -> AppResult<String> {
 /// Prüft und bereinigt einen Schritt. `index` beginnt bei 1 (für verständliche Meldungen).
 /// `stored` = derselbe Schritt in der gespeicherten Fassung (für eine bestehende Freigabe).
 fn validate_step(step: Step, index: usize, stored: Option<&Step>) -> AppResult<Step> {
-    let at = |msg: String| AppError::Invalid(format!("Schritt {index}: {msg}"));
+    let at = |msg: String| AppError::Invalid(trf!("Schritt {index}: {msg}", "Step {index}: {msg}"));
     let step = match step {
         Step::LaunchGame { game_id } if game_id > 0 => Step::LaunchGame { game_id },
         Step::LaunchLauncher { launcher_id } => {
             if crate::launchers::find(&launcher_id).is_none() {
-                return Err(at("Bitte einen Launcher wählen".into()));
+                return Err(at(tr!("Bitte einen Launcher wählen", "Please choose a launcher").into()));
             }
             Step::LaunchLauncher { launcher_id }
         }
@@ -146,17 +146,17 @@ fn validate_step(step: Step, index: usize, stored: Option<&Step>) -> AppResult<S
             let path = clean_path(&path, "Programm").map_err(|e| at(e.to_string()))?;
             let ext = extension(&path);
             if BLOCKED_EXT.contains(&ext.as_str()) {
-                return Err(at(format!("Dateien vom Typ .{ext} startet COMMAND aus Sicherheitsgründen nicht")));
+                return Err(at(trf!("Dateien vom Typ .{ext} startet COMMAND aus Sicherheitsgründen nicht", "For your safety, COMMAND doesn't start files of type .{ext}")));
             }
-            let args = text(&args, "Startparameter", 0, 500).map_err(|e| at(e.to_string()))?;
+            let args = text(&args, tr!("Startparameter", "Launch options"), 0, 500).map_err(|e| at(e.to_string()))?;
             if args.contains(ARG_FORBIDDEN) {
-                return Err(at("Startparameter dürfen diese Zeichen nicht enthalten: & | < > ^ % \"".into()));
+                return Err(at(tr!("Startparameter dürfen diese Zeichen nicht enthalten: & | < > ^ % \"", "Launch options may not contain these characters: & | < > ^ % \"").into()));
             }
             let approved_hash = if !is_script(&path) {
                 None
             } else if approve {
                 // Frische Freigabe durch den Nutzer → Fingerabdruck des aktuellen Skripts merken.
-                Some(file_hash(&path).map_err(|_| at("Skript nicht gefunden".into()))?)
+                Some(file_hash(&path).map_err(|_| at(tr!("Skript nicht gefunden", "Script not found").into()))?)
             } else {
                 // Keine neue Freigabe: nur eine bereits GESPEICHERTE Freigabe für genau dieses Skript übernehmen.
                 // (Ein vom Browser mitgeschickter Fingerabdruck allein zählt nicht.)
@@ -170,34 +170,34 @@ fn validate_step(step: Step, index: usize, stored: Option<&Step>) -> AppResult<S
             Step::StartProgram { path, args, approved_hash, approve: false }
         }
         Step::OpenUrl { url } => {
-            let url = text(&url, "Link", 1, 1000).map_err(|e| at(e.to_string()))?;
+            let url = text(&url, tr!("Link", "Link"), 1, 1000).map_err(|e| at(e.to_string()))?;
             if !is_allowed_url(&url) {
-                return Err(at("Erlaubt sind https://, http:// und Launcher-Links wie steam:// oder discord://".into()));
+                return Err(at(tr!("Erlaubt sind https://, http:// und Launcher-Links wie steam:// oder discord://", "Allowed are https://, http:// and launcher links like steam:// or discord://").into()));
             }
             Step::OpenUrl { url }
         }
         Step::OpenFolder { path } => {
-            Step::OpenFolder { path: clean_path(&path, "Ordner").map_err(|e| at(e.to_string()))? }
+            Step::OpenFolder { path: clean_path(&path, tr!("Ordner", "Folder")).map_err(|e| at(e.to_string()))? }
         }
         Step::StartTimer { label, minutes } => {
             if !(1..=1440).contains(&minutes) {
-                return Err(at("Der Timer muss zwischen 1 Minute und 24 Stunden liegen".into()));
+                return Err(at(tr!("Der Timer muss zwischen 1 Minute und 24 Stunden liegen", "The timer must be between 1 minute and 24 hours").into()));
             }
-            Step::StartTimer { label: text(&label, "Timer-Name", 0, 60).map_err(|e| at(e.to_string()))?, minutes }
+            Step::StartTimer { label: text(&label, tr!("Timer-Name", "Timer name"), 0, 60).map_err(|e| at(e.to_string()))?, minutes }
         }
         Step::Notify { title, message } => Step::Notify {
-            title: text(&title, "Titel", 1, 80).map_err(|e| at(e.to_string()))?,
-            message: text(&message, "Text", 0, 300).map_err(|e| at(e.to_string()))?,
+            title: text(&title, tr!("Titel", "Title"), 1, 80).map_err(|e| at(e.to_string()))?,
+            message: text(&message, tr!("Text", "Text"), 0, 300).map_err(|e| at(e.to_string()))?,
         },
         Step::Wait { seconds } => {
             if !(1..=MAX_WAIT_SECS).contains(&seconds) {
-                return Err(at(format!("Wartezeit: 1–{MAX_WAIT_SECS} Sekunden")));
+                return Err(at(trf!("Wartezeit: 1–{MAX_WAIT_SECS} Sekunden", "Wait time: 1–{MAX_WAIT_SECS} seconds")));
             }
             Step::Wait { seconds }
         }
         Step::RunAction { action_id } if action_id > 0 => Step::RunAction { action_id },
         Step::OpenProject { project_id } if project_id > 0 => Step::OpenProject { project_id },
-        _ => return Err(at("Bitte eine Auswahl treffen".into())),
+        _ => return Err(at(tr!("Bitte eine Auswahl treffen", "Please make a selection").into())),
     };
     Ok(step)
 }
@@ -267,7 +267,7 @@ pub fn get_action(db: &Database, id: i64) -> AppResult<Action> {
         c.query_row(&format!("SELECT {ACTION_COLS} FROM cmd_actions WHERE id = ?1"), [id], row_to_action)
             .optional()
     })?
-    .ok_or_else(|| AppError::NotFound(format!("Aktion #{id}")))
+    .ok_or_else(|| AppError::NotFound(trf!("Aktion #{id}", "Action #{id}")))
 }
 
 /// Wie tief verschachtelt sich `steps` (über „Aktion ausführen“)? Erkennt Kreise.
@@ -286,7 +286,7 @@ pub fn nesting_depth(
         for step in steps {
             if let Step::RunAction { action_id } = step {
                 if stack.contains(action_id) {
-                    return Err("Diese Aktion würde sich selbst wieder aufrufen (Endlosschleife)".into());
+                    return Err(tr!("Diese Aktion würde sich selbst wieder aufrufen (Endlosschleife)", "This action would call itself again (endless loop)").into());
                 }
                 let Some(inner) = load(*action_id) else { continue };
                 stack.push(*action_id);
@@ -303,16 +303,16 @@ pub fn nesting_depth(
 
 fn validate_action(db: &Database, input: ActionInput, id: Option<i64>) -> AppResult<ActionInput> {
     let name = text(&input.name, "Name", 1, 60)?;
-    let description = text(&input.description, "Beschreibung", 0, 300)?;
+    let description = text(&input.description, tr!("Beschreibung", "Description"), 0, 300)?;
     let icon = if ICONS.contains(&input.icon.as_str()) { input.icon } else { "zap".into() };
     if !matches!(input.on_error.as_str(), "stop" | "continue") {
-        return Err(AppError::Invalid("Ungültiges Verhalten bei Fehlern".into()));
+        return Err(AppError::Invalid(tr!("Ungültiges Verhalten bei Fehlern", "Invalid error behavior").into()));
     }
     if input.steps.is_empty() {
-        return Err(AppError::Invalid("Eine Aktion braucht mindestens einen Schritt".into()));
+        return Err(AppError::Invalid(tr!("Eine Aktion braucht mindestens einen Schritt", "An action needs at least one step").into()));
     }
     if input.steps.len() > MAX_STEPS {
-        return Err(AppError::Invalid(format!("Höchstens {MAX_STEPS} Schritte pro Aktion")));
+        return Err(AppError::Invalid(trf!("Höchstens {MAX_STEPS} Schritte pro Aktion", "No more than {MAX_STEPS} steps per action")));
     }
     let stored: Vec<Step> = match id {
         Some(id) => get_action(db, id)?.steps,
@@ -330,8 +330,7 @@ fn validate_action(db: &Database, input: ActionInput, id: Option<i64>) -> AppRes
     let depth = nesting_depth(&steps, id, &|other| get_action(db, other).ok().map(|a| a.steps))
         .map_err(AppError::Invalid)?;
     if depth > MAX_DEPTH {
-        return Err(AppError::Invalid(format!(
-            "Aktionen dürfen höchstens {MAX_DEPTH} Ebenen tief ineinander verschachtelt sein"
+        return Err(AppError::Invalid(trf!("Aktionen dürfen höchstens {MAX_DEPTH} Ebenen tief ineinander verschachtelt sein", "Actions may be nested no more than {MAX_DEPTH} levels deep"
         )));
     }
     Ok(ActionInput { name, icon, description, steps, on_error: input.on_error, enabled: input.enabled })
@@ -383,14 +382,13 @@ pub fn delete_action(db: &Database, id: i64) -> AppResult<()> {
         .map(|a| a.name)
         .collect();
     if !users.is_empty() {
-        return Err(AppError::Invalid(format!(
-            "Diese Aktion wird noch verwendet von: {}. Bitte dort zuerst entfernen.",
+        return Err(AppError::Invalid(trf!("Diese Aktion wird noch verwendet von: {}. Bitte dort zuerst entfernen.", "This action is still used by: {}. Please remove it there first.",
             users.join(", ")
         )));
     }
     let n = db.with(|c| c.execute("DELETE FROM cmd_actions WHERE id = ?1", [id]))?;
     if n == 0 {
-        return Err(AppError::NotFound(format!("Aktion #{id}")));
+        return Err(AppError::NotFound(trf!("Aktion #{id}", "Action #{id}")));
     }
     Ok(())
 }
@@ -433,34 +431,34 @@ pub struct TriggerInput {
 
 pub fn validate_triggers(db: &Database, triggers: Vec<TriggerInput>) -> AppResult<Vec<TriggerInput>> {
     if triggers.len() > MAX_TRIGGERS {
-        return Err(AppError::Invalid(format!("Höchstens {MAX_TRIGGERS} Auslöser pro Aktion")));
+        return Err(AppError::Invalid(trf!("Höchstens {MAX_TRIGGERS} Auslöser pro Aktion", "No more than {MAX_TRIGGERS} triggers per action")));
     }
     let mut out = Vec::with_capacity(triggers.len());
     for (i, t) in triggers.into_iter().enumerate() {
-        let at = |m: &str| AppError::Invalid(format!("Auslöser {}: {m}", i + 1));
+        let at = |m: &str| AppError::Invalid(trf!("Auslöser {}: {m}", "Trigger {}: {m}", i + 1));
         if !matches!(t.event.as_str(), "gameStart" | "gameEnd") {
-            return Err(at("Bitte Spielstart oder Spielende wählen"));
+            return Err(at(tr!("Bitte Spielstart oder Spielende wählen", "Please choose game start or game end")));
         }
         let (game_id, category) = match t.scope.as_str() {
             "game" => {
-                let id = t.game_id.filter(|id| *id > 0).ok_or_else(|| at("Bitte ein Spiel wählen"))?;
-                crate::db::games::get(db, id).map_err(|_| at("Dieses Spiel gibt es nicht mehr"))?;
+                let id = t.game_id.filter(|id| *id > 0).ok_or_else(|| at(tr!("Bitte ein Spiel wählen", "Please choose a game")))?;
+                crate::db::games::get(db, id).map_err(|_| at(tr!("Dieses Spiel gibt es nicht mehr", "This game no longer exists")))?;
                 (Some(id), None)
             }
             "category" => {
                 let c = t.category.as_deref().unwrap_or("").trim().to_string();
                 if c.is_empty() || c.chars().count() > 40 {
-                    return Err(at("Bitte eine Kategorie wählen"));
+                    return Err(at(tr!("Bitte eine Kategorie wählen", "Please choose a category")));
                 }
                 (None, Some(c))
             }
             "any" => (None, None),
-            _ => return Err(at("Bitte Spiel, Kategorie oder „jedes Spiel“ wählen")),
+            _ => return Err(at(tr!("Bitte Spiel, Kategorie oder „jedes Spiel“ wählen", "Please choose a game, a category or “any game”"))),
         };
         // Mindestspielzeit ergibt nur beim Spielende Sinn
         let min_minutes = if t.event == "gameEnd" { t.min_minutes } else { 0 };
         if !(0..=1440).contains(&min_minutes) {
-            return Err(at("Mindestspielzeit: 0 bis 1440 Minuten"));
+            return Err(at(tr!("Mindestspielzeit: 0 bis 1440 Minuten", "Minimum playtime: 0 to 1440 minutes")));
         }
         out.push(TriggerInput { event: t.event, scope: t.scope, game_id, category, min_minutes, enabled: t.enabled });
     }

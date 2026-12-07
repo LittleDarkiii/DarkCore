@@ -16,6 +16,7 @@ import { HISTORY_LENGTH, useMonitor } from "../../lib/store/monitor";
 import type { Snapshot } from "../../lib/types";
 import { ProcessesView } from "./ProcessesView";
 import "./monitor.css";
+import { t, tj } from "../../lib/i18n";
 
 const pct = (used: number | null | undefined, total: number | null | undefined) =>
   used != null && total ? (used / total) * 100 : null;
@@ -23,20 +24,18 @@ const pct = (used: number | null | undefined, total: number | null | undefined) 
 type MonitorTab = "hardware" | "processes";
 
 const DESCRIPTION: Record<MonitorTab, string> = {
-  hardware: "Echte Live-Werte deiner Hardware. Gemessen wird nur, solange diese Seite geöffnet ist.",
-  processes: "Was gerade auf deinem PC läuft – hängende Programme lassen sich hier beenden. Gemessen wird nur, solange dieser Reiter offen ist.",
+  hardware: t("Echte Live-Werte deiner Hardware. Gemessen wird nur, solange diese Seite geöffnet ist."),
+  processes: t("Was gerade auf deinem PC läuft – hängende Programme lassen sich hier beenden. Gemessen wird nur, solange dieser Reiter offen ist."),
 };
 
 export function MonitorPage() {
   const [tab, setTab] = useState<MonitorTab>("hardware");
   const tabs = (
-    <div className="dc-segmented dc-monitor__tabs" role="tablist" aria-label="Ansicht">
+    <div className="dc-segmented dc-monitor__tabs" role="tablist" aria-label={t("Ansicht")}>
       <button role="tab" aria-selected={tab === "hardware"} className={tab === "hardware" ? "is-active" : undefined} onClick={() => setTab("hardware")}>
-        <Activity /> Hardware
-      </button>
+        <Activity /> {t("Hardware")}</button>
       <button role="tab" aria-selected={tab === "processes"} className={tab === "processes" ? "is-active" : undefined} onClick={() => setTab("processes")}>
-        <ListTree /> Prozesse
-      </button>
+        <ListTree /> {t("Prozesse")}</button>
     </div>
   );
   // Jeder Reiter misst nur, solange er sichtbar ist (eigene Komponente = eigene Abfrage).
@@ -49,27 +48,25 @@ function HardwareView({ tabs }: { tabs: ReactNode }) {
   return (
     <>
       <PageHeader
-        eyebrow="System"
-        title="PC Monitor"
+        eyebrow={t("System")}
+        title={t("PC Monitor")}
         description={DESCRIPTION.hardware}
         actions={
           latest && (
             <span className="dc-live">
-              <span className="dc-live__dot" /> Live · 1 s
-            </span>
+              <span className="dc-live__dot" /> {t("Live · 1 s")}</span>
           )
         }
       />
       {tabs}
 
       {!isTauri() ? (
-        <EmptyState icon={<Activity />} title="Nur in der App verfügbar" text="Hardwarewerte können nur in DARKCORE selbst gemessen werden." />
+        <EmptyState icon={<Activity />} title={t("Nur in der App verfügbar")} text={t("Hardwarewerte können nur in DARKCORE selbst gemessen werden.")} />
       ) : error ? (
-        <EmptyState icon={<Activity />} title="Messung nicht möglich" text={error} />
+        <EmptyState icon={<Activity />} title={t("Messung nicht möglich")} text={error} />
       ) : !latest ? (
         <div className="dc-monitor__starting">
-          <Loader2 className="dc-spin" /> Messung startet …
-        </div>
+          <Loader2 className="dc-spin" /> {t("Messung startet …")}</div>
       ) : (
         <div className="dc-monitor">
           <CpuCard snap={latest} history={history} />
@@ -109,7 +106,7 @@ function Detail({ label, value, missing }: { label: string; value: string | null
         <span className="dc-detail__value">{value}</span>
       ) : (
         <span className="dc-detail__na" title={missing}>
-          Nicht verfügbar {missing && <Info />}
+          {tj("Nicht verfügbar {value}", { value: missing && <Info /> })}
         </span>
       )}
     </div>
@@ -119,38 +116,38 @@ function Detail({ label, value, missing }: { label: string; value: string | null
 // ── CPU ──────────────────────────────────────────────────────
 
 const CPU_TEMP_HINT =
-  "Windows stellt die CPU-Temperatur nicht ohne Zusatzsoftware bereit. Anleitung und Download: Einstellungen → CPU-Temperatur (LibreHardwareMonitor).";
+  t("Windows stellt die CPU-Temperatur nicht ohne Zusatzsoftware bereit. Anleitung und Download: Einstellungen → CPU-Temperatur (LibreHardwareMonitor).");
 
 function CpuCard({ snap, history }: CardProps) {
   const { cpu } = snap;
   return (
-    <Card title="Prozessor" icon={<Cpu />} className="dc-monitor__half">
+    <Card title={t("Prozessor")} icon={<Cpu />} className="dc-monitor__half">
       <div className="dc-monitor__top">
-        <BigStat value={formatPercent(cpu.usage)} label="Auslastung" sub={cpu.model} />
+        <BigStat value={formatPercent(cpu.usage)} label={t("Auslastung")} sub={cpu.model} />
         <div className="dc-details">
-          <Detail label="Takt" value={cpu.clockMhz != null ? formatMhz(cpu.clockMhz) : null} missing="Leistungszähler nicht verfügbar" />
+          <Detail label={t("Takt")} value={cpu.clockMhz != null ? formatMhz(cpu.clockMhz) : null} missing={t("Leistungszähler nicht verfügbar")} />
           <Detail
-            label="Temperatur"
+            label={t("Temperatur")}
             value={cpu.temperature != null ? formatTemp(cpu.temperature) : null}
             missing={CPU_TEMP_HINT}
           />
           <Detail
-            label="Kerne / Threads"
+            label={t("Kerne / Threads")}
             value={`${cpu.physicalCores ?? "—"} / ${cpu.threads}`}
           />
-          <Detail label="Basistakt" value={cpu.baseClockMhz != null ? formatMhz(cpu.baseClockMhz) : null} />
+          <Detail label={t("Basistakt")} value={cpu.baseClockMhz != null ? formatMhz(cpu.baseClockMhz) : null} />
         </div>
       </div>
       <LineChart
-        ariaLabel="CPU-Auslastung"
+        ariaLabel={t("CPU-Auslastung")}
         series={[{ label: "CPU", color: "var(--dc-accent)", values: history.map((h) => h.cpu.usage) }]}
         max={100}
         slots={HISTORY_LENGTH}
         format={(v) => formatPercent(v)}
       />
-      <div className="dc-cores" aria-label="Auslastung je Thread">
+      <div className="dc-cores" aria-label={t("Auslastung je Thread")}>
         {cpu.perCore.map((v, i) => (
-          <div key={i} className="dc-core" title={`Thread ${i + 1}: ${formatPercent(v)}`}>
+          <div key={i} className="dc-core" title={t("Thread {value}: {v}", { value: i + 1, v: formatPercent(v) })}>
             <div className="dc-core__bar">
               <div className="dc-core__fill" style={{ height: `${v}%` }} />
             </div>
@@ -158,7 +155,7 @@ function CpuCard({ snap, history }: CardProps) {
           </div>
         ))}
       </div>
-      {cpu.temperatureSource && <p className="dc-monitor__source">Temperatur über {cpu.temperatureSource}</p>}
+      {cpu.temperatureSource && <p className="dc-monitor__source">{t("Temperatur über {temperatureSource}", { temperatureSource: cpu.temperatureSource })}</p>}
     </Card>
   );
 }
@@ -169,46 +166,46 @@ function GpuCard({ snap, history }: CardProps) {
   const { gpu } = snap;
   if (!gpu) {
     return (
-      <Card title="Grafikkarte" icon={<Gpu />} className="dc-monitor__half">
-        <EmptyState compact icon={<Gpu />} title="Keine Grafikkarte erkannt" text="Windows meldet keine messbare Grafikkarte." />
+      <Card title={t("Grafikkarte")} icon={<Gpu />} className="dc-monitor__half">
+        <EmptyState compact icon={<Gpu />} title={t("Keine Grafikkarte erkannt")} text={t("Windows meldet keine messbare Grafikkarte.")} />
       </Card>
     );
   }
-  const nvidiaOnly = gpu.source === "nvml" ? undefined : "Nur bei NVIDIA-Grafikkarten verfügbar";
+  const nvidiaOnly = gpu.source === "nvml" ? undefined : t("Nur bei NVIDIA-Grafikkarten verfügbar");
   return (
-    <Card title="Grafikkarte" icon={<Gpu />} className="dc-monitor__half">
+    <Card title={t("Grafikkarte")} icon={<Gpu />} className="dc-monitor__half">
       <div className="dc-monitor__top">
-        <BigStat value={formatPercent(gpu.usage)} label="Auslastung" sub={gpu.name} />
+        <BigStat value={formatPercent(gpu.usage)} label={t("Auslastung")} sub={gpu.name} />
         <div className="dc-details">
-          <Detail label="Temperatur" value={gpu.temperature != null ? formatTemp(gpu.temperature) : null} missing={nvidiaOnly} />
-          <Detail label="Chip-Takt" value={gpu.coreClockMhz != null ? formatMhz(gpu.coreClockMhz) : null} missing={nvidiaOnly} />
-          <Detail label="Speichertakt" value={gpu.memoryClockMhz != null ? formatMhz(gpu.memoryClockMhz) : null} missing={nvidiaOnly} />
+          <Detail label={t("Temperatur")} value={gpu.temperature != null ? formatTemp(gpu.temperature) : null} missing={nvidiaOnly} />
+          <Detail label={t("Chip-Takt")} value={gpu.coreClockMhz != null ? formatMhz(gpu.coreClockMhz) : null} missing={nvidiaOnly} />
+          <Detail label={t("Speichertakt")} value={gpu.memoryClockMhz != null ? formatMhz(gpu.memoryClockMhz) : null} missing={nvidiaOnly} />
           <Detail
-            label="Leistung"
+            label={t("Leistung")}
             value={gpu.powerWatts != null ? `${Math.round(gpu.powerWatts)} W` : null}
-            missing={nvidiaOnly ?? "Diese Karte meldet keinen Stromverbrauch"}
+            missing={nvidiaOnly ?? t("Diese Karte meldet keinen Stromverbrauch")}
           />
           <Detail
-            label="Lüfter"
+            label={t("Lüfter")}
             value={gpu.fanPercent != null ? formatPercent(gpu.fanPercent) : null}
-            missing={nvidiaOnly ?? "Diese Karte meldet keine Lüfterdrehzahl"}
+            missing={nvidiaOnly ?? t("Diese Karte meldet keine Lüfterdrehzahl")}
           />
         </div>
       </div>
       <LineChart
-        ariaLabel="GPU-Auslastung"
+        ariaLabel={t("GPU-Auslastung")}
         series={[{ label: "GPU", color: "var(--dc-accent)", values: history.map((h) => h.gpu?.usage ?? null) }]}
         max={100}
         slots={HISTORY_LENGTH}
         format={(v) => formatPercent(v)}
       />
       <Meter
-        label="Grafikspeicher (VRAM)"
+        label={t("Grafikspeicher (VRAM)")}
         percent={pct(gpu.vramUsed, gpu.vramTotal)}
         value={gpu.vramUsed != null ? `${formatBytes(gpu.vramUsed)} / ${formatBytes(gpu.vramTotal)}` : "—"}
       />
       {gpu.source === "windows" && (
-        <p className="dc-monitor__source">Werte über Windows (herstellerunabhängig). Detailwerte gibt es bei NVIDIA-Karten.</p>
+        <p className="dc-monitor__source">{t("Werte über Windows (herstellerunabhängig). Detailwerte gibt es bei NVIDIA-Karten.")}</p>
       )}
     </Card>
   );
@@ -220,10 +217,10 @@ function MemoryCard({ snap, history }: CardProps) {
   const { memory } = snap;
   const used = pct(memory.used, memory.total);
   return (
-    <Card title="Arbeitsspeicher" icon={<MemoryStick />} className="dc-monitor__third">
-      <BigStat value={formatPercent(used)} label="belegt" sub={`${formatBytes(memory.used)} von ${formatBytes(memory.total)}`} />
+    <Card title={t("Arbeitsspeicher")} icon={<MemoryStick />} className="dc-monitor__third">
+      <BigStat value={formatPercent(used)} label="belegt" sub={t("{used} von {total}", { used: formatBytes(memory.used), total: formatBytes(memory.total) })} />
       <LineChart
-        ariaLabel="RAM-Belegung"
+        ariaLabel={t("RAM-Belegung")}
         series={[
           { label: "RAM", color: "var(--dc-accent)", values: history.map((h) => pct(h.memory.used, h.memory.total)) },
         ]}
@@ -233,9 +230,9 @@ function MemoryCard({ snap, history }: CardProps) {
         format={(v) => formatPercent(v)}
       />
       <div className="dc-details dc-details--row">
-        <Detail label="Belegt" value={formatBytes(memory.used)} />
-        <Detail label="Frei" value={formatBytes(memory.available)} />
-        <Detail label="Gesamt" value={formatBytes(memory.total)} />
+        <Detail label={t("Belegt")} value={formatBytes(memory.used)} />
+        <Detail label={t("Frei")} value={formatBytes(memory.available)} />
+        <Detail label={t("Gesamt")} value={formatBytes(memory.total)} />
       </div>
     </Card>
   );
@@ -246,18 +243,18 @@ function MemoryCard({ snap, history }: CardProps) {
 function NetworkCard({ snap, history }: CardProps) {
   const { network } = snap;
   return (
-    <Card title="Netzwerk" icon={<Network />} className="dc-monitor__twothirds">
+    <Card title={t("Netzwerk")} icon={<Network />} className="dc-monitor__twothirds">
       <ChartLegend
         items={[
-          { label: "Download", color: "var(--dc-chart-1)", value: formatRate(network.rxBps) },
-          { label: "Upload", color: "var(--dc-chart-2)", value: formatRate(network.txBps) },
+          { label: t("Download"), color: "var(--dc-chart-1)", value: formatRate(network.rxBps) },
+          { label: t("Upload"), color: "var(--dc-chart-2)", value: formatRate(network.txBps) },
         ]}
       />
       <LineChart
-        ariaLabel="Netzwerk"
+        ariaLabel={t("Netzwerk")}
         series={[
-          { label: "Download", color: "var(--dc-chart-1)", values: history.map((h) => h.network.rxBps) },
-          { label: "Upload", color: "var(--dc-chart-2)", values: history.map((h) => h.network.txBps) },
+          { label: t("Download"), color: "var(--dc-chart-1)", values: history.map((h) => h.network.rxBps) },
+          { label: t("Upload"), color: "var(--dc-chart-2)", values: history.map((h) => h.network.txBps) },
         ]}
         slots={HISTORY_LENGTH}
         height={150}
@@ -265,9 +262,9 @@ function NetworkCard({ snap, history }: CardProps) {
         format={formatRate}
       />
       <div className="dc-details dc-details--row">
-        <Detail label="Empfangen (seit Messbeginn)" value={formatBytes(network.rxSession)} />
-        <Detail label="Gesendet (seit Messbeginn)" value={formatBytes(network.txSession)} />
-        <Detail label="PC läuft seit" value={formatDuration(snap.uptimeSecs)} />
+        <Detail label={t("Empfangen (seit Messbeginn)")} value={formatBytes(network.rxSession)} />
+        <Detail label={t("Gesendet (seit Messbeginn)")} value={formatBytes(network.txSession)} />
+        <Detail label={t("PC läuft seit")} value={formatDuration(snap.uptimeSecs)} />
       </div>
     </Card>
   );
@@ -278,7 +275,7 @@ function NetworkCard({ snap, history }: CardProps) {
 function DisksCard({ snap }: { snap: Snapshot }) {
   const disks = [...snap.disks].sort((a, b) => a.mount.localeCompare(b.mount));
   return (
-    <Card title="Datenträger" icon={<HardDrive />} className="dc-monitor__full">
+    <Card title={t("Datenträger")} icon={<HardDrive />} className="dc-monitor__full">
       <div className="dc-disks">
         {disks.map((d) => {
           const used = d.total - d.available;
@@ -289,21 +286,21 @@ function DisksCard({ snap }: { snap: Snapshot }) {
                 <div>
                   <b>{d.mount.replace(/\\$/, "")}</b>
                   <span>
-                    {d.label || "Lokaler Datenträger"} · {d.kind === "Unbekannt" ? (d.removable ? "Wechseldatenträger" : "Typ unbekannt") : d.kind}
+                    {d.label || t("Lokaler Datenträger")} · {d.kind === "Unbekannt" ? (d.removable ? t("Wechseldatenträger") : t("Typ unbekannt")) : d.kind}
                   </span>
                 </div>
               </div>
               <Meter
                 percent={pct(used, d.total)}
-                label={`${formatBytes(d.available)} frei`}
+                label={t("{available} frei", { available: formatBytes(d.available) })}
                 value={`${formatBytes(used)} / ${formatBytes(d.total)}`}
               />
               <div className="dc-disk__io">
                 <span>
-                  Lesen <b>{formatRate(d.readBps)}</b>
+                  {tj("Lesen <b>{readBps}</b>", { readBps: formatRate(d.readBps) })}
                 </span>
                 <span>
-                  Schreiben <b>{formatRate(d.writeBps)}</b>
+                  {tj("Schreiben <b>{writeBps}</b>", { writeBps: formatRate(d.writeBps) })}
                 </span>
               </div>
             </div>

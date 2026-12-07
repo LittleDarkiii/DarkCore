@@ -37,6 +37,7 @@ import type { Game, GameSetting } from "../../lib/types";
 import { GameCover } from "./GameCover";
 import { GameFormDialog } from "./GameFormDialog";
 import "./games.css";
+import { t, tj } from "../../lib/i18n";
 
 export function GameProfilePage() {
   const id = Number(useParams().id);
@@ -48,13 +49,12 @@ export function GameProfilePage() {
     return (
       <EmptyState
         icon={<AlertTriangle />}
-        title="Spiel nicht gefunden"
-        text="Dieses Spiel existiert nicht (mehr) in deiner Bibliothek."
+        title={t("Spiel nicht gefunden")}
+        text={t("Dieses Spiel existiert nicht (mehr) in deiner Bibliothek.")}
         action={
           <Link to="/games">
             <Button variant="secondary" icon={<ArrowLeft />}>
-              Zur Bibliothek
-            </Button>
+              {t("Zur Bibliothek")}</Button>
           </Link>
         }
       />
@@ -87,7 +87,7 @@ function Profile({ game }: { game: Game }) {
   async function deleteGame() {
     try {
       await remove(game.id);
-      toast.success(`${game.name} wurde entfernt`);
+      toast.success(t("{name} wurde entfernt", { name: game.name }));
       navigate("/games");
     } catch (e) {
       toast.error(errorText(e));
@@ -97,8 +97,7 @@ function Profile({ game }: { game: Game }) {
   return (
     <>
       <Link to="/games" className="dc-backlink">
-        <ArrowLeft /> My Games
-      </Link>
+        <ArrowLeft /> {t("My Games")}</Link>
 
       <section className="dc-profile-hero">
         {game.coverPath && (
@@ -108,8 +107,7 @@ function Profile({ game }: { game: Game }) {
 
         <div className="dc-profile-hero__main">
           <span className="dc-eyebrow">
-            Game Profile
-            {runningSince && <span className="dc-runbadge">Läuft gerade</span>}
+            {tj("Game Profile{value}", { value: runningSince && <span className="dc-runbadge">{t("Läuft gerade")}</span> })}
           </span>
           <h1 className="dc-profile-hero__title">{game.name}</h1>
           <div className="dc-profile-hero__chips">
@@ -121,33 +119,29 @@ function Profile({ game }: { game: Game }) {
           </div>
           <div className="dc-profile-hero__meta">
             <span>
-              Zuletzt gestartet: <b>{formatRelative(game.lastPlayedAt)}</b>
+              {tj("Zuletzt gestartet: <b>{lastPlayedAt}</b>", { lastPlayedAt: formatRelative(game.lastPlayedAt) })}
             </span>
             <span>
-              Hinzugefügt: <b>{formatDate(game.createdAt)}</b>
+              {tj("Hinzugefügt: <b>{createdAt}</b>", { createdAt: formatDate(game.createdAt) })}
             </span>
           </div>
 
           <div className="dc-profile-hero__actions">
             <Button icon={<Play />} disabled={!game.exeExists} onClick={() => void launch(game.id)}>
-              Spielen
-            </Button>
+              {t("Spielen")}</Button>
             <Button
               variant="secondary"
               icon={<Star className={game.favorite ? "dc-star-on" : undefined} />}
               onClick={() => void toggleFavorite(game.id)}
             >
-              {game.favorite ? "Favorit" : "Favorisieren"}
+              {game.favorite ? t("Favorit") : t("Favorisieren")}
             </Button>
             <Button variant="secondary" icon={<Pencil />} onClick={() => setEditing(true)}>
-              Bearbeiten
-            </Button>
+              {t("Bearbeiten")}</Button>
             <Button variant="ghost" icon={<FolderOpen />} onClick={() => void openFolder()}>
-              Ordner
-            </Button>
+              {t("Ordner")}</Button>
             <Button variant="ghost" icon={<Trash2 />} onClick={() => setConfirmDelete(true)}>
-              Löschen
-            </Button>
+              {t("Löschen")}</Button>
           </div>
           {game.exeExists && launcherHint(game) && (
             <p className="dc-profile-hero__warn dc-profile-hero__launcher">
@@ -159,37 +153,37 @@ function Profile({ game }: { game: Game }) {
             <p className="dc-profile-hero__warn">
               <AlertTriangle />
               {game.exePath
-                ? "Die hinterlegte Datei wurde nicht gefunden – bitte unter „Bearbeiten“ neu auswählen."
-                : "Noch keine ausführbare Datei hinterlegt – unter „Bearbeiten“ auswählen."}
+                ? t("Die hinterlegte Datei wurde nicht gefunden – bitte unter „Bearbeiten“ neu auswählen.")
+                : t("Noch keine ausführbare Datei hinterlegt – unter „Bearbeiten“ auswählen.")}
             </p>
           )}
         </div>
       </section>
 
       <div className="dc-profile-grid">
-        <Card title="Beschreibung" icon={<FileText />} className="dc-profile-grid__wide">
+        <Card title={t("Beschreibung")} icon={<FileText />} className="dc-profile-grid__wide">
           {game.description ? (
             <p className="dc-profile__desc">{game.description}</p>
           ) : (
-            <p className="dc-text-secondary">Keine Beschreibung. Über „Bearbeiten“ kannst du eine hinzufügen.</p>
+            <p className="dc-text-secondary">{t("Keine Beschreibung. Über „Bearbeiten“ kannst du eine hinzufügen.")}</p>
           )}
         </Card>
 
-        <Card title="Details" icon={<Info />}>
+        <Card title={t("Details")} icon={<Info />}>
           <dl className="dc-kv">
-            <dt>Installationspfad</dt>
+            <dt>{t("Installationspfad")}</dt>
             <dd className="dc-mono">{game.installPath || "—"}</dd>
-            <dt>Ausführbare Datei</dt>
+            <dt>{t("Ausführbare Datei")}</dt>
             <dd className="dc-mono">{game.exePath || "—"}</dd>
-            <dt>Startparameter</dt>
+            <dt>{t("Startparameter")}</dt>
             <dd className="dc-mono">{game.launchArgs || "—"}</dd>
-            <dt>Letzter Start</dt>
+            <dt>{t("Letzter Start")}</dt>
             <dd>{formatDateTime(game.lastPlayedAt)}</dd>
-            <dt>Spielzeit</dt>
+            <dt>{t("Spielzeit")}</dt>
             <dd>{stats ? formatPlaytime(stats.totalSecs) : "—"}</dd>
-            <dt>Spielzeit-Erfassung</dt>
+            <dt>{t("Spielzeit-Erfassung")}</dt>
             <dd className={untrackable ? "dc-warn-text" : undefined}>
-              {untrackable ? "Nicht möglich – Installationsordner oder Prozessname fehlt" : "Automatisch"}
+              {untrackable ? t("Nicht möglich – Installationsordner oder Prozessname fehlt") : t("Automatisch")}
             </dd>
           </dl>
         </Card>
@@ -201,51 +195,50 @@ function Profile({ game }: { game: Game }) {
         {musicOn && <GameMusicCard game={game} />}
 
         <Card
-          title="Statistiken"
+          title={t("Statistiken")}
           icon={<BarChart3 />}
           className="dc-profile-grid__wide"
           action={
             <Button size="sm" variant="secondary" icon={<Plus />} onClick={() => setAddingTime(true)}>
-              Spielzeit eintragen
-            </Button>
+              {t("Spielzeit eintragen")}</Button>
           }
         >
           {!stats || stats.sessionCount === 0 ? (
             <EmptyState
               compact
               icon={<BarChart3 />}
-              title="Noch keine Spielzeit"
+              title={t("Noch keine Spielzeit")}
               text={
                 untrackable
-                  ? "Dieses Spiel kann nicht automatisch erfasst werden. Trage unter „Bearbeiten“ den Installationsordner ein – oder Spielzeit von Hand."
-                  : "Starte das Spiel – die Spielzeit wird automatisch erfasst."
+                  ? t("Dieses Spiel kann nicht automatisch erfasst werden. Trage unter „Bearbeiten“ den Installationsordner ein – oder Spielzeit von Hand.")
+                  : t("Starte das Spiel – die Spielzeit wird automatisch erfasst.")
               }
             />
           ) : (
             <div className="dc-gamestats">
               <div className="dc-gamestats__numbers">
                 <div>
-                  <span>Gesamt</span>
+                  <span>{t("Gesamt")}</span>
                   <b>{formatPlaytime(stats.totalSecs)}</b>
                 </div>
                 <div>
-                  <span>Sitzungen</span>
+                  <span>{t("Sitzungen")}</span>
                   <b>{stats.sessionCount}</b>
                 </div>
                 <div>
-                  <span>Ø Sitzung</span>
+                  <span>{t("Ø Sitzung")}</span>
                   <b>{formatPlaytime(stats.avgSessionSecs)}</b>
                 </div>
                 <div>
-                  <span>Längste Sitzung</span>
+                  <span>{t("Längste Sitzung")}</span>
                   <b>{stats.longestSession ? formatPlaytime(stats.longestSession.durationSecs) : "—"}</b>
                 </div>
                 <div>
-                  <span>Diese Woche</span>
+                  <span>{t("Diese Woche")}</span>
                   <b>{formatPlaytime(stats.weekSecs)}</b>
                 </div>
                 <div>
-                  <span>Spieltage</span>
+                  <span>{t("Spieltage")}</span>
                   <b>{stats.daysPlayed}</b>
                 </div>
               </div>
@@ -262,13 +255,13 @@ function Profile({ game }: { game: Game }) {
       <GameFormDialog open={editing} game={game} onClose={() => setEditing(false)} />
       <ConfirmDialog
         open={confirmDelete}
-        title="Spiel entfernen?"
+        title={t("Spiel entfernen?")}
         message={
           stats && stats.totalSecs > 0
-            ? `„${game.name}“ wird mit Notizen, Einstellungen und der erfassten Spielzeit (${formatPlaytime(stats.totalSecs)}) aus DARKCORE entfernt. Die Spielzeit lässt sich danach nur über ein Backup zurückholen. Das Spiel selbst bleibt auf deinem PC installiert.`
-            : `„${game.name}“ wird mit Notizen und Einstellungen aus DARKCORE entfernt. Das Spiel selbst bleibt auf deinem PC installiert.`
+            ? t("„{name}“ wird mit Notizen, Einstellungen und der erfassten Spielzeit ({totalSecs}) aus DARKCORE entfernt. Die Spielzeit lässt sich danach nur über ein Backup zurückholen. Das Spiel selbst bleibt auf deinem PC installiert.", { name: game.name, totalSecs: formatPlaytime(stats.totalSecs) })
+            : t("„{name}“ wird mit Notizen und Einstellungen aus DARKCORE entfernt. Das Spiel selbst bleibt auf deinem PC installiert.", { name: game.name })
         }
-        confirmLabel="Entfernen"
+        confirmLabel={t("Entfernen")}
         onConfirm={deleteGame}
         onClose={() => setConfirmDelete(false)}
       />
@@ -317,13 +310,13 @@ function NotesCard({ game }: { game: Game }) {
     }, 700);
   };
 
-  const label = { idle: "", saving: "Speichert …", saved: "Gespeichert", error: "Fehler beim Speichern" }[status];
+  const label = { idle: "", saving: t("Speichert …"), saved: t("Gespeichert"), error: t("Fehler beim Speichern") }[status];
 
   return (
-    <Card title="Notizen" icon={<NotebookPen />} action={<span className="dc-savestate">{label}</span>}>
+    <Card title={t("Notizen")} icon={<NotebookPen />} action={<span className="dc-savestate">{label}</span>}>
       <textarea
         className="dc-input dc-notes"
-        placeholder="Taktiken, Crosshair-Codes, Erinnerungen … (wird automatisch gespeichert)"
+        placeholder={t("Taktiken, Crosshair-Codes, Erinnerungen … (wird automatisch gespeichert)")}
         value={text}
         maxLength={20000}
         onChange={(e) => onChange(e.target.value)}
@@ -361,7 +354,7 @@ function SettingsCard({ gameId }: { gameId: number }) {
       const normalized = clean.map((r) => ({ key: r.key.trim(), value: r.value.trim() }));
       setRows(normalized);
       setSaved(normalized);
-      toast.success("Einstellungen gespeichert");
+      toast.success(t("Einstellungen gespeichert"));
     } catch (e) {
       toast.error(errorText(e));
     }
@@ -369,41 +362,39 @@ function SettingsCard({ gameId }: { gameId: number }) {
 
   return (
     <Card
-      title="Persönliche Einstellungen"
+      title={t("Persönliche Einstellungen")}
       icon={<SlidersHorizontal />}
       action={
         dirty && (
           <Button size="sm" onClick={() => void save()}>
-            Speichern
-          </Button>
+            {t("Speichern")}</Button>
         )
       }
     >
       {!loading && rows.length === 0 && (
         <p className="dc-text-secondary dc-settings-hint">
-          Halte deine Spieleinstellungen fest – z. B. Sensitivität, DPI, Auflösung oder Keybinds.
-        </p>
+          {t("Halte deine Spieleinstellungen fest – z. B. Sensitivität, DPI, Auflösung oder Keybinds.")}</p>
       )}
       <div className="dc-kvedit">
         {rows.map((row, i) => (
           <div key={i} className="dc-kvedit__row">
             <input
               className="dc-input"
-              placeholder="Name (z. B. Sensitivität)"
+              placeholder={t("Name (z. B. Sensitivität)")}
               value={row.key}
               maxLength={60}
               onChange={(e) => update(i, { key: e.target.value })}
             />
             <input
               className="dc-input"
-              placeholder="Wert"
+              placeholder={t("Wert")}
               value={row.value}
               maxLength={500}
               onChange={(e) => update(i, { value: e.target.value })}
             />
             <button
               className="dc-iconbtn"
-              title="Entfernen"
+              title={t("Entfernen")}
               onClick={() => setRows((r) => r.filter((_, idx) => idx !== i))}
             >
               <X />
@@ -418,8 +409,7 @@ function SettingsCard({ gameId }: { gameId: number }) {
         disabled={rows.length >= 50}
         onClick={() => setRows((r) => [...r, { key: "", value: "" }])}
       >
-        Einstellung hinzufügen
-      </Button>
+        {t("Einstellung hinzufügen")}</Button>
     </Card>
   );
 }

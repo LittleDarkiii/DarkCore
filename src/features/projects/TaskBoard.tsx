@@ -9,6 +9,7 @@ import { toast } from "../../lib/store/toasts";
 import type { ProjectLabel, ProjectTask, TaskPriority, TaskStatus } from "../../lib/types";
 import { COLUMN_INFO, COLUMNS, dueState, dueText, PRIORITIES, PRIORITY_INFO, PROJECT_COLORS } from "./meta";
 import { checklistProgress, DUE_FILTERS, isFiltered, matchesTask, NO_FILTER, type DueFilter, type TaskFilter } from "./taskfilter";
+import { t } from "../../lib/i18n";
 
 interface Props {
   projectId: number;
@@ -28,15 +29,15 @@ export function TaskBoard({ projectId, tasks, labels, onChange, onLabelsChange }
   const [filter, setFilter] = useState<TaskFilter>(NO_FILTER);
   const [labelsOpen, setLabelsOpen] = useState(false);
 
-  const column = (s: TaskStatus) => tasks.filter((t) => t.status === s).sort(byPosition);
+  const column = (s: TaskStatus) => tasks.filter((task) => task.status === s).sort(byPosition);
   const labelById = new Map(labels.map((l) => [l.id, l]));
   const filtered = isFiltered(filter);
-  const visible = tasks.filter((t) => matchesTask(t, filter)).length;
+  const visible = tasks.filter((task) => matchesTask(task, filter)).length;
 
   /** Aufgabe in eine Spalte verschieben (optional vor eine andere Aufgabe). */
   async function move(taskId: number, to: TaskStatus, beforeId: number | null = null) {
     const ids = column(to)
-      .map((t) => t.id)
+      .map((task) => task.id)
       .filter((id) => id !== taskId);
     const at = beforeId === null ? ids.length : Math.max(0, ids.indexOf(beforeId));
     ids.splice(at, 0, taskId);
@@ -52,7 +53,7 @@ export function TaskBoard({ projectId, tasks, labels, onChange, onLabelsChange }
     if (!title) return;
     try {
       // Ein aktiver Label-Filter gilt gleich für die neue Aufgabe – sonst wäre sie sofort unsichtbar
-      const t = await api.taskCreate(projectId, {
+      const task = await api.taskCreate(projectId, {
         title,
         details: "",
         status: "todo",
@@ -60,7 +61,7 @@ export function TaskBoard({ projectId, tasks, labels, onChange, onLabelsChange }
         dueDate: null,
         labels: filter.label === "all" ? [] : [filter.label],
       });
-      onChange([...tasks, t]);
+      onChange([...tasks, task]);
       setDraft("");
     } catch (e) {
       toast.error(errorText(e));
@@ -78,12 +79,11 @@ export function TaskBoard({ projectId, tasks, labels, onChange, onLabelsChange }
 
   return (
     <>
-      <div className="dc-board-filter" role="group" aria-label="Aufgaben filtern">
+      <div className="dc-board-filter" role="group" aria-label={t("Aufgaben filtern")}>
         <Filter className="dc-board-filter__icon" aria-hidden />
-        <div className="dc-board-filter__prio" role="radiogroup" aria-label="Priorität">
+        <div className="dc-board-filter__prio" role="radiogroup" aria-label={t("Priorität")}>
           <button role="radio" aria-checked={filter.priority === "all"} className={filter.priority === "all" ? "is-on" : undefined} onClick={() => setFilter({ ...filter, priority: "all" })}>
-            Alle
-          </button>
+            {t("Alle")}</button>
           {PRIORITIES.map((p) => {
             const Icon = PRIORITY_INFO[p].icon;
             return (
@@ -100,7 +100,7 @@ export function TaskBoard({ projectId, tasks, labels, onChange, onLabelsChange }
             );
           })}
         </div>
-        <select className="dc-input dc-board-filter__due" aria-label="Fälligkeit" value={filter.due} onChange={(e) => setFilter({ ...filter, due: e.target.value as DueFilter })}>
+        <select className="dc-input dc-board-filter__due" aria-label={t("Fälligkeit")} value={filter.due} onChange={(e) => setFilter({ ...filter, due: e.target.value as DueFilter })}>
           {DUE_FILTERS.map((d) => (
             <option key={d.id} value={d.id}>
               {d.label}
@@ -108,7 +108,7 @@ export function TaskBoard({ projectId, tasks, labels, onChange, onLabelsChange }
           ))}
         </select>
         {labels.length > 0 && (
-          <div className="dc-board-filter__labels" role="radiogroup" aria-label="Label">
+          <div className="dc-board-filter__labels" role="radiogroup" aria-label={t("Label")}>
             {labels.map((l) => (
               <button
                 key={l.id}
@@ -128,22 +128,20 @@ export function TaskBoard({ projectId, tasks, labels, onChange, onLabelsChange }
         {filtered && (
           <>
             <span className="dc-board-filter__count">
-              {visible} von {tasks.length}
+              {t("{visible} von {total}", { visible, total: tasks.length })}
             </span>
             <Button size="sm" variant="ghost" icon={<X />} onClick={() => setFilter(NO_FILTER)}>
-              Filter zurücksetzen
-            </Button>
+              {t("Filter zurücksetzen")}</Button>
           </>
         )}
         <Button size="sm" variant="secondary" icon={<Tags />} onClick={() => setLabelsOpen(true)}>
-          Labels
-        </Button>
+          {t("Labels")}</Button>
       </div>
 
       <div className="dc-board">
         {COLUMNS.map((col, ci) => {
           const all = column(col);
-          const items = all.filter((t) => matchesTask(t, filter));
+          const items = all.filter((task) => matchesTask(task, filter));
           const ColIcon = COLUMN_INFO[col].icon;
           return (
             <section
@@ -173,26 +171,26 @@ export function TaskBoard({ projectId, tasks, labels, onChange, onLabelsChange }
                     void add();
                   }}
                 >
-                  <input className="dc-input" placeholder="Neue Aufgabe …" value={draft} maxLength={200} onChange={(e) => setDraft(e.target.value)} />
-                  <button className="dc-iconbtn" type="submit" title="Aufgabe hinzufügen" disabled={!draft.trim()}>
+                  <input className="dc-input" placeholder={t("Neue Aufgabe …")} value={draft} maxLength={200} onChange={(e) => setDraft(e.target.value)} />
+                  <button className="dc-iconbtn" type="submit" title={t("Aufgabe hinzufügen")} disabled={!draft.trim()}>
                     <Plus />
                   </button>
                 </form>
               )}
 
               <ul className="dc-board__list">
-                {items.map((t) => {
-                  const state = t.dueDate && t.status !== "done" ? dueState(t.dueDate) : null;
-                  const [checked, total] = checklistProgress(t);
-                  const taskLabels = t.labels.map((id) => labelById.get(id)).filter((l): l is ProjectLabel => !!l);
+                {items.map((task) => {
+                  const state = task.dueDate && task.status !== "done" ? dueState(task.dueDate) : null;
+                  const [checked, total] = checklistProgress(task);
+                  const taskLabels = task.labels.map((id) => labelById.get(id)).filter((l): l is ProjectLabel => !!l);
                   return (
                     <li
-                      key={t.id}
-                      className={["dc-task", `is-pr-${t.priority}`, dragId === t.id && "is-dragging", t.status === "done" && "is-done"].filter(Boolean).join(" ")}
+                      key={task.id}
+                      className={["dc-task", `is-pr-${task.priority}`, dragId === task.id && "is-dragging", task.status === "done" && "is-done"].filter(Boolean).join(" ")}
                       draggable
                       onDragStart={(e) => {
-                        setDragId(t.id);
-                        e.dataTransfer.setData("text/plain", String(t.id));
+                        setDragId(task.id);
+                        e.dataTransfer.setData("text/plain", String(task.id));
                         e.dataTransfer.effectAllowed = "move";
                       }}
                       onDragEnd={() => {
@@ -200,10 +198,10 @@ export function TaskBoard({ projectId, tasks, labels, onChange, onLabelsChange }
                         setOverCol(null);
                       }}
                       onDragOver={(e) => e.preventDefault()}
-                      onDrop={(e) => onDrop(e, col, t.id)}
+                      onDrop={(e) => onDrop(e, col, task.id)}
                     >
-                      <button className="dc-task__main" onClick={() => setEditing(t)} aria-label={`${t.title} bearbeiten`}>
-                        <b>{t.title}</b>
+                      <button className="dc-task__main" onClick={() => setEditing(task)} aria-label={t("{title} bearbeiten", { title: task.title })}>
+                        <b>{task.title}</b>
                         {taskLabels.length > 0 && (
                           <span className="dc-task__labels">
                             {taskLabels.map((l) => (
@@ -215,37 +213,37 @@ export function TaskBoard({ projectId, tasks, labels, onChange, onLabelsChange }
                           </span>
                         )}
                         <span className="dc-task__meta">
-                          <PriorityTag priority={t.priority} />
-                          {t.dueDate && (
-                            <span className={state ? `dc-task__due is-${state}` : "dc-task__due"} title={`Fällig am ${t.dueDate.split("-").reverse().join(".")}`}>
-                              <CalendarClock /> {t.status === "done" ? t.dueDate.split("-").reverse().join(".") : dueText(t.dueDate)}
+                          <PriorityTag priority={task.priority} />
+                          {task.dueDate && (
+                            <span className={state ? `dc-task__due is-${state}` : "dc-task__due"} title={t("Fällig am {value}", { value: task.dueDate.split("-").reverse().join(".") })}>
+                              <CalendarClock /> {task.status === "done" ? task.dueDate.split("-").reverse().join(".") : dueText(task.dueDate)}
                             </span>
                           )}
                           {total > 0 && (
-                            <span className={`dc-task__check${checked === total ? " is-complete" : ""}`} title={`Checkliste: ${checked} von ${total} erledigt`}>
+                            <span className={`dc-task__check${checked === total ? " is-complete" : ""}`} title={t("Checkliste: {checked} von {total} erledigt", { checked, total })}>
                               <ListChecks /> {checked}/{total}
                             </span>
                           )}
-                          {t.details.trim() && (
-                            <span className="dc-task__hasdetails" title="Hat eine Beschreibung">
+                          {task.details.trim() && (
+                            <span className="dc-task__hasdetails" title={t("Hat eine Beschreibung")}>
                               <NotebookText />
                             </span>
                           )}
                         </span>
                       </button>
-                      {t.details.trim() && (
+                      {task.details.trim() && (
                         <div className="dc-task__details" role="tooltip">
-                          {t.details.trim()}
+                          {task.details.trim()}
                         </div>
                       )}
                       <span className="dc-task__move">
                         {ci > 0 && (
-                          <button className="dc-iconbtn" title={`Nach „${COLUMN_INFO[COLUMNS[ci - 1]].label}“`} onClick={() => void move(t.id, COLUMNS[ci - 1])}>
+                          <button className="dc-iconbtn" title={t("Nach „{label}“", { label: COLUMN_INFO[COLUMNS[ci - 1]].label })} onClick={() => void move(task.id, COLUMNS[ci - 1])}>
                             <ArrowLeft />
                           </button>
                         )}
                         {ci < COLUMNS.length - 1 && (
-                          <button className="dc-iconbtn" title={`Nach „${COLUMN_INFO[COLUMNS[ci + 1]].label}“`} onClick={() => void move(t.id, COLUMNS[ci + 1])}>
+                          <button className="dc-iconbtn" title={t("Nach „{label}“", { label: COLUMN_INFO[COLUMNS[ci + 1]].label })} onClick={() => void move(task.id, COLUMNS[ci + 1])}>
                             <ArrowRight />
                           </button>
                         )}
@@ -254,7 +252,7 @@ export function TaskBoard({ projectId, tasks, labels, onChange, onLabelsChange }
                   );
                 })}
                 {items.length === 0 && (
-                  <li className="dc-board__empty">{filtered && all.length > 0 ? "Nichts passt zum Filter" : col === "todo" ? "Keine offenen Aufgaben" : "Hierher ziehen"}</li>
+                  <li className="dc-board__empty">{filtered && all.length > 0 ? t("Nichts passt zum Filter") : col === "todo" ? t("Keine offenen Aufgaben") : t("Hierher ziehen")}</li>
                 )}
               </ul>
             </section>
@@ -265,7 +263,7 @@ export function TaskBoard({ projectId, tasks, labels, onChange, onLabelsChange }
           task={editing}
           labels={labels}
           onClose={() => setEditing(null)}
-          onSaved={(t) => onChange(tasks.map((x) => (x.id === t.id ? t : x)))}
+          onSaved={(task) => onChange(tasks.map((x) => (x.id === task.id ? task : x)))}
           onDeleted={(id) => onChange(tasks.filter((x) => x.id !== id))}
           onManageLabels={() => setLabelsOpen(true)}
         />
@@ -279,7 +277,7 @@ export function TaskBoard({ projectId, tasks, labels, onChange, onLabelsChange }
             // gelöschte Labels aus Aufgaben und Filter entfernen
             const ids = new Set(next.map((l) => l.id));
             if (filter.label !== "all" && !ids.has(filter.label)) setFilter({ ...filter, label: "all" });
-            if (tasks.some((t) => t.labels.some((id) => !ids.has(id)))) onChange(tasks.map((t) => ({ ...t, labels: t.labels.filter((id) => ids.has(id)) })));
+            if (tasks.some((task) => task.labels.some((id) => !ids.has(id)))) onChange(tasks.map((task) => ({ ...task, labels: task.labels.filter((id) => ids.has(id)) })));
           }}
         />
       </div>
@@ -304,7 +302,7 @@ function TaskDialog({
   task: ProjectTask | null;
   labels: ProjectLabel[];
   onClose: () => void;
-  onSaved: (t: ProjectTask) => void;
+  onSaved: (task: ProjectTask) => void;
   onDeleted: (id: number) => void;
   onManageLabels: () => void;
 }) {
@@ -370,32 +368,29 @@ function TaskDialog({
     <>
       <Modal
         open={task !== null}
-        title="Aufgabe"
+        title={t("Aufgabe")}
         onClose={onClose}
         width={560}
         footer={
           <>
             <Button variant="ghost" icon={<Trash2 />} onClick={() => setConfirm(true)}>
-              Löschen
-            </Button>
+              {t("Löschen")}</Button>
             <span style={{ flex: 1 }} />
             <Button variant="ghost" onClick={onClose}>
-              Abbrechen
-            </Button>
+              {t("Abbrechen")}</Button>
             <Button onClick={() => void save()} disabled={!title.trim()}>
-              Speichern
-            </Button>
+              {t("Speichern")}</Button>
           </>
         }
       >
         <div className="dc-prj-form">
-          <Field label="Aufgabe" required>
+          <Field label={t("Aufgabe")} required>
             <input className="dc-input" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
           </Field>
-          <Field label="Details" hint="Optional">
+          <Field label={t("Details")} hint={t("Optional")}>
             <textarea className="dc-input dc-prj-desc" value={details} maxLength={2000} onChange={(e) => setDetails(e.target.value)} />
           </Field>
-          <Field label={items.length ? `Checkliste (${doneCount}/${items.length})` : "Checkliste"} hint="Optional – Teilschritte zum Abhaken">
+          <Field label={items.length ? t("Checkliste ({doneCount}/{length})", { doneCount, length: items.length }) : t("Checkliste")} hint={t("Optional – Teilschritte zum Abhaken")}>
             <div className="dc-checklist">
               {items.length > 0 && (
                 <div className="dc-checklist__bar" aria-hidden>
@@ -410,7 +405,7 @@ function TaskDialog({
                       role="checkbox"
                       aria-checked={it.done}
                       className="dc-checklist__box"
-                      title={it.done ? "Als offen markieren" : "Abhaken"}
+                      title={it.done ? t("Als offen markieren") : t("Abhaken")}
                       onClick={() => setItems(items.map((x, i) => (i === idx ? { ...x, done: !x.done } : x)))}
                     >
                       {it.done && <Check />}
@@ -419,10 +414,10 @@ function TaskDialog({
                       className="dc-input"
                       value={it.text}
                       maxLength={200}
-                      aria-label={`Punkt ${idx + 1}`}
+                      aria-label={t("Punkt {value}", { value: idx + 1 })}
                       onChange={(e) => setItems(items.map((x, i) => (i === idx ? { ...x, text: e.target.value } : x)))}
                     />
-                    <button type="button" className="dc-iconbtn" title="Punkt entfernen" onClick={() => setItems(items.filter((_, i) => i !== idx))}>
+                    <button type="button" className="dc-iconbtn" title={t("Punkt entfernen")} onClick={() => setItems(items.filter((_, i) => i !== idx))}>
                       <X />
                     </button>
                   </li>
@@ -431,7 +426,7 @@ function TaskDialog({
               <div className="dc-checklist__add">
                 <input
                   className="dc-input"
-                  placeholder={items.length >= 30 ? "Höchstens 30 Punkte" : "Neuer Punkt … (Enter)"}
+                  placeholder={items.length >= 30 ? t("Höchstens 30 Punkte") : t("Neuer Punkt … (Enter)")}
                   value={newItem}
                   maxLength={200}
                   disabled={items.length >= 30}
@@ -443,13 +438,13 @@ function TaskDialog({
                     }
                   }}
                 />
-                <button type="button" className="dc-iconbtn" title="Punkt hinzufügen" disabled={!newItem.trim() || items.length >= 30} onClick={addItem}>
+                <button type="button" className="dc-iconbtn" title={t("Punkt hinzufügen")} disabled={!newItem.trim() || items.length >= 30} onClick={addItem}>
                   <Plus />
                 </button>
               </div>
             </div>
           </Field>
-          <Field label="Labels" hint={labels.length ? undefined : "Lege zuerst Labels für dieses Projekt an."}>
+          <Field label={t("Labels")} hint={labels.length ? undefined : t("Lege zuerst Labels für dieses Projekt an.")}>
             <div className="dc-labelpick">
               {labels.map((l) => (
                 <button
@@ -467,12 +462,11 @@ function TaskDialog({
                 </button>
               ))}
               <Button size="sm" variant="ghost" icon={<Tags />} onClick={onManageLabels}>
-                Labels verwalten
-              </Button>
+                {t("Labels verwalten")}</Button>
             </div>
           </Field>
-          <Field label="Spalte">
-            <div className="dc-prj-statuspick is-3" role="radiogroup" aria-label="Spalte">
+          <Field label={t("Spalte")}>
+            <div className="dc-prj-statuspick is-3" role="radiogroup" aria-label={t("Spalte")}>
               {COLUMNS.map((c) => {
                 const Icon = COLUMN_INFO[c].icon;
                 return (
@@ -484,8 +478,8 @@ function TaskDialog({
               })}
             </div>
           </Field>
-          <Field label="Priorität">
-            <div className="dc-prj-statuspick is-3" role="radiogroup" aria-label="Priorität">
+          <Field label={t("Priorität")}>
+            <div className="dc-prj-statuspick is-3" role="radiogroup" aria-label={t("Priorität")}>
               {PRIORITIES.map((p) => {
                 const Icon = PRIORITY_INFO[p].icon;
                 return (
@@ -497,15 +491,15 @@ function TaskDialog({
               })}
             </div>
           </Field>
-          <Field label="Fällig am" hint="Optional">
+          <Field label={t("Fällig am")} hint={t("Optional")}>
             <input className="dc-input" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
           </Field>
         </div>
       </Modal>
       <ConfirmDialog
         open={confirm}
-        title="Aufgabe löschen?"
-        message={task ? `„${task.title}“ wird gelöscht.` : ""}
+        title={t("Aufgabe löschen?")}
+        message={task ? t("„{title}“ wird gelöscht.", { title: task.title }) : ""}
         onConfirm={async () => {
           if (!task) return;
           try {
@@ -577,17 +571,16 @@ function LabelsDialog({
   return (
     <Modal
       open={open}
-      title="Labels"
+      title={t("Labels")}
       onClose={onClose}
       width={560}
       footer={
         <Button variant="secondary" onClick={onClose}>
-          Fertig
-        </Button>
+          {t("Fertig")}</Button>
       }
     >
       <div className="dc-labels-edit">
-        {labels.length === 0 && <p className="dc-muted">Labels ordnen Aufgaben – z. B. „Texturen“, „Bug“, „Schnitt“. Jedes Projekt hat eigene.</p>}
+        {labels.length === 0 && <p className="dc-muted">{t("Labels ordnen Aufgaben – z. B. „Texturen“, „Bug“, „Schnitt“. Jedes Projekt hat eigene.")}</p>}
         <ul>
           {labels.map((l) => (
             <li key={l.id}>
@@ -598,13 +591,13 @@ function LabelsDialog({
                 className="dc-input"
                 value={names[l.id] ?? l.name}
                 maxLength={30}
-                aria-label="Name des Labels"
+                aria-label={t("Name des Labels")}
                 onChange={(e) => setNames({ ...names, [l.id]: e.target.value })}
                 onBlur={(e) => void update(l, { name: e.target.value })}
                 onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
               />
               <ColorDots value={l.color} onPick={(c) => void update(l, { color: c })} />
-              <button className="dc-iconbtn" title="Label löschen (wird aus allen Aufgaben entfernt)" onClick={() => void remove(l)}>
+              <button className="dc-iconbtn" title={t("Label löschen (wird aus allen Aufgaben entfernt)")} onClick={() => void remove(l)}>
                 <Trash2 />
               </button>
             </li>
@@ -617,11 +610,10 @@ function LabelsDialog({
             if (name.trim()) void create();
           }}
         >
-          <input className="dc-input" placeholder="Neues Label …" value={name} maxLength={30} onChange={(e) => setName(e.target.value)} disabled={labels.length >= 20} />
+          <input className="dc-input" placeholder={t("Neues Label …")} value={name} maxLength={30} onChange={(e) => setName(e.target.value)} disabled={labels.length >= 20} />
           <ColorDots value={color} onPick={setColor} />
           <Button size="sm" type="submit" icon={<Plus />} disabled={!name.trim() || labels.length >= 20}>
-            Anlegen
-          </Button>
+            {t("Anlegen")}</Button>
         </form>
       </div>
     </Modal>
@@ -630,7 +622,7 @@ function LabelsDialog({
 
 function ColorDots({ value, onPick }: { value: string; onPick: (c: string) => void }) {
   return (
-    <span className="dc-colordots" role="radiogroup" aria-label="Farbe">
+    <span className="dc-colordots" role="radiogroup" aria-label={t("Farbe")}>
       {PROJECT_COLORS.map((c) => (
         <button key={c} type="button" role="radio" aria-checked={value.toLowerCase() === c.toLowerCase()} aria-label={c} style={{ background: c }} onClick={() => onPick(c)} />
       ))}
@@ -641,7 +633,7 @@ function ColorDots({ value, onPick }: { value: string; onPick: (c: string) => vo
 function PriorityTag({ priority }: { priority: TaskPriority }) {
   const { label, icon: Icon } = PRIORITY_INFO[priority];
   return (
-    <span className={`dc-task__prio is-pr-${priority}`} title={`Priorität: ${label}`}>
+    <span className={`dc-task__prio is-pr-${priority}`} title={t("Priorität: {label}", { label })}>
       <Icon aria-hidden />
       {label}
     </span>

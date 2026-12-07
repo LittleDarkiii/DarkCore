@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 // Schriftarten der Oberfläche (Customization Studio).
 // Einstellung „ui.font“:
 //   preset:<id>     – mitgelieferter Schriftstil (Überschrift + Text, offline)
@@ -20,12 +21,12 @@ export interface FontPreset {
 
 /** Mitgelieferte Schriftstile – alle unter freier Lizenz (SIL OFL / Apache), Dateien aus @fontsource. */
 export const FONT_PRESETS: FontPreset[] = [
-  { id: "darkcore", name: "DARKCORE", description: "Standard: Oxanium für Überschriften, Inter für Text", display: '"Oxanium Variable"', ui: '"Inter Variable"' },
-  { id: "clean", name: "Klar", description: "Inter überall – ruhig und gut lesbar", display: '"Inter Variable"', ui: '"Inter Variable"' },
-  { id: "scifi", name: "Sci-Fi", description: "Orbitron für Überschriften, Exo 2 für Text", display: '"Orbitron Variable"', ui: '"Exo 2 Variable"' },
-  { id: "tech", name: "Tech", description: "Rajdhani für Überschriften, Roboto für Text", display: '"Rajdhani"', ui: '"Roboto Variable"' },
-  { id: "sport", name: "Sport", description: "Exo 2 überall – dynamisch", display: '"Exo 2 Variable"', ui: '"Exo 2 Variable"' },
-  { id: "edge", name: "Kantig", description: "Chakra Petch für Überschriften, Inter für Text", display: '"Chakra Petch"', ui: '"Inter Variable"' },
+  { id: "darkcore", name: "DARKCORE", description: t("Standard: Oxanium für Überschriften, Inter für Text"), display: '"Oxanium Variable"', ui: '"Inter Variable"' },
+  { id: "clean", name: t("Klar"), description: t("Inter überall – ruhig und gut lesbar"), display: '"Inter Variable"', ui: '"Inter Variable"' },
+  { id: "scifi", name: "Sci-Fi", description: t("Orbitron für Überschriften, Exo 2 für Text"), display: '"Orbitron Variable"', ui: '"Exo 2 Variable"' },
+  { id: "tech", name: "Tech", description: t("Rajdhani für Überschriften, Roboto für Text"), display: '"Rajdhani"', ui: '"Roboto Variable"' },
+  { id: "sport", name: "Sport", description: t("Exo 2 überall – dynamisch"), display: '"Exo 2 Variable"', ui: '"Exo 2 Variable"' },
+  { id: "edge", name: t("Kantig"), description: t("Chakra Petch für Überschriften, Inter für Text"), display: '"Chakra Petch"', ui: '"Inter Variable"' },
 ];
 
 /** Name, unter dem eine eigene Schriftdatei registriert wird. */

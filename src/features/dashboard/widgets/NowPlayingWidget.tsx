@@ -7,6 +7,7 @@ import { NowPlayingCard } from "../../music/NowPlaying";
 import { musicRange } from "../../music/range";
 import { useMusicNow } from "../../music/useMusicNow";
 import "../../music/music.css";
+import { t } from "../../../lib/i18n";
 
 export function NowPlayingWidget() {
   const now = useMusicNow();
@@ -27,10 +28,9 @@ export function NowPlayingWidget() {
     <div className="dc-nowwidget">
       <NowPlayingCard now={now} compact />
       <span className="dc-nowwidget__foot">
-        {today != null && <span className="dc-nowwidget__today">Heute gehört: {formatPlaytime(today)}</span>}
+        {today != null && <span className="dc-nowwidget__today">{t("Heute gehört: {today}", { today: formatPlaytime(today) })}</span>}
         <Link to="/music" className="dc-nowwidget__link">
-          Zur Musik →
-        </Link>
+          {t("Zur Musik →")}</Link>
       </span>
     </div>
   );

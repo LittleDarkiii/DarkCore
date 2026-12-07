@@ -8,8 +8,9 @@ import { errorText, formatBytes, formatDateTime } from "../../lib/format";
 import { useSetting, useSettings } from "../../lib/store/settings";
 import { toast } from "../../lib/store/toasts";
 import type { BackupInfo, BackupManifest } from "../../lib/types";
+import { t } from "../../lib/i18n";
 
-const KIND_LABEL = { manual: "Manuell", auto: "Automatisch", safety: "Vor Wiederherstellung", update: "Vor Update" };
+const KIND_LABEL = { manual: t("Manuell"), auto: t("Automatisch"), safety: t("Vor Wiederherstellung"), update: t("Vor Update") };
 
 export function BackupCard() {
   const [backups, setBackups] = useState<BackupInfo[]>([]);
@@ -37,7 +38,7 @@ export function BackupCard() {
     setCreating(true);
     try {
       const b = await api.createBackup();
-      toast.success(`Backup erstellt (${formatBytes(b.size)})`);
+      toast.success(t("Backup erstellt ({size})", { size: formatBytes(b.size) }));
       void load();
     } catch (e) {
       toast.error(errorText(e));
@@ -47,18 +48,18 @@ export function BackupCard() {
   }
 
   async function exportBackup(b: BackupInfo) {
-    const target = await saveDialog({ title: "Backup speichern unter", defaultPath: b.fileName, filters: [{ name: "DARKCORE-Backup", extensions: ["zip"] }] });
+    const target = await saveDialog({ title: t("Backup speichern unter"), defaultPath: b.fileName, filters: [{ name: "DARKCORE-Backup", extensions: ["zip"] }] });
     if (!target) return;
     try {
       await api.exportBackup(b.fileName, target);
-      toast.success("Backup gespeichert");
+      toast.success(t("Backup gespeichert"));
     } catch (e) {
       toast.error(errorText(e));
     }
   }
 
   async function restoreFromFile() {
-    const path = await openDialog({ title: "Backup wählen", multiple: false, filters: [{ name: "DARKCORE-Backup", extensions: ["zip"] }] });
+    const path = await openDialog({ title: t("Backup wählen"), multiple: false, filters: [{ name: "DARKCORE-Backup", extensions: ["zip"] }] });
     if (typeof path !== "string") return;
     try {
       setToRestore({ source: path, manifest: await api.inspectBackup(path) });
@@ -94,44 +95,40 @@ export function BackupCard() {
 
   return (
     <Card
-      title="Datensicherung"
+      title={t("Datensicherung")}
       icon={<Archive />}
       className="dc-settings__wide"
       action={
         <div className="dc-row-gap">
-          <button className="dc-iconbtn" title="Backup-Ordner öffnen" onClick={() => void api.openBackupFolder().catch((e) => toast.error(errorText(e)))}>
+          <button className="dc-iconbtn" title={t("Backup-Ordner öffnen")} onClick={() => void api.openBackupFolder().catch((e) => toast.error(errorText(e)))}>
             <FolderOpen />
           </button>
           <Button size="sm" variant="secondary" icon={<Upload />} onClick={() => void restoreFromFile()} disabled={!isTauri()}>
-            Aus Datei wiederherstellen
-          </Button>
+            {t("Aus Datei wiederherstellen")}</Button>
           <Button size="sm" icon={creating ? <Loader2 className="dc-spin" /> : <Plus />} onClick={() => void create()} disabled={creating || !isTauri()}>
-            Backup erstellen
-          </Button>
+            {t("Backup erstellen")}</Button>
         </div>
       }
     >
       <p className="dc-muted">
-        Ein Backup enthält deine komplette Bibliothek, Spielzeiten, Notizen, Einstellungen, Layouts, Verläufe und Cover als
-        eine ZIP-Datei. Speichere wichtige Backups zusätzlich an einem anderen Ort (USB-Stick, Cloud-Ordner).
-      </p>
+        {t("Ein Backup enthält deine komplette Bibliothek, Spielzeiten, Notizen, Einstellungen, Layouts, Verläufe und Cover als eine ZIP-Datei. Speichere wichtige Backups zusätzlich an einem anderen Ort (USB-Stick, Cloud-Ordner).")}</p>
       <Toggle
         checked={auto}
         onChange={(v) => void setSetting("backup.auto", v ? "1" : "0")}
-        label="Täglich automatisch sichern (die letzten 7 automatischen Backups werden aufbewahrt)"
+        label={t("Täglich automatisch sichern (die letzten 7 automatischen Backups werden aufbewahrt)")}
       />
 
       {backups.length === 0 ? (
-        <p className="dc-muted">Noch keine Backups vorhanden.</p>
+        <p className="dc-muted">{t("Noch keine Backups vorhanden.")}</p>
       ) : (
         <table className="dc-table">
           <thead>
             <tr>
-              <th>Erstellt</th>
-              <th>Art</th>
-              <th>Inhalt</th>
-              <th>Größe</th>
-              <th aria-label="Aktionen" />
+              <th>{t("Erstellt")}</th>
+              <th>{t("Art")}</th>
+              <th>{t("Inhalt")}</th>
+              <th>{t("Größe")}</th>
+              <th aria-label={t("Aktionen")} />
             </tr>
           </thead>
           <tbody>
@@ -142,17 +139,17 @@ export function BackupCard() {
                   <span className="dc-chip">{KIND_LABEL[b.kind] ?? b.kind}</span>
                 </td>
                 <td className="dc-table__muted">
-                  {b.games} Spiele · {b.sessions} Sitzungen · v{b.appVersion}
+                  {t("{games} Spiele · {sessions} Sitzungen · v{appVersion}", { games: b.games, sessions: b.sessions, appVersion: b.appVersion })}
                 </td>
                 <td className="dc-table__num">{formatBytes(b.size)}</td>
                 <td className="dc-table__actions dc-backup__actions">
-                  <button className="dc-iconbtn" title="Wiederherstellen" onClick={() => setToRestore({ source: b.fileName, manifest: b })}>
+                  <button className="dc-iconbtn" title={t("Wiederherstellen")} onClick={() => setToRestore({ source: b.fileName, manifest: b })}>
                     <RotateCcw />
                   </button>
-                  <button className="dc-iconbtn" title="Speichern unter …" onClick={() => void exportBackup(b)}>
+                  <button className="dc-iconbtn" title={t("Speichern unter …")} onClick={() => void exportBackup(b)}>
                     <Download />
                   </button>
-                  <button className="dc-iconbtn" title="Löschen" onClick={() => setToDelete(b)}>
+                  <button className="dc-iconbtn" title={t("Löschen")} onClick={() => setToDelete(b)}>
                     <Trash2 />
                   </button>
                 </td>
@@ -164,11 +161,11 @@ export function BackupCard() {
 
       <ConfirmDialog
         open={toRestore != null}
-        title="Backup wiederherstellen?"
-        confirmLabel="Wiederherstellen"
+        title={t("Backup wiederherstellen?")}
+        confirmLabel={t("Wiederherstellen")}
         message={
           toRestore
-            ? `Stand vom ${formatDateTime(toRestore.manifest.createdAt)} mit ${toRestore.manifest.games} Spielen und ${toRestore.manifest.sessions} Sitzungen. Deine aktuellen Daten werden dadurch ersetzt – vorher sichert DARKCORE sie automatisch als „Vor Wiederherstellung“-Backup. Danach ist ein Neustart nötig.`
+            ? t("Stand vom {createdAt} mit {games} Spielen und {sessions} Sitzungen. Deine aktuellen Daten werden dadurch ersetzt – vorher sichert DARKCORE sie automatisch als „Vor Wiederherstellung“-Backup. Danach ist ein Neustart nötig.", { createdAt: formatDateTime(toRestore.manifest.createdAt), games: toRestore.manifest.games, sessions: toRestore.manifest.sessions })
             : ""
         }
         onConfirm={confirmRestore}
@@ -176,18 +173,18 @@ export function BackupCard() {
       />
       <ConfirmDialog
         open={toDelete != null}
-        title="Backup löschen?"
-        message={toDelete ? `${toDelete.fileName} wird endgültig gelöscht.` : ""}
+        title={t("Backup löschen?")}
+        message={toDelete ? t("{fileName} wird endgültig gelöscht.", { fileName: toDelete.fileName }) : ""}
         onConfirm={remove}
         onClose={() => setToDelete(null)}
       />
       <Modal
         open={restartReady}
-        title="Bereit zur Wiederherstellung"
+        title={t("Bereit zur Wiederherstellung")}
         onClose={() => {
           void api.cancelRestore();
           setRestartReady(false);
-          toast.info("Wiederherstellung abgebrochen");
+          toast.info(t("Wiederherstellung abgebrochen"));
         }}
         width={460}
         footer={
@@ -197,19 +194,16 @@ export function BackupCard() {
               onClick={() => {
                 void api.cancelRestore();
                 setRestartReady(false);
-                toast.info("Wiederherstellung abgebrochen");
+                toast.info(t("Wiederherstellung abgebrochen"));
               }}
             >
-              Abbrechen
-            </Button>
-            <Button onClick={() => void api.restartApp()}>Jetzt neu starten</Button>
+              {t("Abbrechen")}</Button>
+            <Button onClick={() => void api.restartApp()}>{t("Jetzt neu starten")}</Button>
           </>
         }
       >
         <p className="dc-muted">
-          Das Backup wurde geprüft und ist bereit. Beim Neustart übernimmt DARKCORE die Daten. Dein bisheriger Stand ist als
-          „Vor Wiederherstellung“-Backup gesichert.
-        </p>
+          {t("Das Backup wurde geprüft und ist bereit. Beim Neustart übernimmt DARKCORE die Daten. Dein bisheriger Stand ist als „Vor Wiederherstellung“-Backup gesichert.")}</p>
       </Modal>
     </Card>
   );

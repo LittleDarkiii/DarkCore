@@ -10,6 +10,7 @@ import { toast } from "../../lib/store/toasts";
 import type { Game, GameInput } from "../../lib/types";
 import { CoverSearchDialog } from "./CoverSearchDialog";
 import { GameCover } from "./GameCover";
+import { t } from "../../lib/i18n";
 
 interface GameFormDialogProps {
   open: boolean;
@@ -69,9 +70,9 @@ export function GameFormDialog({ open, game, onClose, onSaved }: GameFormDialogP
 
   async function pickExe() {
     const path = await openDialog({
-      title: "Ausführbare Datei wählen",
+      title: t("Ausführbare Datei wählen"),
       multiple: false,
-      filters: [{ name: "Programme & Verknüpfungen", extensions: ["exe", "lnk", "url", "bat"] }],
+      filters: [{ name: t("Programme & Verknüpfungen"), extensions: ["exe", "lnk", "url", "bat"] }],
     });
     if (typeof path !== "string") return;
     const { dir, stem } = splitPath(path);
@@ -92,7 +93,7 @@ export function GameFormDialog({ open, game, onClose, onSaved }: GameFormDialogP
         if (cover) {
           patch({ coverFile: cover.file });
           setCoverPath(cover.path);
-          toast.info("Cover aus deiner Steam-Bibliothek übernommen");
+          toast.info(t("Cover aus deiner Steam-Bibliothek übernommen"));
         }
       } catch {
         // Kein Cover gefunden – kein Problem, Nutzer kann manuell wählen.
@@ -101,15 +102,15 @@ export function GameFormDialog({ open, game, onClose, onSaved }: GameFormDialogP
   }
 
   async function pickFolder() {
-    const path = await openDialog({ title: "Installationsordner wählen", directory: true, multiple: false });
+    const path = await openDialog({ title: t("Installationsordner wählen"), directory: true, multiple: false });
     if (typeof path === "string") patch({ installPath: path });
   }
 
   async function pickCover() {
     const path = await openDialog({
-      title: "Cover-Bild wählen",
+      title: t("Cover-Bild wählen"),
       multiple: false,
-      filters: [{ name: "Bilder", extensions: ["png", "jpg", "jpeg", "webp", "gif"] }],
+      filters: [{ name: t("Bilder"), extensions: ["png", "jpg", "jpeg", "webp", "gif"] }],
     });
     if (typeof path !== "string") return;
     try {
@@ -123,13 +124,13 @@ export function GameFormDialog({ open, game, onClose, onSaved }: GameFormDialogP
 
   async function save() {
     if (!form.name.trim()) {
-      toast.error("Bitte einen Spielnamen eingeben");
+      toast.error(t("Bitte einen Spielnamen eingeben"));
       return;
     }
     setSaving(true);
     try {
       const saved = game ? await update(game.id, form) : await create(form);
-      toast.success(game ? "Änderungen gespeichert" : `${saved.name} hinzugefügt`);
+      toast.success(game ? t("Änderungen gespeichert") : t("{name} hinzugefügt", { name: saved.name }));
       onSaved?.(saved);
       onClose();
     } catch (e) {
@@ -142,16 +143,15 @@ export function GameFormDialog({ open, game, onClose, onSaved }: GameFormDialogP
   return (
     <Modal
       open={open}
-      title={game ? "Spiel bearbeiten" : "Spiel hinzufügen"}
+      title={game ? t("Spiel bearbeiten") : t("Spiel hinzufügen")}
       onClose={onClose}
       width={760}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Abbrechen
-          </Button>
+            {t("Abbrechen")}</Button>
           <Button onClick={() => void save()} disabled={saving}>
-            {game ? "Speichern" : "Hinzufügen"}
+            {game ? t("Speichern") : t("Hinzufügen")}
           </Button>
         </>
       }
@@ -172,17 +172,16 @@ export function GameFormDialog({ open, game, onClose, onSaved }: GameFormDialogP
             disabled={!form.name.trim() && !form.exePath}
             onClick={() => setSearchingCover(true)}
           >
-            Automatisch suchen
-          </Button>
+            {t("Automatisch suchen")}</Button>
           <div className="dc-gameform__coveractions">
             <Button size="sm" variant="secondary" icon={<ImagePlus />} onClick={() => void pickCover()}>
-              {coverPath ? "Eigenes Bild" : "Cover wählen"}
+              {coverPath ? t("Eigenes Bild") : t("Cover wählen")}
             </Button>
             {coverPath && (
               <button
                 type="button"
                 className="dc-iconbtn"
-                title="Cover entfernen"
+                title={t("Cover entfernen")}
                 onClick={() => {
                   patch({ coverFile: null });
                   setCoverPath(null);
@@ -195,7 +194,7 @@ export function GameFormDialog({ open, game, onClose, onSaved }: GameFormDialogP
         </div>
 
         <div className="dc-gameform__fields">
-          <Field label="Spielname" required>
+          <Field label={t("Spielname")} required>
             <input
               className="dc-input"
               autoFocus
@@ -205,34 +204,33 @@ export function GameFormDialog({ open, game, onClose, onSaved }: GameFormDialogP
             />
           </Field>
 
-          <Field label="Ausführbare Datei" hint="EXE, Verknüpfung (.lnk/.url) oder Skript. Wird beim Klick auf „Spielen“ gestartet.">
+          <Field label={t("Ausführbare Datei")} hint={t("EXE, Verknüpfung (.lnk/.url) oder Skript. Wird beim Klick auf „Spielen“ gestartet.")}>
             <div className="dc-field__row">
               <input
                 className="dc-input"
                 value={form.exePath}
-                placeholder="C:\Spiele\MeinSpiel\Spiel.exe"
+                placeholder={t("C:\\Spiele\\MeinSpiel\\Spiel.exe")}
                 onChange={(e) => patch({ exePath: e.target.value })}
               />
               <Button variant="secondary" icon={<FileSearch />} onClick={() => void pickExe()}>
-                Durchsuchen
-              </Button>
+                {t("Durchsuchen")}</Button>
             </div>
           </Field>
 
           <div className="dc-gameform__row">
-            <Field label="Installationspfad">
+            <Field label={t("Installationspfad")}>
               <div className="dc-field__row">
                 <input
                   className="dc-input"
                   value={form.installPath}
                   onChange={(e) => patch({ installPath: e.target.value })}
                 />
-                <button type="button" className="dc-iconbtn dc-iconbtn--boxed" title="Ordner wählen" onClick={() => void pickFolder()}>
+                <button type="button" className="dc-iconbtn dc-iconbtn--boxed" title={t("Ordner wählen")} onClick={() => void pickFolder()}>
                   <FolderOpen />
                 </button>
               </div>
             </Field>
-            <Field label="Startparameter" hint="Optional, z. B. -windowed">
+            <Field label={t("Startparameter")} hint={t("Optional, z. B. -windowed")}>
               <input
                 className="dc-input"
                 value={form.launchArgs}
@@ -243,28 +241,28 @@ export function GameFormDialog({ open, game, onClose, onSaved }: GameFormDialogP
           </div>
 
           <Field
-            label="Prozessname (optional)"
-            hint="Für die Spielzeit-Erfassung. Normalerweise nicht nötig: DARKCORE erkennt jedes Programm aus dem Installationsordner. Nur angeben, wenn das Spiel woanders liegt – z. B. VALORANT-Win64-Shipping.exe (siehe Task-Manager → Details)."
+            label={t("Prozessname (optional)")}
+            hint={t("Für die Spielzeit-Erfassung. Normalerweise nicht nötig: DARKCORE erkennt jedes Programm aus dem Installationsordner. Nur angeben, wenn das Spiel woanders liegt – z. B. VALORANT-Win64-Shipping.exe (siehe Task-Manager → Details).")}
           >
             <input
               className="dc-input"
               value={form.processName}
               maxLength={120}
-              placeholder="z. B. Spiel-Win64-Shipping.exe"
+              placeholder={t("z. B. Spiel-Win64-Shipping.exe")}
               onChange={(e) => patch({ processName: e.target.value })}
             />
           </Field>
 
-          <Field label="Kategorien" hint="Enter oder Komma zum Hinzufügen – z. B. Shooter, Koop, Competitive">
+          <Field label={t("Kategorien")} hint={t("Enter oder Komma zum Hinzufügen – z. B. Shooter, Koop, Competitive")}>
             <TagInput
               value={form.categories}
               onChange={(categories) => patch({ categories })}
               suggestions={categorySuggestions}
-              placeholder="Kategorie eingeben …"
+              placeholder={t("Kategorie eingeben …")}
             />
           </Field>
 
-          <Field label="Beschreibung">
+          <Field label={t("Beschreibung")}>
             <textarea
               className="dc-input"
               rows={3}
@@ -276,8 +274,7 @@ export function GameFormDialog({ open, game, onClose, onSaved }: GameFormDialogP
 
           <label className="dc-check">
             <input type="checkbox" checked={form.favorite} onChange={(e) => patch({ favorite: e.target.checked })} />
-            Als Favorit markieren
-          </label>
+            {t("Als Favorit markieren")}</label>
         </div>
       </form>
 

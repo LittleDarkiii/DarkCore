@@ -1,14 +1,15 @@
 // Musik: Zeiträume (lokale Tage) und kleine Anzeige-Helfer – ohne Oberfläche, testbar.
 import { dayKey } from "../statistics/range";
+import { t } from "../../lib/i18n";
 
 export type MusicRange = "today" | "week" | "month" | "year" | "all";
 
 export const RANGES: { id: MusicRange; label: string }[] = [
-  { id: "today", label: "Heute" },
-  { id: "week", label: "Diese Woche" },
-  { id: "month", label: "Dieser Monat" },
-  { id: "year", label: "Dieses Jahr" },
-  { id: "all", label: "Insgesamt" },
+  { id: "today", label: t("Heute") },
+  { id: "week", label: t("Diese Woche") },
+  { id: "month", label: t("Dieser Monat") },
+  { id: "year", label: t("Dieses Jahr") },
+  { id: "all", label: t("Insgesamt") },
 ];
 
 /** Von–bis (einschließlich) für einen Zeitraum. Wochen beginnen am Montag. */

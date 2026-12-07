@@ -12,15 +12,16 @@ import { daysUntil, deadlineText, matchesFilter, matchesQuery, progressOf, SORTS
 import { ProjectDialog } from "./ProjectDialog";
 import { StatusBadge } from "./StatusBadge";
 import "./projects.css";
+import { LOCALE, t } from "../../lib/i18n";
 
 /** `dot` = Status, dessen Farbe der Filter zeigt */
 const FILTERS: { id: ProjectFilter; label: string; dot?: ProjectStatus }[] = [
-  { id: "open", label: "Aktiv", dot: "active" },
-  { id: "idea", label: "Ideen", dot: "idea" },
-  { id: "paused", label: "Pausiert", dot: "paused" },
-  { id: "done", label: "Fertig", dot: "done" },
-  { id: "all", label: "Alle" },
-  { id: "archive", label: "Archiv" },
+  { id: "open", label: t("Aktiv"), dot: "active" },
+  { id: "idea", label: t("Ideen"), dot: "idea" },
+  { id: "paused", label: t("Pausiert"), dot: "paused" },
+  { id: "done", label: t("Fertig"), dot: "done" },
+  { id: "all", label: t("Alle") },
+  { id: "archive", label: t("Archiv") },
 ];
 
 const VIEW_KEY = "projects.view";
@@ -57,19 +58,18 @@ export function ProjectsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Werkzeuge"
-        title="Projekte"
-        description="Deine Gaming-Projekte – Mods, Videos, Streams, eigene Spiele – mit Aufgaben, Meilensteinen, Notizen, Ordnern und Links."
+        eyebrow={t("Werkzeuge")}
+        title={t("Projekte")}
+        description={t("Deine Gaming-Projekte – Mods, Videos, Streams, eigene Spiele – mit Aufgaben, Meilensteinen, Notizen, Ordnern und Links.")}
         actions={
           <Button icon={<Plus />} onClick={() => setCreating(true)}>
-            Neues Projekt
-          </Button>
+            {t("Neues Projekt")}</Button>
         }
       />
 
       {projects.length > 0 && (
         <>
-          <div className="dc-segmented dc-prj-filter" role="tablist" aria-label="Filter">
+          <div className="dc-segmented dc-prj-filter" role="tablist" aria-label={t("Filter")}>
             {FILTERS.map((f) => (
               <button key={f.id} role="tab" aria-selected={filter === f.id} className={filter === f.id ? "is-active" : undefined} onClick={() => setFilter(f.id)}>
                 {f.dot && <i className={`dc-prj-dot is-st-${f.dot}`} aria-hidden />}
@@ -81,15 +81,15 @@ export function ProjectsPage() {
           <div className="dc-prj-toolbar">
             <label className="dc-prj-search">
               <Search aria-hidden />
-              <input className="dc-input" placeholder="Projekte durchsuchen …" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input className="dc-input" placeholder={t("Projekte durchsuchen …")} value={query} onChange={(e) => setQuery(e.target.value)} />
               {query && (
-                <button type="button" aria-label="Suche leeren" onClick={() => setQuery("")}>
+                <button type="button" aria-label={t("Suche leeren")} onClick={() => setQuery("")}>
                   <X />
                 </button>
               )}
             </label>
             <label className="dc-prj-sort">
-              <span>Sortieren</span>
+              <span>{t("Sortieren")}</span>
               <select className="dc-input" value={sort} onChange={(e) => void setSetting(SORT_KEY, e.target.value)}>
                 {SORTS.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -98,13 +98,11 @@ export function ProjectsPage() {
                 ))}
               </select>
             </label>
-            <div className="dc-segmented dc-prj-view" role="radiogroup" aria-label="Ansicht">
-              <button role="radio" aria-checked={view === "cards"} className={view === "cards" ? "is-active" : undefined} title="Karten" onClick={() => void setSetting(VIEW_KEY, "cards")}>
-                <LayoutGrid aria-hidden /> Karten
-              </button>
-              <button role="radio" aria-checked={view === "list"} className={view === "list" ? "is-active" : undefined} title="Liste" onClick={() => void setSetting(VIEW_KEY, "list")}>
-                <List aria-hidden /> Liste
-              </button>
+            <div className="dc-segmented dc-prj-view" role="radiogroup" aria-label={t("Ansicht")}>
+              <button role="radio" aria-checked={view === "cards"} className={view === "cards" ? "is-active" : undefined} title={t("Karten")} onClick={() => void setSetting(VIEW_KEY, "cards")}>
+                <LayoutGrid aria-hidden /> {t("Karten")}</button>
+              <button role="radio" aria-checked={view === "list"} className={view === "list" ? "is-active" : undefined} title={t("Liste")} onClick={() => void setSetting(VIEW_KEY, "list")}>
+                <List aria-hidden /> {t("Liste")}</button>
             </div>
           </div>
         </>
@@ -113,12 +111,11 @@ export function ProjectsPage() {
       {loaded && projects.length === 0 ? (
         <EmptyState
           icon={<FolderKanban />}
-          title="Noch keine Projekte"
-          text="Lege ein Projekt an – zum Beispiel eine Mod, eine Video-Serie oder dein eigenes Spiel – und behalte Aufgaben, Notizen, Ordner und Links an einem Ort."
+          title={t("Noch keine Projekte")}
+          text={t("Lege ein Projekt an – zum Beispiel eine Mod, eine Video-Serie oder dein eigenes Spiel – und behalte Aufgaben, Notizen, Ordner und Links an einem Ort.")}
           action={
             <Button icon={<Plus />} onClick={() => setCreating(true)}>
-              Erstes Projekt anlegen
-            </Button>
+              {t("Erstes Projekt anlegen")}</Button>
           }
         />
       ) : shown.length === 0 ? (
@@ -126,8 +123,8 @@ export function ProjectsPage() {
           <EmptyState
             compact
             icon={filter === "archive" ? <Archive /> : <FolderKanban />}
-            title={query ? "Keine Treffer" : filter === "archive" ? "Das Archiv ist leer" : "Keine Projekte in diesem Filter"}
-            text={filter === "archive" && !query ? "Projekte archivierst du auf ihrer Seite – sie bleiben vollständig erhalten." : undefined}
+            title={query ? t("Keine Treffer") : filter === "archive" ? t("Das Archiv ist leer") : t("Keine Projekte in diesem Filter")}
+            text={filter === "archive" && !query ? t("Projekte archivierst du auf ihrer Seite – sie bleiben vollständig erhalten.") : undefined}
           />
         )
       ) : view === "list" ? (
@@ -154,9 +151,9 @@ export function DeadlineChip({ day, done, compact }: { day: string; done?: boole
   const d = daysUntil(day);
   const cls = done ? "" : d < 0 ? " is-overdue" : d <= 7 ? " is-soon" : "";
   return (
-    <span className={`dc-prj-deadline${cls}`} title={`Deadline: ${new Date(`${day}T00:00:00`).toLocaleDateString("de-DE")}`}>
+    <span className={`dc-prj-deadline${cls}`} title={t("Deadline: {value}", { value: new Date(`${day}T00:00:00`).toLocaleDateString(LOCALE) })}>
       <Flag aria-hidden />
-      {compact ? deadlineText(day) : `Deadline ${new Date(`${day}T00:00:00`).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" })} · ${deadlineText(day)}`}
+      {compact ? deadlineText(day) : t("Deadline {date} · {left}", { date: new Date(`${day}T00:00:00`).toLocaleDateString(LOCALE, { day: "2-digit", month: "2-digit", year: "numeric" }), left: deadlineText(day) })}
     </span>
   );
 }
@@ -166,7 +163,7 @@ function DueLine({ p }: { p: ProjectSummary }) {
   return (
     <span className={p.tasksOverdue > 0 ? "dc-prj-card__due is-overdue" : "dc-prj-card__due"}>
       {p.tasksOverdue > 0 ? <AlertTriangle /> : <CalendarClock />}
-      {p.tasksOverdue > 0 ? `${p.tasksOverdue} überfällig` : p.nextDue && `${p.nextDue[0]} · ${dueText(p.nextDue[1])}`}
+      {p.tasksOverdue > 0 ? t("{tasksOverdue} überfällig", { tasksOverdue: p.tasksOverdue }) : p.nextDue && `${p.nextDue[0]} · ${dueText(p.nextDue[1])}`}
     </span>
   );
 }
@@ -179,7 +176,7 @@ export function ProjectCard({ project: p, onOpen, compact }: { project: ProjectS
       className={`dc-prj-card is-st-${p.status}${compact ? " is-compact" : ""}${p.archived ? " is-archived" : ""}`}
       style={{ ["--prj" as string]: p.color }}
       onClick={onOpen}
-      aria-label={`${p.name} – ${STATUS_INFO[p.status].label}${p.archived ? " (archiviert)" : ""}`}
+      aria-label={`${p.name} – ${STATUS_INFO[p.status].label}${p.archived ? t(" (archiviert)") : ""}`}
     >
       <span className="dc-prj-card__head">
         <span className="dc-prj-card__icon">
@@ -196,19 +193,18 @@ export function ProjectCard({ project: p, onOpen, compact }: { project: ProjectS
       </span>
       {!compact && p.description && <span className="dc-prj-card__desc">{p.description}</span>}
       <span className="dc-prj-card__progressrow">
-        <span className="dc-prj-card__progress" aria-label={`${pct} % erledigt`}>
+        <span className="dc-prj-card__progress" aria-label={t("{pct} % erledigt", { pct })}>
           <i style={{ width: `${pct}%` }} />
         </span>
         <b>{pct} %</b>
       </span>
       <span className="dc-prj-card__stats">
         <span>{p.tasksTodo} offen</span>
-        <span>{p.tasksDoing} in Arbeit</span>
+        <span>{t("{tasksDoing} in Arbeit", { tasksDoing: p.tasksDoing })}</span>
         <span>{p.tasksDone} erledigt</span>
         {p.milestonesTotal > 0 && (
           <span>
-            {p.milestonesDone}/{p.milestonesTotal} Meilensteine
-          </span>
+            {t("{milestonesDone}/{milestonesTotal} Meilensteine", { milestonesDone: p.milestonesDone, milestonesTotal: p.milestonesTotal })}</span>
         )}
       </span>
       {(p.deadline || p.tasksOverdue > 0 || p.nextDue) && (
@@ -236,13 +232,13 @@ function ProjectRow({ project: p, onOpen }: { project: ProjectSummary; onOpen: (
         <small>{p.description || KIND_INFO[p.kind].label}</small>
       </span>
       <StatusBadge status={p.status} size="sm" />
-      <span className="dc-prj-row__progress" title={`${p.tasksDone} von ${tasks} Aufgaben erledigt`}>
+      <span className="dc-prj-row__progress" title={t("{tasksDone} von {tasks} Aufgaben erledigt", { tasksDone: p.tasksDone, tasks })}>
         <span className="dc-prj-card__progress">
           <i style={{ width: `${pct}%` }} />
         </span>
         <b>{pct} %</b>
       </span>
-      <span className="dc-prj-row__tasks">{tasks ? `${p.tasksDone}/${tasks} Aufgaben` : "keine Aufgaben"}</span>
+      <span className="dc-prj-row__tasks">{tasks ? t("{tasksDone}/{tasks} Aufgaben", { tasksDone: p.tasksDone, tasks }) : t("keine Aufgaben")}</span>
       <span className="dc-prj-row__deadline">{p.deadline ? <DeadlineChip day={p.deadline} done={p.status === "done"} compact /> : <DueLine p={p} />}</span>
     </button>
   );

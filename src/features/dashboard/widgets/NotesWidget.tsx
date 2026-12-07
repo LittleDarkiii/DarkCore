@@ -4,6 +4,7 @@ import { NotebookPen, Pin } from "lucide-react";
 import { EmptyState } from "../../../components/ui";
 import { api, isTauri } from "../../../lib/api";
 import type { Note } from "../../../lib/types";
+import { t } from "../../../lib/i18n";
 
 /** Angeheftete (sonst die neuesten) Notizen aus dem Notizblock. */
 export function NotesWidget() {
@@ -16,7 +17,7 @@ export function NotesWidget() {
 
   if (!notes) return null;
   if (!notes.length) {
-    return <EmptyState compact icon={<NotebookPen />} title="Keine Notizen" text="Notizen legst du in den Quick Tools an." />;
+    return <EmptyState compact icon={<NotebookPen />} title={t("Keine Notizen")} text={t("Notizen legst du in den Quick Tools an.")} />;
   }
 
   return (
@@ -26,7 +27,7 @@ export function NotesWidget() {
           <Link to="/tools">
             <b>
               {n.pinned && <Pin />}
-              {n.title || "Notiz"}
+              {n.title || t("Notiz")}
             </b>
             <span>{n.content.trim() || "—"}</span>
           </Link>

@@ -16,6 +16,7 @@ import { NowPlayingHero, useCoverColor } from "./NowPlaying";
 import { musicRange, RANGES, type MusicRange } from "./range";
 import { useMusicNow } from "./useMusicNow";
 import "./music.css";
+import { LOCALE, t, tj, tp } from "../../lib/i18n";
 
 // Bisheriger Import-Pfad für das Dashboard-Widget
 export { NowPlayingCard } from "./NowPlaying";
@@ -72,24 +73,22 @@ export function MusicPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Modul"
-        title="Musik"
-        description="Was du in Spotify hörst – Hörzeit, Lieblingssongs, Künstler und Alben. Wird nur auf deinem PC erfasst, ohne Spotify-Konto."
+        eyebrow={t("Modul")}
+        title={t("Musik")}
+        description={t("Was du in Spotify hörst – Hörzeit, Lieblingssongs, Künstler und Alben. Wird nur auf deinem PC erfasst, ohne Spotify-Konto.")}
       />
 
       <NowPlayingHero now={now} />
 
       <div className="dc-music__bar-top">
-        <div className="dc-segmented dc-music__views" role="tablist" aria-label="Ansicht">
+        <div className="dc-segmented dc-music__views" role="tablist" aria-label={t("Ansicht")}>
           <button role="tab" aria-selected={view === "stats"} className={view === "stats" ? "is-active" : undefined} onClick={() => setView("stats")}>
-            <BarChart3 aria-hidden /> Statistik
-          </button>
+            <BarChart3 aria-hidden /> {t("Statistik")}</button>
           <button role="tab" aria-selected={view === "history"} className={view === "history" ? "is-active" : undefined} onClick={() => setView("history")}>
-            <History aria-hidden /> Verlauf
-          </button>
+            <History aria-hidden /> {t("Verlauf")}</button>
         </div>
         {view === "stats" && (
-          <div className="dc-segmented dc-music__ranges" role="tablist" aria-label="Zeitraum">
+          <div className="dc-segmented dc-music__ranges" role="tablist" aria-label={t("Zeitraum")}>
             {RANGES.map((r) => (
               <button key={r.id} role="tab" aria-selected={range === r.id} className={range === r.id ? "is-active" : undefined} onClick={() => setRange(r.id)}>
                 {r.label}
@@ -100,28 +99,28 @@ export function MusicPage() {
       </div>
 
       {!isTauri() ? (
-        <EmptyState icon={<Headphones />} title="Nur in der App verfügbar" />
+        <EmptyState icon={<Headphones />} title={t("Nur in der App verfügbar")} />
       ) : view === "history" ? (
         <MusicHistory reloadKey={nowKey} />
       ) : error ? (
-        <EmptyState icon={<Headphones />} title="Konnte nicht geladen werden" text={error} />
+        <EmptyState icon={<Headphones />} title={t("Konnte nicht geladen werden")} text={error} />
       ) : !stats ? null : stats.plays === 0 ? (
         <EmptyState
           icon={<Headphones />}
-          title="In diesem Zeitraum noch nichts gehört"
-          text="Starte Musik in der Spotify-App für Windows – ein Song zählt, sobald er 30 Sekunden lief."
+          title={t("In diesem Zeitraum noch nichts gehört")}
+          text={t("Starte Musik in der Spotify-App für Windows – ein Song zählt, sobald er 30 Sekunden lief.")}
         />
       ) : (
         <div className="dc-music">
           <div className="dc-music__tiles">
-            <Tile label="Hörzeit" value={formatPlaytime(stats.totalSecs)} delta={prev ? change(stats.totalSecs, prev.totalSecs) : null} vs={before?.label} />
-            <Tile label="Songs gehört" value={String(stats.plays)} delta={prev ? change(stats.plays, prev.plays) : null} vs={before?.label} />
-            <Tile label="Verschiedene Songs" value={String(stats.uniqueTracks)} hint={`${stats.plays ? (stats.plays / stats.uniqueTracks).toLocaleString("de-DE", { maximumFractionDigits: 1 }) : 0}× je Song im Schnitt`} />
+            <Tile label={t("Hörzeit")} value={formatPlaytime(stats.totalSecs)} delta={prev ? change(stats.totalSecs, prev.totalSecs) : null} vs={before?.label} />
+            <Tile label={t("Songs gehört")} value={String(stats.plays)} delta={prev ? change(stats.plays, prev.plays) : null} vs={before?.label} />
+            <Tile label={t("Verschiedene Songs")} value={String(stats.uniqueTracks)} hint={t("{value}× je Song im Schnitt", { value: stats.plays ? (stats.plays / stats.uniqueTracks).toLocaleString(LOCALE, { maximumFractionDigits: 1 }) : 0 })} />
             <Tile
-              label="Hör-Serie"
+              label={t("Hör-Serie")}
               icon={<Flame />}
-              value={streak ? `${streak.current} ${streak.current === 1 ? "Tag" : "Tage"}` : "–"}
-              hint={streak ? `Rekord: ${streak.longest} ${streak.longest === 1 ? "Tag" : "Tage"} am Stück` : undefined}
+              value={streak ? tp(streak.current, "{n} Tag", "{n} Tage") : "–"}
+              hint={streak ? tp(streak.longest, "Rekord: {n} Tag am Stück", "Rekord: {n} Tage am Stück") : undefined}
             />
           </div>
 
@@ -132,13 +131,10 @@ export function MusicPage() {
                 <ArtistImage file={artistImages[stats.topArtists[0].artist]} size={112} />
                 <span className="dc-music-hl__main">
                   <span className="dc-music-hl__eyebrow">
-                    <Crown aria-hidden /> Künstler des Zeitraums
-                  </span>
+                    <Crown aria-hidden /> {t("Künstler des Zeitraums")}</span>
                   <b>{stats.topArtists[0].artist}</b>
                   <small>
-                    {formatPlaytime(stats.topArtists[0].secs)} · {stats.topArtists[0].plays} Songs ·{" "}
-                    {Math.round((stats.topArtists[0].secs / Math.max(1, stats.totalSecs)) * 100)} % deiner Hörzeit
-                  </small>
+                    {t("{secs} · {plays} Songs · {value} % deiner Hörzeit", { secs: formatPlaytime(stats.topArtists[0].secs), plays: stats.topArtists[0].plays, value: Math.round((stats.topArtists[0].secs / Math.max(1, stats.totalSecs)) * 100) })}</small>
                 </span>
               </div>
             )}
@@ -154,36 +150,36 @@ export function MusicPage() {
               labelEvery={bars!.labelEvery}
             />
           </Card>
-          <Card title="Wann du hörst" icon={<Clock3 />}>
+          <Card title={t("Wann du hörst")} icon={<Clock3 />}>
             <MusicHeatmap hours={stats.hours} />
           </Card>
 
-          <Card title="Meistgehörte Songs" icon={<ListMusic />}>
+          <Card title={t("Meistgehörte Songs")} icon={<ListMusic />}>
             <ol className="dc-music__list">
-              {stats.topTracks.map((t, i) => (
-                <li key={`${t.title}|${t.artist}`}>
+              {stats.topTracks.map((item, i) => (
+                <li key={`${item.title}|${item.artist}`}>
                   <span className="dc-music__rank">{i + 1}</span>
-                  <AlbumArt file={t.art} size={42} />
+                  <AlbumArt file={item.art} size={42} />
                   <span className="dc-music__main">
-                    <b>{t.title}</b>
+                    <b>{item.title}</b>
                     <small>
-                      {t.artist}
-                      {t.album && ` · ${t.album}`}
+                      {item.artist}
+                      {item.album && ` · ${item.album}`}
                     </small>
                   </span>
                   <span className="dc-music__num">
-                    <b>{t.plays}×</b>
-                    <small>{formatPlaytime(t.secs)}</small>
+                    <b>{item.plays}×</b>
+                    <small>{formatPlaytime(item.secs)}</small>
                   </span>
                 </li>
               ))}
             </ol>
           </Card>
 
-          <Card title="Meistgehörte Künstler" icon={<Mic2 />}>
+          <Card title={t("Meistgehörte Künstler")} icon={<Mic2 />}>
             <ol className="dc-artists">
               {stats.topArtists.map((a, i) => (
-                <li key={a.artist} title={`${a.artist}: ${formatPlaytime(a.secs)}, ${a.plays} Songs`}>
+                <li key={a.artist} title={t("{artist}: {secs}, {plays} Songs", { artist: a.artist, secs: formatPlaytime(a.secs), plays: a.plays })}>
                   <span className="dc-artists__img">
                     <ArtistImage file={artistImages[a.artist]} size={i === 0 ? 92 : 72} />
                     <span className="dc-artists__rank">{i + 1}</span>
@@ -196,7 +192,7 @@ export function MusicPage() {
           </Card>
 
           {stats.topAlbums.length > 0 && (
-            <Card title="Meistgehörte Alben" icon={<Disc3 />} className="dc-music__wide">
+            <Card title={t("Meistgehörte Alben")} icon={<Disc3 />} className="dc-music__wide">
               <ol className="dc-albums">
                 {stats.topAlbums.map((a, i) => (
                   <li key={`${a.album}|${a.artist}`}>
@@ -207,8 +203,7 @@ export function MusicPage() {
                     <b title={a.album}>{a.album}</b>
                     <small title={a.artist}>{a.artist}</small>
                     <small>
-                      {formatPlaytime(a.secs)} · {a.plays} Songs
-                    </small>
+                      {t("{secs} · {plays} Songs", { secs: formatPlaytime(a.secs), plays: a.plays })}</small>
                   </li>
                 ))}
               </ol>
@@ -218,14 +213,11 @@ export function MusicPage() {
       )}
 
       <div className="dc-music__settings">
-        <Toggle checked={artistImagesOn} onChange={(v) => void set("music.artistImages", v ? "1" : "0")} label="Künstlerbilder von Deezer laden" />
-        <span>Dafür wird nur der Künstlername an Deezer geschickt; jedes Bild wird einmal geladen und lokal gespeichert.</span>
+        <Toggle checked={artistImagesOn} onChange={(v) => void set("music.artistImages", v ? "1" : "0")} label={t("Künstlerbilder von Deezer laden")} />
+        <span>{t("Dafür wird nur der Künstlername an Deezer geschickt; jedes Bild wird einmal geladen und lokal gespeichert.")}</span>
       </div>
       <p className="dc-music__note">
-        <Info /> Erfasst wird, was die Spotify-App für Windows abspielt, während DARKCORE läuft (alle 5 Sekunden). Pausen zählen nicht,
-        ein Song zählt ab 30 Sekunden. Musik vom Handy oder aus dem Browser wird nicht erfasst. Songs und Album-Cover bleiben auf deinem PC.
-        Die Steuerknöpfe schicken nur Zurück, Abspielen/Pause und Weiter an die Spotify-App.
-      </p>
+        <Info /> {t("Erfasst wird, was die Spotify-App für Windows abspielt, während DARKCORE läuft (alle 5 Sekunden). Pausen zählen nicht, ein Song zählt ab 30 Sekunden. Musik vom Handy oder aus dem Browser wird nicht erfasst. Songs und Album-Cover bleiben auf deinem PC. Die Steuerknöpfe schicken nur Zurück, Abspielen/Pause und Weiter an die Spotify-App.")}</p>
     </>
   );
 }
@@ -237,12 +229,11 @@ function TopSongHighlight({ track }: { track: MusicStats["topTracks"][number] })
       <AlbumArt file={track.art} size={112} />
       <span className="dc-music-hl__main">
         <span className="dc-music-hl__eyebrow">
-          <Crown aria-hidden /> Song des Zeitraums
-        </span>
+          <Crown aria-hidden /> {t("Song des Zeitraums")}</span>
         <b title={track.title}>{track.title}</b>
         <small>{track.artist}</small>
         <small>
-          {track.plays}× gehört · {formatPlaytime(track.secs)}
+          {t("{plays}× gehört · {secs}", { plays: track.plays, secs: formatPlaytime(track.secs) })}
         </small>
       </span>
     </div>
@@ -259,14 +250,12 @@ function Tile({ label, value, delta, vs, hint, icon }: { label: string; value: s
       <span className="dc-tile__value">{value}</span>
       {delta != null ? (
         <span className={`dc-music-tile__delta ${delta > 0 ? "is-up" : delta < 0 ? "is-down" : ""}`}>
-          {delta > 0 ? <TrendingUp aria-hidden /> : delta < 0 ? <TrendingDown aria-hidden /> : null}
-          {delta > 0 ? "+" : ""}
-          {delta} % zu {vs}
+          {tj("{value}{value2}{delta} % zu {vs}", { value: delta > 0 ? <TrendingUp aria-hidden /> : delta < 0 ? <TrendingDown aria-hidden /> : null, value2: delta > 0 ? "+" : "", delta, vs })}
         </span>
       ) : hint ? (
         <span className="dc-music-tile__hint">{hint}</span>
       ) : vs ? (
-        <span className="dc-music-tile__hint">{`kein Vergleich zu ${vs}`}</span>
+        <span className="dc-music-tile__hint">{t("kein Vergleich zu {vs}", { vs })}</span>
       ) : null}
     </div>
   );

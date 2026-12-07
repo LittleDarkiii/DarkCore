@@ -3,16 +3,17 @@ import { Link } from "react-router-dom";
 import { useNow } from "../../lib/hooks/useNow";
 import { useSetting, useSettings } from "../../lib/store/settings";
 import { greetingFor, readLook } from "./look";
+import { LOCALE, t } from "../../lib/i18n";
 
-const dateFmt = new Intl.DateTimeFormat("de-DE", {
+const dateFmt = new Intl.DateTimeFormat(LOCALE, {
   weekday: "long",
   day: "numeric",
   month: "long",
   year: "numeric",
 });
-const time24 = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit" });
+const time24 = new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit" });
 const time12 = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
-const secFmt = new Intl.DateTimeFormat("de-DE", { second: "2-digit" });
+const secFmt = new Intl.DateTimeFormat(LOCALE, { second: "2-digit" });
 
 export function Hero() {
   const look = readLook(useSettings((s) => s.values));
@@ -30,7 +31,7 @@ export function Hero() {
     <section className={look.greeting === "off" ? "dc-hero is-clockonly" : "dc-hero"}>
       {look.greeting !== "off" && (
         <div className="dc-hero__text">
-          <span className="dc-eyebrow">Command Center</span>
+          <span className="dc-eyebrow">{t("Command Center")}</span>
           {look.greeting === "custom" && look.greetingText.trim() ? (
             <h1 className="dc-hero__greeting">
               <span>{look.greetingText.trim()}</span>
@@ -38,13 +39,12 @@ export function Hero() {
           ) : (
             <h1 className="dc-hero__greeting">
               {greetingFor(now.getHours())},<br />
-              <span>{name || "Spieler"}</span>
+              <span>{name || t("Spieler")}</span>
             </h1>
           )}
           {!name && look.greeting === "auto" && (
             <Link to="/settings" className="dc-hero__hint">
-              Namen festlegen →
-            </Link>
+              {t("Namen festlegen →")}</Link>
           )}
         </div>
       )}

@@ -99,7 +99,7 @@ fn safe_name(file: &str) -> AppResult<&str> {
             .extension()
             .and_then(|e| e.to_str())
             .is_some_and(|e| EXTENSIONS.contains(&e.to_ascii_lowercase().as_str()));
-    ok.then_some(file).ok_or_else(|| AppError::Invalid("Ungültiger Schriftname".into()))
+    ok.then_some(file).ok_or_else(|| AppError::Invalid(tr!("Ungültiger Schriftname", "Invalid font name").into()))
 }
 
 /// Dateiname aus dem Original bilden: nur Buchstaben, Ziffern, Leer-, Binde- und Unterstrich.
@@ -110,7 +110,7 @@ pub fn clean_file_name(stem: &str, ext: &str) -> String {
         .take(60)
         .collect();
     let s = s.trim();
-    format!("{}.{ext}", if s.is_empty() { "Schrift" } else { s })
+    format!("{}.{ext}", if s.is_empty() { tr!("Schrift", "Font") } else { s })
 }
 
 #[tauri::command]
@@ -140,14 +140,14 @@ pub fn import_into(dir: &Path, src: &Path) -> AppResult<String> {
         .and_then(|e| e.to_str())
         .map(str::to_ascii_lowercase)
         .filter(|e| EXTENSIONS.contains(&e.as_str()))
-        .ok_or_else(|| AppError::Invalid("Erlaubt sind Schriftdateien: TTF, OTF, WOFF, WOFF2".into()))?;
+        .ok_or_else(|| AppError::Invalid(tr!("Erlaubt sind Schriftdateien: TTF, OTF, WOFF, WOFF2", "Allowed font files: TTF, OTF, WOFF, WOFF2").into()))?;
     let meta = std::fs::metadata(src)?;
     if meta.len() > MAX_BYTES {
-        return Err(AppError::Invalid("Die Schriftdatei ist größer als 15 MB".into()));
+        return Err(AppError::Invalid(tr!("Die Schriftdatei ist größer als 15 MB", "The font file is larger than 15 MB").into()));
     }
     let bytes = std::fs::read(src)?;
     if !is_font(&bytes) {
-        return Err(AppError::Invalid("Die Datei ist keine gültige Schriftdatei".into()));
+        return Err(AppError::Invalid(tr!("Die Datei ist keine gültige Schriftdatei", "The file is not a valid font file").into()));
     }
     let existing = std::fs::read_dir(dir)?.flatten().count();
     let stem = src.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
@@ -162,7 +162,7 @@ pub fn import_into(dir: &Path, src: &Path) -> AppResult<String> {
         n += 1;
     }
     if existing >= MAX_FONTS {
-        return Err(AppError::Invalid(format!("Höchstens {MAX_FONTS} eigene Schriften – bitte erst eine entfernen")));
+        return Err(AppError::Invalid(trf!("Höchstens {MAX_FONTS} eigene Schriften – bitte erst eine entfernen", "No more than {MAX_FONTS} custom fonts – please remove one first")));
     }
     std::fs::write(dir.join(&file), &bytes)?;
     Ok(file)
@@ -173,7 +173,7 @@ pub fn import_into(dir: &Path, src: &Path) -> AppResult<String> {
 pub fn read_custom_font(paths: State<'_, AppPaths>, file: String) -> AppResult<tauri::ipc::Response> {
     let path = fonts_dir(&paths)?.join(safe_name(&file)?);
     if !path.is_file() {
-        return Err(AppError::NotFound(format!("Schrift {file}")));
+        return Err(AppError::NotFound(trf!("Schrift {file}", "Font {file}")));
     }
     Ok(tauri::ipc::Response::new(std::fs::read(path)?))
 }

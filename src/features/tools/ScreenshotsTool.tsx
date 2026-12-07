@@ -7,6 +7,7 @@ import { api, fileUrl, isTauri } from "../../lib/api";
 import { errorText, formatBytes, formatDateTime } from "../../lib/format";
 import { toast } from "../../lib/store/toasts";
 import type { Screenshot, ScreenshotSource } from "../../lib/types";
+import { t } from "../../lib/i18n";
 
 const PAGE = 48;
 
@@ -33,7 +34,7 @@ export function ScreenshotsTool() {
   }, [load]);
 
   async function addFolder() {
-    const path = await openDialog({ title: "Screenshot-Ordner hinzufügen", directory: true, multiple: false });
+    const path = await openDialog({ title: t("Screenshot-Ordner hinzufügen"), directory: true, multiple: false });
     if (typeof path !== "string") return;
     try {
       setSources(await api.addScreenshotFolder(path));
@@ -57,24 +58,22 @@ export function ScreenshotsTool() {
 
   return (
     <Card
-      title="Screenshots"
+      title={t("Screenshots")}
       icon={<Image />}
       className="dc-tools__shots"
       action={
         <div className="dc-row-gap">
-          <button className="dc-iconbtn" title="Aktualisieren" onClick={() => void load()}>
+          <button className="dc-iconbtn" title={t("Aktualisieren")} onClick={() => void load()}>
             <RefreshCw />
           </button>
           <Button size="sm" variant="secondary" icon={<FolderPlus />} onClick={() => void addFolder()} disabled={!isTauri()}>
-            Ordner hinzufügen
-          </Button>
+            {t("Ordner hinzufügen")}</Button>
         </div>
       }
     >
       <div className="dc-shots__filters">
         <button className={filter == null ? "dc-filterbtn is-on" : "dc-filterbtn"} onClick={() => setFilter(null)}>
-          Alle
-        </button>
+          {t("Alle")}</button>
         {sources.map((s) => (
           <span key={s.id} className="dc-shots__source">
             <button
@@ -88,7 +87,7 @@ export function ScreenshotsTool() {
               {s.name}
             </button>
             {s.kind === "custom" && (
-              <button className="dc-shots__remove" title="Ordner entfernen" onClick={() => void removeFolder(s.path)}>
+              <button className="dc-shots__remove" title={t("Ordner entfernen")} onClick={() => void removeFolder(s.path)}>
                 <X />
               </button>
             )}
@@ -100,8 +99,8 @@ export function ScreenshotsTool() {
         <EmptyState
           compact
           icon={<Image />}
-          title="Keine Screenshots gefunden"
-          text="Mit Win + Druck (Windows), Win + Alt + Druck (Xbox Game Bar) oder F12 (Steam) erstellte Screenshots erscheinen hier automatisch."
+          title={t("Keine Screenshots gefunden")}
+          text={t("Mit Win + Druck (Windows), Win + Alt + Druck (Xbox Game Bar) oder F12 (Steam) erstellte Screenshots erscheinen hier automatisch.")}
         />
       ) : (
         <>
@@ -115,8 +114,7 @@ export function ScreenshotsTool() {
           {hasMore && (
             <div className="dc-shots__more">
               <Button size="sm" variant="secondary" onClick={() => setLimit((l) => l + PAGE)}>
-                Mehr anzeigen
-              </Button>
+                {t("Mehr anzeigen")}</Button>
             </div>
           )}
         </>
@@ -153,7 +151,7 @@ function Lightbox({ shots, index, onIndex }: { shots: Screenshot[]; index: numbe
       {shot && (
         <div className="dc-lightbox">
           <div className="dc-lightbox__stage">
-            <button className="dc-lightbox__nav" disabled={index === 0} onClick={() => onIndex(index! - 1)} aria-label="Vorheriges">
+            <button className="dc-lightbox__nav" disabled={index === 0} onClick={() => onIndex(index! - 1)} aria-label={t("Vorheriges")}>
               <ChevronLeft />
             </button>
             <img src={fileUrl(shot.path)} alt={shot.name} />
@@ -161,7 +159,7 @@ function Lightbox({ shots, index, onIndex }: { shots: Screenshot[]; index: numbe
               className="dc-lightbox__nav"
               disabled={index === shots.length - 1}
               onClick={() => onIndex(index! + 1)}
-              aria-label="Nächstes"
+              aria-label={t("Nächstes")}
             >
               <ChevronRight />
             </button>
@@ -172,11 +170,9 @@ function Lightbox({ shots, index, onIndex }: { shots: Screenshot[]; index: numbe
             </span>
             <div className="dc-row-gap">
               <Button size="sm" variant="secondary" icon={<FolderOpen />} onClick={() => void act(() => api.revealScreenshot(shot.path))}>
-                Im Ordner zeigen
-              </Button>
+                {t("Im Ordner zeigen")}</Button>
               <Button size="sm" icon={<ExternalLink />} onClick={() => void act(() => api.openScreenshot(shot.path))}>
-                Öffnen
-              </Button>
+                {t("Öffnen")}</Button>
             </div>
           </div>
         </div>

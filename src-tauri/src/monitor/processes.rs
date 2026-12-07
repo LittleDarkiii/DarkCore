@@ -97,9 +97,9 @@ impl ProcessService {
     /// Prozesse beenden. `name` muss zum Prozess passen, sonst wird er nicht angerührt.
     pub fn kill(&self, pids: &[u32], name: &str) -> Result<KillReport, String> {
         if is_protected(u32::MAX, name) {
-            return Err(format!("„{name}“ ist ein Windows-Kernprozess und kann nicht beendet werden"));
+            return Err(trf!("„{name}“ ist ein Windows-Kernprozess und kann nicht beendet werden", "“{name}” is a core Windows process and can't be ended"));
         }
-        let Ok(mut sys) = System::new() else { return Err("Prozessliste nicht lesbar".into()) };
+        let Ok(mut sys) = System::new() else { return Err(tr!("Prozessliste nicht lesbar", "Process list can't be read").into()) };
         let ids: Vec<Pid> = pids.iter().map(|p| Pid::from_u32(*p)).collect();
         sys.refresh_processes_specifics(ProcessesToUpdate::Some(&ids), true, ProcessRefreshKind::nothing());
         let mut report = KillReport::default();
@@ -107,7 +107,7 @@ impl ProcessService {
             match sys.process(pid) {
                 Some(p) if p.name().to_string_lossy().eq_ignore_ascii_case(name) => {
                     if is_protected(pid.as_u32(), name) {
-                        return Err(format!("„{name}“ kann nicht beendet werden"));
+                        return Err(trf!("„{name}“ kann nicht beendet werden", "“{name}” can't be ended"));
                     }
                     if p.kill() {
                         report.killed += 1;

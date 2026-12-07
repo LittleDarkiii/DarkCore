@@ -38,4 +38,10 @@ describe("Taschenrechner", () => {
   it("formatiert deutsch", () => {
     expect(formatResult(1234.5)).toBe("1.234,5");
   });
+
+  it("gibt das Ergebnis ohne Tausendertrennzeichen zum Weiterrechnen zurück", () => {
+    const again = formatResult(evaluate("1000 × 2,5"), false);
+    expect(again).toBe("2500");
+    expect(evaluate(`${formatResult(1234.5, false)} + 1`)).toBe(1235.5);
+  });
 });

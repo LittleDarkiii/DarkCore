@@ -22,14 +22,14 @@ pub struct ArtistImage {
 }
 
 fn parse(s: &str) -> AppResult<NaiveDate> {
-    NaiveDate::parse_from_str(s.trim(), "%Y-%m-%d").map_err(|_| AppError::Invalid(format!("Ungültiges Datum: {s}")))
+    NaiveDate::parse_from_str(s.trim(), "%Y-%m-%d").map_err(|_| AppError::Invalid(trf!("Ungültiges Datum: {s}", "Invalid date: {s}")))
 }
 
 /// Spotify steuern: `prev`, `toggle` oder `next`. Danach liest der Musik-Dienst sofort neu.
 #[tauri::command]
 pub async fn music_control(action: String) -> AppResult<()> {
     if !matches!(action.as_str(), "prev" | "toggle" | "next") {
-        return Err(AppError::Invalid("Unbekannte Aktion".into()));
+        return Err(AppError::Invalid(tr!("Unbekannte Aktion", "Unknown action").into()));
     }
     tauri::async_runtime::spawn_blocking(move || crate::modules::music::control(&action))
         .await
@@ -62,7 +62,7 @@ pub fn music_now(now: State<'_, MusicNow>) -> Option<NowPlaying> {
 pub fn music_stats(db: State<'_, Database>, from: String, to: String, game_id: Option<i64>) -> AppResult<MusicStats> {
     let (from, to) = (parse(&from)?, parse(&to)?);
     if to < from || (to - from).num_days() > 40_000 {
-        return Err(AppError::Invalid("Ungültiger Zeitraum".into()));
+        return Err(AppError::Invalid(tr!("Ungültiger Zeitraum", "Invalid period").into()));
     }
     music::stats(&db, from, to, game_id)
 }

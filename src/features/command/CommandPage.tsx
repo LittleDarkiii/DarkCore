@@ -11,6 +11,7 @@ import { ActionEditor } from "./ActionEditor";
 import { RunHistory } from "./RunHistory";
 import { useLabelContext } from "./useLabelContext";
 import "./command.css";
+import { t } from "../../lib/i18n";
 
 type Tab = "actions" | "history";
 
@@ -55,23 +56,21 @@ export function CommandPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Modul"
+        eyebrow={t("Modul")}
         title="COMMAND"
-        description="Eigene Aktionen aus mehreren Schritten – per Klick oder automatisch beim Spielstart und Spielende."
+        description={t("Eigene Aktionen aus mehreren Schritten – per Klick oder automatisch beim Spielstart und Spielende.")}
         actions={
           <Button icon={<Plus />} onClick={() => openEditor(null)}>
-            Neue Aktion
-          </Button>
+            {t("Neue Aktion")}</Button>
         }
       />
 
-      <div className="dc-segmented dc-cmd-tabs" role="tablist" aria-label="Ansicht">
+      <div className="dc-segmented dc-cmd-tabs" role="tablist" aria-label={t("Ansicht")}>
         <button role="tab" aria-selected={tab === "actions"} className={tab === "actions" ? "is-active" : undefined} onClick={() => setTab("actions")}>
-          <Workflow /> Aktionen ({actions.length})
+          <Workflow /> {t("Aktionen ({count})", { count: actions.length })}
         </button>
         <button role="tab" aria-selected={tab === "history"} className={tab === "history" ? "is-active" : undefined} onClick={() => setTab("history")}>
-          <History /> Verlauf
-        </button>
+          <History /> {t("Verlauf")}</button>
       </div>
 
       {tab === "history" ? (
@@ -80,12 +79,11 @@ export function CommandPage() {
         loaded && (
           <EmptyState
             icon={<Workflow />}
-            title="Noch keine Aktionen"
-            text="Eine Aktion bündelt mehrere Schritte, zum Beispiel: Discord öffnen, Riot Client starten, 10 Sekunden warten, VALORANT starten und einen Timer auf 2 Stunden stellen."
+            title={t("Noch keine Aktionen")}
+            text={t("Eine Aktion bündelt mehrere Schritte, zum Beispiel: Discord öffnen, Riot Client starten, 10 Sekunden warten, VALORANT starten und einen Timer auf 2 Stunden stellen.")}
             action={
               <Button icon={<Plus />} onClick={() => openEditor(null)}>
-                Erste Aktion anlegen
-              </Button>
+                {t("Erste Aktion anlegen")}</Button>
             }
           />
         )
@@ -101,13 +99,13 @@ export function CommandPage() {
 
       <ConfirmDialog
         open={deleting !== null}
-        title="Aktion löschen?"
-        message={deleting ? `„${deleting.name}“ und ihre Auslöser werden gelöscht. Der Verlauf bleibt erhalten.` : ""}
+        title={t("Aktion löschen?")}
+        message={deleting ? t("„{name}“ und ihre Auslöser werden gelöscht. Der Verlauf bleibt erhalten.", { name: deleting.name }) : ""}
         onConfirm={async () => {
           if (!deleting) return;
           try {
             await remove(deleting.id);
-            toast.success("Aktion gelöscht");
+            toast.success(t("Aktion gelöscht"));
           } catch (e) {
             toast.error(errorText(e));
           }

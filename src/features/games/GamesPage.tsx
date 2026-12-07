@@ -12,6 +12,7 @@ import { GameCard } from "./GameCard";
 import { GameFormDialog } from "./GameFormDialog";
 import { ScanGamesDialog } from "./ScanGamesDialog";
 import "./games.css";
+import { t, tp } from "../../lib/i18n";
 
 type SortKey = "name" | "recent" | "added";
 
@@ -41,13 +42,13 @@ export function GamesPage() {
       const report = await api.autoFillCovers();
       await reload();
       if (report.updated) {
-        toast.success(`${report.updated} Cover geladen`);
+        toast.success(t("{updated} Cover geladen", { updated: report.updated }));
       }
       if (report.notFound.length) {
-        toast.info(`Kein eindeutiges Cover gefunden: ${report.notFound.join(", ")} – bitte über „Bearbeiten“ auswählen.`);
+        toast.info(t("Kein eindeutiges Cover gefunden: {value} – bitte über „Bearbeiten“ auswählen.", { value: report.notFound.join(", ") }));
       }
       if (report.failed.length) {
-        toast.error(`Fehler beim Laden: ${report.failed.join(", ")}`);
+        toast.error(t("Fehler beim Laden: {value}", { value: report.failed.join(", ") }));
       }
     } catch (e) {
       toast.error(errorText(e));
@@ -85,12 +86,12 @@ export function GamesPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Bibliothek"
-        title="My Games"
+        eyebrow={t("Bibliothek")}
+        title={t("My Games")}
         description={
           games.length
-            ? `${games.length} ${games.length === 1 ? "Spiel" : "Spiele"} in deiner Bibliothek`
-            : "Deine komplette Spielebibliothek an einem Ort."
+            ? tp(games.length, "{n} Spiel in deiner Bibliothek", "{n} Spiele in deiner Bibliothek")
+            : t("Deine komplette Spielebibliothek an einem Ort.")
         }
         actions={
           <>
@@ -99,38 +100,34 @@ export function GamesPage() {
                 variant="secondary"
                 icon={fillingCovers ? <Loader2 className="dc-spin" /> : <Wand2 />}
                 disabled={fillingCovers}
-                title="Sucht über Steam (lokal und online) und SteamGridDB (Cover-Dienst) Cover für alle Spiele ohne Bild. Übertragen werden nur Spielnamen."
+                title={t("Sucht über Steam (lokal und online) und SteamGridDB (Cover-Dienst) Cover für alle Spiele ohne Bild. Übertragen werden nur Spielnamen.")}
                 onClick={() => void fillCovers()}
               >
-                {fillingCovers ? "Suche Cover …" : `Cover laden (${withoutCover})`}
+                {fillingCovers ? t("Suche Cover …") : t("Cover laden ({withoutCover})", { withoutCover })}
               </Button>
             )}
             <Button variant="secondary" icon={<Radar />} onClick={() => setScanning(true)}>
-              Spiele suchen
-            </Button>
+              {t("Spiele suchen")}</Button>
             <Button icon={<Plus />} onClick={() => setAdding(true)}>
-              Spiel hinzufügen
-            </Button>
+              {t("Spiel hinzufügen")}</Button>
           </>
         }
       />
 
-      {error && <p className="dc-games__error">Bibliothek konnte nicht geladen werden: {error}</p>}
+      {error && <p className="dc-games__error">{t("Bibliothek konnte nicht geladen werden: {error}", { error })}</p>}
 
       {loaded && games.length === 0 ? (
         <div className="dc-games__empty">
           <EmptyState
             icon={<Gamepad2 />}
-            title="Deine Bibliothek ist noch leer"
-            text="Lass DARKCORE deine installierten Spiele von Steam, Epic und Riot finden – oder füge ein Spiel über seine EXE-Datei hinzu."
+            title={t("Deine Bibliothek ist noch leer")}
+            text={t("Lass DARKCORE deine installierten Spiele von Steam, Epic und Riot finden – oder füge ein Spiel über seine EXE-Datei hinzu.")}
             action={
               <div className="dc-row-gap">
                 <Button icon={<Radar />} onClick={() => setScanning(true)}>
-                  Spiele suchen
-                </Button>
+                  {t("Spiele suchen")}</Button>
                 <Button variant="secondary" icon={<Plus />} onClick={() => setAdding(true)}>
-                  Manuell hinzufügen
-                </Button>
+                  {t("Manuell hinzufügen")}</Button>
               </div>
             }
           />
@@ -142,7 +139,7 @@ export function GamesPage() {
               <Search />
               <input
                 className="dc-input"
-                placeholder="Spiele oder Kategorien suchen …"
+                placeholder={t("Spiele oder Kategorien suchen …")}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -153,25 +150,23 @@ export function GamesPage() {
               onClick={() => setOnlyFavorites((v) => !v)}
             >
               <Star />
-              Favoriten
-            </button>
+              {t("Favoriten")}</button>
 
             <select
               className="dc-input dc-toolbar__select"
               value={sort}
               onChange={(e) => setSort(e.target.value as SortKey)}
             >
-              <option value="name">Name A–Z</option>
-              <option value="recent">Zuletzt gespielt</option>
-              <option value="added">Zuletzt hinzugefügt</option>
+              <option value="name">{t("Name A–Z")}</option>
+              <option value="recent">{t("Zuletzt gespielt")}</option>
+              <option value="added">{t("Zuletzt hinzugefügt")}</option>
             </select>
           </div>
 
           {categories.length > 0 && (
-            <div className="dc-catfilter" role="group" aria-label="Kategorien">
+            <div className="dc-catfilter" role="group" aria-label={t("Kategorien")}>
               <span className="dc-catfilter__label">
-                <Tags /> Kategorien
-              </span>
+                <Tags /> {t("Kategorien")}</span>
               {categories.map((c) => {
                 const on = cats.includes(c);
                 return (
@@ -185,12 +180,11 @@ export function GamesPage() {
                 <>
                   {cats.length > 1 && (
                     <span className="dc-catfilter__mode">
-                      <Toggle checked={matchAll} onChange={setMatchAll} label={matchAll ? "Alle gewählten" : "Mindestens eine"} />
+                      <Toggle checked={matchAll} onChange={setMatchAll} label={matchAll ? t("Alle gewählten") : t("Mindestens eine")} />
                     </span>
                   )}
                   <button className="dc-catfilter__clear" onClick={() => setCats([])}>
-                    <X /> Auswahl aufheben
-                  </button>
+                    <X /> {t("Auswahl aufheben")}</button>
                 </>
               )}
             </div>
@@ -206,12 +200,11 @@ export function GamesPage() {
             filtersActive && (
               <EmptyState
                 icon={<SearchX />}
-                title="Keine Treffer"
-                text="Kein Spiel passt zu deiner Suche oder deinen Filtern."
+                title={t("Keine Treffer")}
+                text={t("Kein Spiel passt zu deiner Suche oder deinen Filtern.")}
                 action={
                   <Button size="sm" variant="secondary" onClick={resetFilters}>
-                    Filter zurücksetzen
-                  </Button>
+                    {t("Filter zurücksetzen")}</Button>
                 }
               />
             )

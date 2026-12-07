@@ -80,7 +80,7 @@ impl CommandRuntime {
         let run = running
             .values()
             .find(|r| r.info.run_id == run_id)
-            .ok_or_else(|| AppError::NotFound("Diese Ausführung läuft nicht mehr".into()))?;
+            .ok_or_else(|| AppError::NotFound(tr!("Diese Ausführung läuft nicht mehr", "This run is no longer active").into()))?;
         run.cancel.store(true, Ordering::Relaxed);
         Ok(())
     }
@@ -90,21 +90,21 @@ impl CommandRuntime {
     pub fn start(&self, action_id: i64, trigger: &str, detail: &str) -> AppResult<i64> {
         let db = self.app.state::<Database>();
         if !is_enabled(&db, ModuleId::Command) {
-            return Err(AppError::Invalid("COMMAND ist ausgeschaltet (Einstellungen → Module)".into()));
+            return Err(AppError::Invalid(tr!("COMMAND ist ausgeschaltet (Einstellungen → Module)", "COMMAND is turned off (Settings → Modules)").into()));
         }
         let action = model::get_action(&db, action_id)?;
         if !action.enabled {
-            return Err(AppError::Invalid(format!("„{}“ ist ausgeschaltet", action.name)));
+            return Err(AppError::Invalid(trf!("„{}“ ist ausgeschaltet", "“{}” is turned off", action.name)));
         }
         let cancel = Arc::new(AtomicBool::new(false));
         let run_id = {
             // Prüfen und eintragen in einem Schritt → keine doppelte Ausführung derselben Aktion
             let mut running = self.running.lock().unwrap_or_else(|e| e.into_inner());
             if running.contains_key(&action_id) {
-                return Err(AppError::Invalid(format!("„{}“ läuft bereits", action.name)));
+                return Err(AppError::Invalid(trf!("„{}“ läuft bereits", "“{}” is already running", action.name)));
             }
             if running.len() >= MAX_PARALLEL {
-                return Err(AppError::Invalid(format!("Es laufen schon {MAX_PARALLEL} Aktionen gleichzeitig")));
+                return Err(AppError::Invalid(trf!("Es laufen schon {MAX_PARALLEL} Aktionen gleichzeitig", "{MAX_PARALLEL} actions are already running at the same time")));
             }
             let now = iso(chrono::Utc::now());
             let run_id = model::start_run(&db, &action, trigger, detail, &now)?;
@@ -118,7 +118,7 @@ impl CommandRuntime {
                         trigger: trigger.into(),
                         step: 0,
                         steps_total: action.steps.len(),
-                        label: "Startet …".into(),
+                        label: tr!("Startet …", "Starting …").into(),
                         started_at: now,
                     },
                     cancel: cancel.clone(),
@@ -198,7 +198,7 @@ fn execute_run(
     // Automatisch ausgelöste Aktion fehlgeschlagen → Bescheid geben (nach dem Spiel, nicht mittendrin)
     if status != "ok" && trigger != "manual" && !outcome.cancelled {
         let first = outcome.errors.first().map(|e| format!("{}: {}", e.label, e.message)).unwrap_or_default();
-        notify::show(app, Priority::Normal, "command", format!("COMMAND · „{}“ mit Fehlern", action.name), first);
+        notify::show(app, Priority::Normal, "command", trf!("COMMAND · „{}“ mit Fehlern", "COMMAND · “{}” finished with errors", action.name), first);
     }
 }
 
@@ -223,10 +223,10 @@ impl Executor for RealExecutor {
                     match model::script_approval(step) {
                         ScriptApproval::Approved => run_script(path, args, cancel),
                         ScriptApproval::Changed => Err(
-                            "Das Skript wurde seit der Freigabe verändert oder fehlt. Bitte in der Aktion erneut freigeben."
+                            tr!("Das Skript wurde seit der Freigabe verändert oder fehlt. Bitte in der Aktion erneut freigeben.", "The script was changed since it was approved, or it's missing. Please approve it again in the action.")
                                 .into(),
                         ),
-                        _ => Err("Das Skript ist nicht freigegeben. Bitte in der Aktion ausdrücklich freigeben.".into()),
+                        _ => Err(tr!("Das Skript ist nicht freigegeben. Bitte in der Aktion ausdrücklich freigeben.", "The script isn't approved. Please approve it explicitly in the action.").into()),
                     }
                 } else {
                     launcher::launch(path, args, "").map_err(text)
@@ -235,7 +235,7 @@ impl Executor for RealExecutor {
             Step::OpenUrl { url } => launcher::open_url(url).map_err(text),
             Step::OpenFolder { path } => launcher::open_folder(Path::new(path)).map_err(text),
             Step::StartTimer { label, minutes } => {
-                let label = if label.trim().is_empty() { "COMMAND-Timer" } else { label.as_str() };
+                let label = if label.trim().is_empty() { tr!("COMMAND-Timer", "COMMAND timer") } else { label.as_str() };
                 self.app.state::<crate::timer::TimerService>().start(label, minutes * 60).map(|_| ()).map_err(text)
             }
             Step::Notify { title, message } => {
@@ -247,14 +247,14 @@ impl Executor for RealExecutor {
                 let until = Instant::now() + Duration::from_secs(*seconds as u64);
                 while Instant::now() < until {
                     if cancel.load(Ordering::Relaxed) {
-                        return Err("Vom Nutzer gestoppt".into());
+                        return Err(tr!("Vom Nutzer gestoppt", "Stopped by user").into());
                     }
                     std::thread::sleep(Duration::from_millis(200));
                 }
                 Ok(())
             }
             Step::OpenProject { project_id } => commands::projects::open_project(&db, *project_id).map(|_| ()).map_err(text),
-            Step::RunAction { .. } => Err("Interner Fehler: verschachtelte Aktion".into()),
+            Step::RunAction { .. } => Err(tr!("Interner Fehler: verschachtelte Aktion", "Internal error: nested action").into()),
         }
     }
 
@@ -271,31 +271,27 @@ impl Executor for RealExecutor {
 pub fn step_label(db: &Database, step: &Step) -> String {
     let file = |p: &str| Path::new(p).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| p.into());
     match step {
-        Step::LaunchGame { game_id } => format!(
-            "Spiel starten: {}",
-            crate::db::games::get(db, *game_id).map(|g| g.name).unwrap_or_else(|_| "(gelöscht)".into())
+        Step::LaunchGame { game_id } => trf!("Spiel starten: {}", "Launch game: {}",
+            crate::db::games::get(db, *game_id).map(|g| g.name).unwrap_or_else(|_| tr!("(gelöscht)", "(deleted)").into())
         ),
         Step::LaunchLauncher { launcher_id } => {
-            format!("Launcher starten: {}", launchers::find(launcher_id).map(|l| l.name).unwrap_or("?"))
+            trf!("Launcher starten: {}", "Start launcher: {}", launchers::find(launcher_id).map(|l| l.name).unwrap_or("?"))
         }
-        Step::OpenShortcut { shortcut_id } => format!(
-            "Schnellzugriff: {}",
-            crate::db::shortcuts::get(db, *shortcut_id).map(|s| s.name).unwrap_or_else(|_| "(gelöscht)".into())
+        Step::OpenShortcut { shortcut_id } => trf!("Schnellzugriff: {}", "Shortcut: {}",
+            crate::db::shortcuts::get(db, *shortcut_id).map(|s| s.name).unwrap_or_else(|_| tr!("(gelöscht)", "(deleted)").into())
         ),
-        Step::StartProgram { path, .. } if model::is_script(path) => format!("Skript ausführen: {}", file(path)),
-        Step::StartProgram { path, .. } => format!("Programm starten: {}", file(path)),
-        Step::OpenUrl { url } => format!("Link öffnen: {url}"),
-        Step::OpenFolder { path } => format!("Ordner öffnen: {}", file(path)),
-        Step::StartTimer { minutes, .. } => format!("Timer starten: {minutes} Min."),
-        Step::Notify { title, .. } => format!("Benachrichtigung: {title}"),
-        Step::Wait { seconds } => format!("{seconds} Sekunden warten"),
-        Step::OpenProject { project_id } => format!(
-            "Projekt öffnen: {}",
-            crate::db::projects::get(db, *project_id).map(|p| p.name).unwrap_or_else(|_| "(gelöscht)".into())
+        Step::StartProgram { path, .. } if model::is_script(path) => trf!("Skript ausführen: {}", "Run script: {}", file(path)),
+        Step::StartProgram { path, .. } => trf!("Programm starten: {}", "Start program: {}", file(path)),
+        Step::OpenUrl { url } => trf!("Link öffnen: {url}", "Open link: {url}"),
+        Step::OpenFolder { path } => trf!("Ordner öffnen: {}", "Open folder: {}", file(path)),
+        Step::StartTimer { minutes, .. } => trf!("Timer starten: {minutes} Min.", "Start timer: {minutes} min"),
+        Step::Notify { title, .. } => trf!("Benachrichtigung: {title}", "Notification: {title}"),
+        Step::Wait { seconds } => trf!("{seconds} Sekunden warten", "Wait {seconds} seconds"),
+        Step::OpenProject { project_id } => trf!("Projekt öffnen: {}", "Open project: {}",
+            crate::db::projects::get(db, *project_id).map(|p| p.name).unwrap_or_else(|_| tr!("(gelöscht)", "(deleted)").into())
         ),
-        Step::RunAction { action_id } => format!(
-            "Aktion ausführen: {}",
-            model::get_action(db, *action_id).map(|a| a.name).unwrap_or_else(|_| "(gelöscht)".into())
+        Step::RunAction { action_id } => trf!("Aktion ausführen: {}", "Run action: {}",
+            model::get_action(db, *action_id).map(|a| a.name).unwrap_or_else(|_| tr!("(gelöscht)", "(deleted)").into())
         ),
     }
 }
@@ -305,7 +301,7 @@ pub fn step_label(db: &Database, step: &Step) -> String {
 fn run_script(path: &str, args: &str, cancel: &AtomicBool) -> Result<(), String> {
     let script = Path::new(path);
     if !script.is_file() {
-        return Err(format!("Skript nicht gefunden: {path}"));
+        return Err(trf!("Skript nicht gefunden: {path}", "Script not found: {path}"));
     }
     let is_ps = model::is_script(path) && path.to_ascii_lowercase().ends_with(".ps1");
     let mut cmd = if is_ps {
@@ -325,24 +321,24 @@ fn run_script(path: &str, args: &str, cancel: &AtomicBool) -> Result<(), String>
         cmd.current_dir(dir);
     }
     cmd.creation_flags(CREATE_NO_WINDOW);
-    let mut child = cmd.spawn().map_err(|e| format!("Skript konnte nicht gestartet werden: {e}"))?;
+    let mut child = cmd.spawn().map_err(|e| trf!("Skript konnte nicht gestartet werden: {e}", "Script couldn't be started: {e}"))?;
     let started = Instant::now();
     loop {
         match child.try_wait() {
             Ok(Some(status)) if status.success() => return Ok(()),
             Ok(Some(status)) => {
-                return Err(format!("Das Skript ist mit Fehlercode {} beendet worden", status.code().unwrap_or(-1)))
+                return Err(trf!("Das Skript ist mit Fehlercode {} beendet worden", "The script exited with error code {}", status.code().unwrap_or(-1)))
             }
             Ok(None) => {}
             Err(e) => return Err(e.to_string()),
         }
         if cancel.load(Ordering::Relaxed) {
             let _ = child.kill();
-            return Err("Vom Nutzer gestoppt".into());
+            return Err(tr!("Vom Nutzer gestoppt", "Stopped by user").into());
         }
         if started.elapsed() > SCRIPT_TIMEOUT {
             let _ = child.kill();
-            return Err("Das Skript lief länger als 10 Minuten und wurde beendet".into());
+            return Err(tr!("Das Skript lief länger als 10 Minuten und wurde beendet", "The script ran for more than 10 minutes and was stopped").into());
         }
         std::thread::sleep(Duration::from_millis(200));
     }

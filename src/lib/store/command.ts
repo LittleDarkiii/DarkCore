@@ -6,6 +6,7 @@ import { api, isTauri } from "../api";
 import { errorText } from "../format";
 import type { ActiveRun, CommandAction, CommandActionInput, CommandRun, CommandTriggerInput, RunStatus } from "../types";
 import { toast } from "./toasts";
+import { t } from "../i18n";
 
 interface CommandState {
   loaded: boolean;
@@ -39,10 +40,10 @@ function lastStatusOf(runs: CommandRun[]): CommandState["lastStatus"] {
 }
 
 export const STATUS_TEXT: Record<RunStatus, string> = {
-  running: "Läuft",
-  ok: "Erfolgreich",
-  partial: "Mit Fehlern",
-  failed: "Fehlgeschlagen",
+  running: t("Läuft"),
+  ok: t("Erfolgreich"),
+  partial: t("Mit Fehlern"),
+  failed: t("Fehlgeschlagen"),
 };
 
 export const useCommand = create<CommandState>((set, get) => ({

@@ -9,6 +9,7 @@ import type { Game, ProjectSummary } from "../../lib/types";
 import { ProjectDialog } from "./ProjectDialog";
 import { ProjectCard } from "./ProjectsPage";
 import "./projects.css";
+import { t } from "../../lib/i18n";
 
 export function GameProjectsCard({ game }: { game: Game }) {
   const navigate = useNavigate();
@@ -23,17 +24,16 @@ export function GameProjectsCard({ game }: { game: Game }) {
 
   return (
     <Card
-      title="Projekte"
+      title={t("Projekte")}
       icon={<FolderKanban />}
       className="dc-profile-grid__wide"
       action={
         <Button size="sm" variant="secondary" icon={<Plus />} onClick={() => setCreating(true)}>
-          Projekt anlegen
-        </Button>
+          {t("Projekt anlegen")}</Button>
       }
     >
       {items && items.length === 0 ? (
-        <p className="dc-muted dc-prj-gamecard__empty">Noch kein Projekt zu {game.name} – zum Beispiel eine Mod, ein Video oder eine Map.</p>
+        <p className="dc-muted dc-prj-gamecard__empty">{t("Noch kein Projekt zu {name} – zum Beispiel eine Mod, ein Video oder eine Map.", { name: game.name })}</p>
       ) : (
         <div className="dc-prj-gamecard">
           {(items ?? []).map((p) => (

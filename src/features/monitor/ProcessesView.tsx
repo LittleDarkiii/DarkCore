@@ -6,6 +6,7 @@ import { api, isTauri } from "../../lib/api";
 import { errorText, formatBytes } from "../../lib/format";
 import { toast } from "../../lib/store/toasts";
 import type { ProcessInfo } from "../../lib/types";
+import { t } from "../../lib/i18n";
 
 const POLL_MS = 2000;
 const MAX_ROWS = 100;
@@ -71,17 +72,17 @@ export function ProcessesView({ tabs, description }: { tabs: ReactNode; descript
   useEffect(() => {
     if (!isTauri()) return;
     void load();
-    const t = window.setInterval(() => void load(), POLL_MS);
-    return () => window.clearInterval(t);
+    const task = window.setInterval(() => void load(), POLL_MS);
+    return () => window.clearInterval(task);
   }, [load]);
 
   async function endProcess(r: Row) {
     try {
       const rep = await api.killProcesses(r.pids, r.name);
-      if (rep.killed) toast.success(`${r.name} beendet${rep.killed > 1 ? ` (${rep.killed} Prozesse)` : ""}`);
+      if (rep.killed) toast.success(t("{name} beendet{value}", { name: r.name, value: rep.killed > 1 ? t(" ({killed} Prozesse)", { killed: rep.killed }) : "" }));
       if (rep.denied)
-        toast.error(`${rep.denied} × ${r.name} konnte nicht beendet werden – der Prozess läuft vermutlich mit Administratorrechten.`);
-      if (!rep.killed && !rep.denied) toast.info(`${r.name} läuft bereits nicht mehr.`);
+        toast.error(t("{denied} × {name} konnte nicht beendet werden – der Prozess läuft vermutlich mit Administratorrechten.", { denied: rep.denied, name: r.name }));
+      if (!rep.killed && !rep.denied) toast.info(t("{name} läuft bereits nicht mehr.", { name: r.name }));
       setEnding(null);
       void load();
     } catch (e) {
@@ -98,42 +99,40 @@ export function ProcessesView({ tabs, description }: { tabs: ReactNode; descript
   }, [list, grouped, query, sort]);
 
   const totals = useMemo(
-    () => (list ?? []).reduce((t, p) => ({ cpu: t.cpu + p.cpu, memory: t.memory + p.memory }), { cpu: 0, memory: 0 }),
+    () => (list ?? []).reduce((task, p) => ({ cpu: task.cpu + p.cpu, memory: task.memory + p.memory }), { cpu: 0, memory: 0 }),
     [list],
   );
 
   return (
     <>
       <PageHeader
-        eyebrow="System"
-        title="PC Monitor"
+        eyebrow={t("System")}
+        title={t("PC Monitor")}
         description={description}
         actions={
           list && (
             <span className="dc-live">
-              <span className="dc-live__dot" /> Live · 2 s
-            </span>
+              <span className="dc-live__dot" /> {t("Live · 2 s")}</span>
           )
         }
       />
       {tabs}
 
       {!isTauri() ? (
-        <EmptyState icon={<ListTree />} title="Nur in der App verfügbar" text="Prozesse können nur in DARKCORE selbst angezeigt werden." />
+        <EmptyState icon={<ListTree />} title={t("Nur in der App verfügbar")} text={t("Prozesse können nur in DARKCORE selbst angezeigt werden.")} />
       ) : error ? (
-        <EmptyState icon={<ListTree />} title="Prozesse nicht lesbar" text={error} />
+        <EmptyState icon={<ListTree />} title={t("Prozesse nicht lesbar")} text={error} />
       ) : !list ? (
         <div className="dc-monitor__starting">
-          <Loader2 className="dc-spin" /> Prozesse werden gelesen …
-        </div>
+          <Loader2 className="dc-spin" /> {t("Prozesse werden gelesen …")}</div>
       ) : (
         <div className="dc-procs">
           <div className="dc-procs__bar">
             <label className="dc-procs__search">
               <Search />
-              <input className="dc-input" placeholder="Prozess suchen …" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input className="dc-input" placeholder={t("Prozess suchen …")} value={query} onChange={(e) => setQuery(e.target.value)} />
             </label>
-            <div className="dc-segmented" role="tablist" aria-label="Sortieren nach">
+            <div className="dc-segmented" role="tablist" aria-label={t("Sortieren nach")}>
               {(
                 [
                   ["cpu", "CPU"],
@@ -146,19 +145,19 @@ export function ProcessesView({ tabs, description }: { tabs: ReactNode; descript
                 </button>
               ))}
             </div>
-            <Toggle checked={grouped} onChange={setGrouped} label="Gleichnamige zusammenfassen" />
+            <Toggle checked={grouped} onChange={setGrouped} label={t("Gleichnamige zusammenfassen")} />
             <span className="dc-procs__total">
-              {list.length} Prozesse · CPU {totals.cpu.toFixed(0)} % · RAM {formatBytes(totals.memory)}
+              {t("{length} Prozesse · CPU {value} % · RAM {memory}", { length: list.length, value: totals.cpu.toFixed(0), memory: formatBytes(totals.memory) })}
             </span>
           </div>
 
-          <div className="dc-procs__table" role="table" aria-label="Laufende Prozesse">
+          <div className="dc-procs__table" role="table" aria-label={t("Laufende Prozesse")}>
             <div className="dc-procs__row is-head" role="row">
-              <span role="columnheader">Name</span>
+              <span role="columnheader">{t("Name")}</span>
               <span role="columnheader">CPU</span>
               <span role="columnheader">RAM</span>
-              <span role="columnheader">{grouped ? "Anzahl / PID" : "PID"}</span>
-              <span role="columnheader" aria-label="Aktion" />
+              <span role="columnheader">{grouped ? t("Anzahl / PID") : "PID"}</span>
+              <span role="columnheader" aria-label={t("Aktion")} />
             </div>
             {rows.slice(0, MAX_ROWS).map((r) => (
               <div key={r.key} className="dc-procs__row" role="row" title={r.exe ?? undefined}>
@@ -175,14 +174,14 @@ export function ProcessesView({ tabs, description }: { tabs: ReactNode; descript
                 </span>
                 <span role="cell" className="dc-procs__act">
                   {r.protected ? (
-                    <span className="dc-procs__lock" title="Windows-Kernprozess oder DARKCORE selbst – kann nicht beendet werden">
+                    <span className="dc-procs__lock" title={t("Windows-Kernprozess oder DARKCORE selbst – kann nicht beendet werden")}>
                       <Lock />
                     </span>
                   ) : (
                     <button
                       className="dc-iconbtn"
-                      title={r.count > 1 ? `Alle ${r.count} beenden` : "Beenden"}
-                      aria-label={`${r.name} beenden`}
+                      title={r.count > 1 ? t("Alle {count} beenden", { count: r.count }) : t("Beenden")}
+                      aria-label={t("{name} beenden", { name: r.name })}
                       onClick={() => setEnding(r)}
                     >
                       <X />
@@ -192,26 +191,22 @@ export function ProcessesView({ tabs, description }: { tabs: ReactNode; descript
               </div>
             ))}
           </div>
-          {rows.length > MAX_ROWS && <p className="dc-procs__more">Angezeigt werden die ersten {MAX_ROWS} von {rows.length}.</p>}
+          {rows.length > MAX_ROWS && <p className="dc-procs__more">{t("Angezeigt werden die ersten {MAXROWS} von {length}.", { MAXROWS: MAX_ROWS, length: rows.length })}</p>}
 
           <p className="dc-procs__note">
-            <Info /> Mit dem X beendest du einen Prozess – wie „Task beenden“ im Task-Manager. Windows-Kernprozesse (Schloss) sind
-            gesperrt. Die erste Messung zeigt noch 0 % CPU – nach 2 Sekunden stimmen die Werte.
-          </p>
+            <Info /> {t("Mit dem X beendest du einen Prozess – wie „Task beenden“ im Task-Manager. Windows-Kernprozesse (Schloss) sind gesperrt. Die erste Messung zeigt noch 0 % CPU – nach 2 Sekunden stimmen die Werte.")}</p>
         </div>
       )}
 
       <ConfirmDialog
         open={ending !== null}
-        title={ending && ending.count > 1 ? `${ending.count} Prozesse beenden?` : "Prozess beenden?"}
+        title={ending && ending.count > 1 ? t("{count} Prozesse beenden?", { count: ending.count }) : t("Prozess beenden?")}
         message={
           ending
-            ? `„${ending.name}“${ending.count > 1 ? ` (alle ${ending.count} Prozesse)` : ""} wird sofort beendet. Nicht gespeicherte Daten in diesem Programm gehen verloren.${
-                ending.name.toLowerCase() === "explorer.exe" ? " Taskleiste und Desktop verschwinden kurz und starten danach meist von selbst neu." : ""
-              }`
+            ? t("„{name}“{value} wird sofort beendet. Nicht gespeicherte Daten in diesem Programm gehen verloren.{value2}", { name: ending.name, value: ending.count > 1 ? ` (alle ${ending.count} Prozesse)` : "", value2: ending.name.toLowerCase() === "explorer.exe" ? " Taskleiste und Desktop verschwinden kurz und starten danach meist von selbst neu." : "" })
             : ""
         }
-        confirmLabel="Beenden"
+        confirmLabel={t("Beenden")}
         onConfirm={async () => {
           if (ending) await endProcess(ending);
         }}

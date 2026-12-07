@@ -30,7 +30,7 @@ pub fn open_lhm_download() -> AppResult<()> {
 #[tauri::command]
 pub async fn kill_processes(app: AppHandle, pids: Vec<u32>, name: String) -> AppResult<crate::monitor::processes::KillReport> {
     if pids.is_empty() || pids.len() > 500 {
-        return Err(AppError::Invalid("Ungültige Prozessauswahl".into()));
+        return Err(AppError::Invalid(tr!("Ungültige Prozessauswahl", "Invalid process selection").into()));
     }
     tauri::async_runtime::spawn_blocking(move || app.state::<ProcessService>().kill(&pids, &name))
         .await

@@ -2,6 +2,7 @@ import { NavLink } from "react-router-dom";
 import { ChevronsLeft, ChevronsRight } from "lucide-react";
 import { availableNavItems, HIDDEN_SETTING, NAV_GROUPS, parseHidden } from "../../app/navigation";
 import { useSetting, useSettings } from "../../lib/store/settings";
+import { t } from "../../lib/i18n";
 
 export function Sidebar() {
   const collapsed = useSetting("ui.sidebar.collapsed", "0") === "1";
@@ -11,11 +12,11 @@ export function Sidebar() {
   const visible = availableNavItems(values).filter((n) => !hidden.includes(n.id));
 
   return (
-    <nav className={collapsed ? "dc-sidebar is-collapsed" : "dc-sidebar"} aria-label="Hauptnavigation">
+    <nav className={collapsed ? "dc-sidebar is-collapsed" : "dc-sidebar"} aria-label={t("Hauptnavigation")}>
       <div className="dc-sidebar__scroll">
         {NAV_GROUPS.filter((g) => visible.some((n) => n.group === g)).map((group) => (
           <div key={group} className="dc-sidebar__group">
-            <span className="dc-sidebar__grouplabel">{group}</span>
+            <span className="dc-sidebar__grouplabel">{t(group)}</span>
             {visible.filter((n) => n.group === group).map((item) => (
               <NavLink
                 key={item.id}
@@ -35,10 +36,10 @@ export function Sidebar() {
       <button
         className="dc-sidebar__toggle"
         onClick={() => void setSetting("ui.sidebar.collapsed", collapsed ? "0" : "1")}
-        title={collapsed ? "Sidebar ausklappen" : "Sidebar einklappen"}
+        title={collapsed ? t("Sidebar ausklappen") : t("Sidebar einklappen")}
       >
         {collapsed ? <ChevronsRight /> : <ChevronsLeft />}
-        <span className="dc-navitem__label">Einklappen</span>
+        <span className="dc-navitem__label">{t("Einklappen")}</span>
       </button>
     </nav>
   );

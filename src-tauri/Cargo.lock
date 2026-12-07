@@ -729,7 +729,7 @@ dependencies = [
 
 [[package]]
 name = "darkcore"
-version = "1.9.1"
+version = "1.10.0"
 dependencies = [
  "chrono",
  "nvml-wrapper",
@@ -746,7 +746,6 @@ dependencies = [
  "tauri-plugin-process",
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
- "thiserror 2.0.21",
  "ureq",
  "uuid",
  "webview2-com",

@@ -4,6 +4,7 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import { Button } from "./Button";
 import { EmptyState } from "./EmptyState";
+import { t } from "../../lib/i18n";
 
 interface Props {
   children: ReactNode;
@@ -32,12 +33,11 @@ export class ErrorBoundary extends Component<Props, State> {
       <div className="dc-errorboundary">
         <EmptyState
           icon={<AlertTriangle />}
-          title={`${this.props.area ?? "Dieser Bereich"} konnte nicht angezeigt werden`}
-          text={`Fehler: ${this.state.error.message}. Deine Daten sind davon nicht betroffen.`}
+          title={t("{value} konnte nicht angezeigt werden", { value: this.props.area ?? "Dieser Bereich" })}
+          text={t("Fehler: {message}. Deine Daten sind davon nicht betroffen.", { message: this.state.error.message })}
           action={
             <Button size="sm" variant="secondary" icon={<RotateCcw />} onClick={() => this.setState({ error: null })}>
-              Erneut versuchen
-            </Button>
+              {t("Erneut versuchen")}</Button>
           }
         />
       </div>

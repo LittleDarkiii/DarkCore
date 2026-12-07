@@ -7,6 +7,7 @@ import { api } from "../../lib/api";
 import { errorText } from "../../lib/format";
 import { toast } from "../../lib/store/toasts";
 import { parseMarkdown, taskCount, toggleTask, type Inline } from "./markdown";
+import { t } from "../../lib/i18n";
 
 function renderInline(nodes: Inline[]): ReactNode {
   return nodes.map((n, i) => {
@@ -95,13 +96,13 @@ export function Markdown({ text, onToggle }: { text: string; onToggle?: (line: n
 type Wrap = { label: string; icon: typeof Bold; apply: (sel: string) => [string, number?] };
 /** Formatierungsknöpfe: [neuer Text, Cursor-Versatz ab Start] */
 const TOOLS: Wrap[] = [
-  { label: "Überschrift", icon: Heading2, apply: (s) => [`## ${s || "Überschrift"}`] },
-  { label: "Fett", icon: Bold, apply: (s) => [`**${s || "fett"}**`] },
-  { label: "Kursiv", icon: Italic, apply: (s) => [`*${s || "kursiv"}*`] },
-  { label: "Code", icon: Code, apply: (s) => [s.includes("\n") ? `\`\`\`\n${s}\n\`\`\`` : `\`${s || "code"}\``] },
-  { label: "Liste", icon: List, apply: (s) => [(s || "Punkt").split("\n").map((l) => `- ${l}`).join("\n")] },
-  { label: "Checkliste", icon: ListChecks, apply: (s) => [(s || "Aufgabe").split("\n").map((l) => `- [ ] ${l}`).join("\n")] },
-  { label: "Link", icon: Link2, apply: (s) => [`[${s || "Linktext"}](https://)`] },
+  { label: t("Überschrift"), icon: Heading2, apply: (s) => [`## ${s || t("Überschrift")}`] },
+  { label: t("Fett"), icon: Bold, apply: (s) => [`**${s || t("fett")}**`] },
+  { label: t("Kursiv"), icon: Italic, apply: (s) => [`*${s || t("kursiv")}*`] },
+  { label: t("Code"), icon: Code, apply: (s) => [s.includes("\n") ? `\`\`\`\n${s}\n\`\`\`` : `\`${s || "code"}\``] },
+  { label: t("Liste"), icon: List, apply: (s) => [(s || t("Punkt")).split("\n").map((l) => `- ${l}`).join("\n")] },
+  { label: t("Checkliste"), icon: ListChecks, apply: (s) => [(s || t("Aufgabe")).split("\n").map((l) => `- [ ] ${l}`).join("\n")] },
+  { label: t("Link"), icon: Link2, apply: (s) => [`[${s || t("Linktext")}](https://)`] },
 ];
 
 export function ProjectNotes({ projectId, initial }: { projectId: number; initial: string }) {
@@ -155,45 +156,43 @@ export function ProjectNotes({ projectId, initial }: { projectId: number; initia
   };
 
   const [done, total] = taskCount(text);
-  const label = { idle: "", saving: "Speichert …", saved: "Gespeichert", error: "Fehler beim Speichern" }[status];
+  const label = { idle: "", saving: t("Speichert …"), saved: t("Gespeichert"), error: t("Fehler beim Speichern") }[status];
   return (
     <Card
-      title="Notizen"
+      title={t("Notizen")}
       icon={<NotebookPen />}
       className="dc-prj-notescard"
       action={
         <span className="dc-prj-notes__head">
           {total > 0 && (
-            <span className="dc-prj-notes__count" title="Abgehakte Punkte in den Notizen">
+            <span className="dc-prj-notes__count" title={t("Abgehakte Punkte in den Notizen")}>
               <ListChecks /> {done}/{total}
             </span>
           )}
           <span className="dc-savestate">{label}</span>
-          <span className="dc-segmented" role="radiogroup" aria-label="Ansicht">
+          <span className="dc-segmented" role="radiogroup" aria-label={t("Ansicht")}>
             <button role="radio" aria-checked={mode === "edit"} className={mode === "edit" ? "is-active" : undefined} onClick={() => setMode("edit")}>
-              <Pencil /> Bearbeiten
-            </button>
+              <Pencil /> {t("Bearbeiten")}</button>
             <button role="radio" aria-checked={mode === "view"} className={mode === "view" ? "is-active" : undefined} onClick={() => setMode("view")}>
-              <Eye /> Vorschau
-            </button>
+              <Eye /> {t("Vorschau")}</button>
           </span>
         </span>
       }
     >
       {mode === "edit" ? (
         <>
-          <div className="dc-prj-notes__tools" role="toolbar" aria-label="Formatieren">
-            {TOOLS.map((t) => (
-              <button key={t.label} type="button" className="dc-iconbtn" title={t.label} aria-label={t.label} onClick={() => format(t)}>
-                <t.icon />
+          <div className="dc-prj-notes__tools" role="toolbar" aria-label={t("Formatieren")}>
+            {TOOLS.map((task) => (
+              <button key={task.label} type="button" className="dc-iconbtn" title={task.label} aria-label={task.label} onClick={() => format(task)}>
+                <task.icon />
               </button>
             ))}
-            <span className="dc-prj-notes__hint">Markdown: # Überschrift · **fett** · *kursiv* · - [ ] Checkbox</span>
+            <span className="dc-prj-notes__hint">{t("Markdown: # Überschrift · **fett** · *kursiv* · - [ ] Checkbox")}</span>
           </div>
           <textarea
             ref={area}
             className="dc-input dc-prj-notes"
-            placeholder="Ideen, Abläufe, Versionshinweise … (wird automatisch gespeichert)"
+            placeholder={t("Ideen, Abläufe, Versionshinweise … (wird automatisch gespeichert)")}
             value={text}
             maxLength={50000}
             onChange={(e) => onChange(e.target.value)}
@@ -203,10 +202,9 @@ export function ProjectNotes({ projectId, initial }: { projectId: number; initia
         <Markdown text={text} onToggle={(line) => onChange(toggleTask(text, line), 300)} />
       ) : (
         <p className="dc-muted">
-          Noch keine Notizen.{" "}
+          {t("Noch keine Notizen.")}{" "}
           <button type="button" className="dc-linkbtn" onClick={() => setMode("edit")}>
-            Jetzt schreiben
-          </button>
+            {t("Jetzt schreiben")}</button>
         </p>
       )}
     </Card>

@@ -10,20 +10,21 @@ import { useGames } from "../../lib/store/games";
 import { toast } from "../../lib/store/toasts";
 import type { GamePerf, PerfHistory, PerfInfo, PerfRange } from "../../lib/types";
 import "./performance.css";
+import { LOCALE, t } from "../../lib/i18n";
 
 const RANGES: { id: PerfRange; label: string }[] = [
-  { id: "1h", label: "1 Std." },
-  { id: "6h", label: "6 Std." },
-  { id: "24h", label: "24 Std." },
-  { id: "7d", label: "7 Tage" },
-  { id: "30d", label: "30 Tage" },
-  { id: "90d", label: "90 Tage" },
-  { id: "1y", label: "1 Jahr" },
+  { id: "1h", label: t("1 Std.") },
+  { id: "6h", label: t("6 Std.") },
+  { id: "24h", label: t("24 Std.") },
+  { id: "7d", label: t("7 Tage") },
+  { id: "30d", label: t("30 Tage") },
+  { id: "90d", label: t("90 Tage") },
+  { id: "1y", label: t("1 Jahr") },
 ];
 
-const timeFmt = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit" });
-const dayTimeFmt = new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-const dayFmt = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit" });
+const timeFmt = new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit" });
+const dayTimeFmt = new Intl.DateTimeFormat(LOCALE, { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const dayFmt = new Intl.DateTimeFormat(LOCALE, { day: "2-digit", month: "2-digit" });
 
 export function PerformancePage() {
   const [range, setRange] = useState<PerfRange>("24h");
@@ -47,15 +48,15 @@ export function PerformancePage() {
   useEffect(() => {
     void load();
     // Jede Minute kommt ein neuer Messpunkt dazu
-    const t = window.setInterval(() => !document.hidden && void load(), 60_000);
-    return () => window.clearInterval(t);
+    const item = window.setInterval(() => !document.hidden && void load(), 60_000);
+    return () => window.clearInterval(item);
   }, [load]);
 
   async function setRecording(on: boolean) {
     try {
       await api.setPerfRecording(on);
       setInfo((i) => (i ? { ...i, recording: on } : i));
-      toast.info(on ? "Verlauf wird aufgezeichnet" : "Aufzeichnung pausiert");
+      toast.info(on ? t("Verlauf wird aufgezeichnet") : t("Aufzeichnung pausiert"));
     } catch (e) {
       toast.error(errorText(e));
     }
@@ -64,7 +65,7 @@ export function PerformancePage() {
   async function clear() {
     try {
       await api.clearPerfHistory();
-      toast.success("Verlauf gelöscht");
+      toast.success(t("Verlauf gelöscht"));
       void load();
     } catch (e) {
       toast.error(errorText(e));
@@ -76,25 +77,25 @@ export function PerformancePage() {
   return (
     <>
       <PageHeader
-        eyebrow="System"
-        title="Performance"
-        description="Hardware-Verläufe über Stunden und Tage – und wie stark deine Spiele den PC fordern."
+        eyebrow={t("System")}
+        title={t("Performance")}
+        description={t("Hardware-Verläufe über Stunden und Tage – und wie stark deine Spiele den PC fordern.")}
         actions={
           <Toggle
             checked={info?.recording ?? false}
             onChange={(v) => void setRecording(v)}
-            label="Verlauf aufzeichnen"
+            label={t("Verlauf aufzeichnen")}
             disabled={!info}
           />
         }
       />
 
       {!isTauri() ? (
-        <EmptyState icon={<Gauge />} title="Nur in der App verfügbar" />
+        <EmptyState icon={<Gauge />} title={t("Nur in der App verfügbar")} />
       ) : !history || !info ? null : (
         <>
           <div className="dc-perf__bar">
-            <div className="dc-segmented" role="tablist" aria-label="Zeitraum">
+            <div className="dc-segmented" role="tablist" aria-label={t("Zeitraum")}>
               {RANGES.map((r) => (
                 <button key={r.id} className={range === r.id ? "is-active" : undefined} onClick={() => setRange(r.id)}>
                   {r.label}
@@ -103,8 +104,8 @@ export function PerformancePage() {
             </div>
             <span className="dc-perf__info">
               {info.oldest
-                ? `Aufgezeichnet seit ${formatDate(new Date(info.oldest * 1000).toISOString())} · Minutenwerte ${info.retentionDays} Tage, danach Stundenwerte ${info.hourlyDays} Tage · 1 Messung alle 5 s`
-                : "Noch keine Aufzeichnung"}
+                ? t("Aufgezeichnet seit {toISOString} · Minutenwerte {retentionDays} Tage, danach Stundenwerte {hourlyDays} Tage · 1 Messung alle 5 s", { toISOString: formatDate(new Date(info.oldest * 1000).toISOString()), retentionDays: info.retentionDays, hourlyDays: info.hourlyDays })
+                : t("Noch keine Aufzeichnung")}
             </span>
           </div>
 
@@ -112,11 +113,11 @@ export function PerformancePage() {
             <div className="dc-perf__empty">
               <EmptyState
                 icon={<History />}
-                title={info.recording ? "Aufzeichnung läuft" : "Aufzeichnung ist pausiert"}
+                title={info.recording ? t("Aufzeichnung läuft") : t("Aufzeichnung ist pausiert")}
                 text={
                   info.recording
-                    ? "Für diesen Zeitraum gibt es noch keine Werte. Der erste Messpunkt erscheint nach etwa einer Minute."
-                    : "Schalte „Verlauf aufzeichnen“ oben ein, um Hardware-Verläufe zu sammeln."
+                    ? t("Für diesen Zeitraum gibt es noch keine Werte. Der erste Messpunkt erscheint nach etwa einer Minute.")
+                    : t("Schalte „Verlauf aufzeichnen“ oben ein, um Hardware-Verläufe zu sammeln.")
                 }
               />
             </div>
@@ -129,8 +130,7 @@ export function PerformancePage() {
           {info.oldest && (
             <div className="dc-perf__footer">
               <button className="dc-perf__clear" onClick={() => setConfirmClear(true)}>
-                <Trash2 /> Verlauf löschen
-              </button>
+                <Trash2 /> {t("Verlauf löschen")}</button>
             </div>
           )}
         </>
@@ -138,8 +138,8 @@ export function PerformancePage() {
 
       <ConfirmDialog
         open={confirmClear}
-        title="Verlauf löschen?"
-        message="Alle gespeicherten Hardware-Verläufe werden gelöscht. Spielzeiten und Statistiken bleiben erhalten."
+        title={t("Verlauf löschen?")}
+        message={t("Alle gespeicherten Hardware-Verläufe werden gelöscht. Spielzeiten und Statistiken bleiben erhalten.")}
         onConfirm={clear}
         onClose={() => setConfirmClear(false)}
       />
@@ -163,7 +163,7 @@ function Charts({ history, range }: { history: PerfHistory; range: PerfRange }) 
 
   return (
     <div className="dc-perf">
-      <Card title="Auslastung" icon={<Cpu />} className="dc-perf__wide">
+      <Card title={t("Auslastung")} icon={<Cpu />} className="dc-perf__wide">
         <ChartLegend
           items={[
             { label: "CPU", color: "var(--dc-chart-1)", value: `Ø ${formatPercent(avg(p.map((x) => x.cpu)))}` },
@@ -171,7 +171,7 @@ function Charts({ history, range }: { history: PerfHistory; range: PerfRange }) 
           ]}
         />
         <LineChart
-          ariaLabel="CPU- und GPU-Auslastung"
+          ariaLabel={t("CPU- und GPU-Auslastung")}
           series={[
             { label: "CPU", color: "var(--dc-chart-1)", values: p.map((x) => x.cpu) },
             { label: "GPU", color: "var(--dc-chart-2)", values: p.map((x) => x.gpu) },
@@ -183,7 +183,7 @@ function Charts({ history, range }: { history: PerfHistory; range: PerfRange }) 
         />
       </Card>
 
-      <Card title="Temperaturen" icon={<Thermometer />}>
+      <Card title={t("Temperaturen")} icon={<Thermometer />}>
         {hasCpuTemp || hasGpuTemp ? (
           <>
             <ChartLegend
@@ -193,7 +193,7 @@ function Charts({ history, range }: { history: PerfHistory; range: PerfRange }) 
               ]}
             />
             <LineChart
-              ariaLabel="Temperaturen"
+              ariaLabel={t("Temperaturen")}
               series={[
                 ...(hasCpuTemp ? [{ label: "CPU", color: "var(--dc-chart-1)", values: p.map((x) => x.cpuTemp) }] : []),
                 ...(hasGpuTemp ? [{ label: "GPU", color: "var(--dc-chart-2)", values: p.map((x) => x.gpuTemp) }] : []),
@@ -204,18 +204,18 @@ function Charts({ history, range }: { history: PerfHistory; range: PerfRange }) 
               {...common}
             />
             {!hasCpuTemp && (
-              <p className="dc-perf__note">CPU-Temperatur nur mit LibreHardwareMonitor verfügbar (siehe Einstellungen → CPU-Temperatur).</p>
+              <p className="dc-perf__note">{t("CPU-Temperatur nur mit LibreHardwareMonitor verfügbar (siehe Einstellungen → CPU-Temperatur).")}</p>
             )}
           </>
         ) : (
-          <EmptyState compact icon={<Thermometer />} title="Keine Temperaturwerte" text="Weder CPU- noch GPU-Temperatur sind auf diesem System messbar." />
+          <EmptyState compact icon={<Thermometer />} title={t("Keine Temperaturwerte")} text={t("Weder CPU- noch GPU-Temperatur sind auf diesem System messbar.")} />
         )}
       </Card>
 
-      <Card title="Arbeitsspeicher" icon={<Gauge />}>
-        <ChartLegend items={[{ label: "RAM belegt", color: "var(--dc-accent)", value: `Ø ${formatPercent(avg(p.map((x) => x.ram)))}` }]} />
+      <Card title={t("Arbeitsspeicher")} icon={<Gauge />}>
+        <ChartLegend items={[{ label: t("RAM belegt"), color: "var(--dc-accent)", value: `Ø ${formatPercent(avg(p.map((x) => x.ram)))}` }]} />
         <LineChart
-          ariaLabel="RAM-Belegung"
+          ariaLabel={t("RAM-Belegung")}
           series={[{ label: "RAM", color: "var(--dc-accent)", values: p.map((x) => x.ram) }]}
           max={100}
           height={160}
@@ -224,18 +224,18 @@ function Charts({ history, range }: { history: PerfHistory; range: PerfRange }) 
         />
       </Card>
 
-      <Card title="Netzwerk" icon={<Network />} className="dc-perf__wide">
+      <Card title={t("Netzwerk")} icon={<Network />} className="dc-perf__wide">
         <ChartLegend
           items={[
-            { label: "Download", color: "var(--dc-chart-1)", value: `Ø ${formatRate(avg(p.map((x) => x.netRx)))}` },
-            { label: "Upload", color: "var(--dc-chart-2)", value: `Ø ${formatRate(avg(p.map((x) => x.netTx)))}` },
+            { label: t("Download"), color: "var(--dc-chart-1)", value: `Ø ${formatRate(avg(p.map((x) => x.netRx)))}` },
+            { label: t("Upload"), color: "var(--dc-chart-2)", value: `Ø ${formatRate(avg(p.map((x) => x.netTx)))}` },
           ]}
         />
         <LineChart
-          ariaLabel="Netzwerk"
+          ariaLabel={t("Netzwerk")}
           series={[
-            { label: "Download", color: "var(--dc-chart-1)", values: p.map((x) => x.netRx) },
-            { label: "Upload", color: "var(--dc-chart-2)", values: p.map((x) => x.netTx) },
+            { label: t("Download"), color: "var(--dc-chart-1)", values: p.map((x) => x.netRx) },
+            { label: t("Upload"), color: "var(--dc-chart-2)", values: p.map((x) => x.netTx) },
           ]}
           nice={niceBytes}
           height={160}
@@ -250,30 +250,29 @@ function Charts({ history, range }: { history: PerfHistory; range: PerfRange }) 
 function GameTable({ games }: { games: GamePerf[] }) {
   const library = useGames((s) => s.games);
   return (
-    <Card title="Leistung pro Spiel" icon={<Trophy />} className="dc-perf__games">
+    <Card title={t("Leistung pro Spiel")} icon={<Trophy />} className="dc-perf__games">
       {games.length === 0 ? (
         <p className="dc-text-secondary">
-          Sobald du mit laufender Aufzeichnung spielst, siehst du hier, wie stark jedes Spiel CPU, GPU und RAM fordert.
-        </p>
+          {t("Sobald du mit laufender Aufzeichnung spielst, siehst du hier, wie stark jedes Spiel CPU, GPU und RAM fordert.")}</p>
       ) : (
         <table className="dc-table">
           <thead>
             <tr>
-              <th>Spiel</th>
-              <th>Aufgezeichnet</th>
-              <th>Ø CPU</th>
-              <th>Ø GPU</th>
-              <th>GPU max.</th>
-              <th>Ø RAM</th>
-              <th>GPU-Temp. max.</th>
-              <th>CPU-Temp. max.</th>
+              <th>{t("Spiel")}</th>
+              <th>{t("Aufgezeichnet")}</th>
+              <th>{t("Ø CPU")}</th>
+              <th>{t("Ø GPU")}</th>
+              <th>{t("GPU max.")}</th>
+              <th>{t("Ø RAM")}</th>
+              <th>{t("GPU-Temp. max.")}</th>
+              <th>{t("CPU-Temp. max.")}</th>
             </tr>
           </thead>
           <tbody>
             {games.map((g) => (
               <tr key={g.gameId}>
                 <td>
-                  <Link to={`/games/${g.gameId}`}>{library.find((x) => x.id === g.gameId)?.name ?? "Spiel"}</Link>
+                  <Link to={`/games/${g.gameId}`}>{library.find((x) => x.id === g.gameId)?.name ?? t("Spiel")}</Link>
                 </td>
                 <td>{formatPlaytime(g.minutes * 60)}</td>
                 <td className="dc-table__num">{formatPercent(g.cpuAvg)}</td>
@@ -287,7 +286,7 @@ function GameTable({ games }: { games: GamePerf[] }) {
           </tbody>
         </table>
       )}
-      <p className="dc-perf__note">Vorbereitet für FPS-Messung: Bildraten können später in denselben Verlauf aufgenommen werden.</p>
+      <p className="dc-perf__note">{t("Vorbereitet für FPS-Messung: Bildraten können später in denselben Verlauf aufgenommen werden.")}</p>
     </Card>
   );
 }

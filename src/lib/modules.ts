@@ -6,6 +6,7 @@ import { Headphones, Radar, Workflow } from "lucide-react";
 import { api, isTauri } from "./api";
 import { useSettings } from "./store/settings";
 import type { ModuleId, Settings } from "./types";
+import { t } from "./i18n";
 
 export interface ModuleInfo {
   id: ModuleId;
@@ -22,38 +23,38 @@ export const MODULES: ModuleInfo[] = [
   {
     id: "command",
     name: "COMMAND",
-    tagline: "Eigene Aktionen und Automatisierungen",
+    tagline: t("Eigene Aktionen und Automatisierungen"),
     icon: Workflow,
     features: [
-      "Aktionen aus mehreren Schritten: Spiele, Launcher, Programme, Links, Timer …",
-      "Automatisch beim Start oder Ende eines Spiels",
-      "Verlauf aller Ausführungen",
+      t("Aktionen aus mehreren Schritten: Spiele, Launcher, Programme, Links, Timer …"),
+      t("Automatisch beim Start oder Ende eines Spiels"),
+      t("Verlauf aller Ausführungen"),
     ],
-    background: "Wartet auf Spielstart und -ende und führt deine Aktionen aus. Ohne Aktionen passiert nichts.",
+    background: t("Wartet auf Spielstart und -ende und führt deine Aktionen aus. Ohne Aktionen passiert nichts."),
   },
   {
     id: "watchdog",
-    name: "Systemwächter",
-    tagline: "Warnt bei Hitze, vollem Speicher und knappem Platz",
+    name: t("Systemwächter"),
+    tagline: t("Warnt bei Hitze, vollem Speicher und knappem Platz"),
     icon: Radar,
     features: [
-      "Temperaturwarnungen für CPU und Grafikkarte",
-      "Warnung bei hoher RAM-Auslastung und wenig Speicherplatz",
-      "Grenzwerte selbst festlegen",
+      t("Temperaturwarnungen für CPU und Grafikkarte"),
+      t("Warnung bei hoher RAM-Auslastung und wenig Speicherplatz"),
+      t("Grenzwerte selbst festlegen"),
     ],
-    background: "Nutzt die vorhandenen Messwerte des PC Monitors (alle 5 Sekunden).",
+    background: t("Nutzt die vorhandenen Messwerte des PC Monitors (alle 5 Sekunden)."),
   },
   {
     id: "music",
-    name: "Musik",
-    tagline: "Spotify-Hörzeit, Lieblingssongs und Künstler",
+    name: t("Musik"),
+    tagline: t("Spotify-Hörzeit, Lieblingssongs und Künstler"),
     icon: Headphones,
     features: [
-      "Hörzeit pro Tag, Woche, Monat und Jahr",
-      "Meistgehörte Songs und Künstler",
-      "„Läuft gerade“-Widget und Musik beim Zocken im Spielprofil",
+      t("Hörzeit pro Tag, Woche, Monat und Jahr"),
+      t("Meistgehörte Songs und Künstler"),
+      t("„Läuft gerade“-Widget und Musik beim Zocken im Spielprofil"),
     ],
-    background: "Liest alle 5 Sekunden, was die Spotify-App für Windows abspielt – ohne Spotify-Konto, nichts verlässt deinen PC.",
+    background: t("Liest alle 5 Sekunden, was die Spotify-App für Windows abspielt – ohne Spotify-Konto, nichts verlässt deinen PC."),
   },
 ];
 

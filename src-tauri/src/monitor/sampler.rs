@@ -36,13 +36,13 @@ impl Sampler {
                 .with_cpu(CpuRefreshKind::everything())
                 .with_memory(MemoryRefreshKind::everything()),
         )
-        .map_err(|e| format!("Systemwerte nicht lesbar: {e}"))?;
+        .map_err(|e| trf!("Systemwerte nicht lesbar: {e}", "System values can't be read: {e}"))?;
         let model = sys
             .cpus()
             .first()
             .map(|c| c.brand().trim().to_string())
             .filter(|b| !b.is_empty())
-            .unwrap_or_else(|| "Prozessor".into());
+            .unwrap_or_else(|| tr!("Prozessor", "Processor").into());
 
         Ok(Self {
             physical_cores: System::physical_core_count().ok(),

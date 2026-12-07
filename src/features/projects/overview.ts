@@ -1,15 +1,16 @@
 // Project Manager: Projektliste filtern, suchen, sortieren und Fortschritt berechnen (ohne Oberfläche, testbar).
 import type { ProjectStatus, ProjectSummary } from "../../lib/types";
 import { todayKey } from "./meta";
+import { t } from "../../lib/i18n";
 
 export type ProjectFilter = "open" | ProjectStatus | "all" | "archive";
 export type ProjectSort = "recent" | "name" | "deadline" | "progress";
 
 export const SORTS: { id: ProjectSort; label: string }[] = [
-  { id: "recent", label: "Zuletzt bearbeitet" },
-  { id: "name", label: "Name A–Z" },
-  { id: "deadline", label: "Deadline" },
-  { id: "progress", label: "Fortschritt" },
+  { id: "recent", label: t("Zuletzt bearbeitet") },
+  { id: "name", label: t("Name A–Z") },
+  { id: "deadline", label: t("Deadline") },
+  { id: "progress", label: t("Fortschritt") },
 ];
 
 /** Fortschritt in Prozent: erledigte Aufgaben (gibt es keine, dann Meilensteine). */
@@ -57,8 +58,8 @@ export function daysUntil(day: string, today = todayKey()): number {
 /** „noch 12 Tage“, „heute“, „morgen“, „3 Tage überfällig“ */
 export function deadlineText(day: string, today = todayKey()): string {
   const d = daysUntil(day, today);
-  if (d === 0) return "heute";
+  if (d === 0) return t("heute");
   if (d === 1) return "morgen";
-  if (d > 1) return `noch ${d} Tage`;
-  return d === -1 ? "1 Tag überfällig" : `${-d} Tage überfällig`;
+  if (d > 1) return t("noch {d} Tage", { d });
+  return d === -1 ? t("1 Tag überfällig") : t("{value} Tage überfällig", { value: -d });
 }

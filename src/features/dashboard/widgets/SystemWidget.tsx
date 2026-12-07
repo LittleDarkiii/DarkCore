@@ -5,6 +5,7 @@ import { isTauri } from "../../../lib/api";
 import { formatBytes, formatPercent, formatTemp } from "../../../lib/format";
 import { useMonitor } from "../../../lib/store/monitor";
 import type { WidgetProps } from "./registry";
+import { t } from "../../../lib/i18n";
 
 /** Kompakte Live-Auslastung für das Dashboard (misst nur, solange das Dashboard sichtbar ist). */
 export function SystemWidget({ options }: WidgetProps) {
@@ -12,13 +13,12 @@ export function SystemWidget({ options }: WidgetProps) {
   const { latest, error } = useMonitor();
 
   if (!isTauri() || error) {
-    return <p className="dc-text-secondary dc-syswidget__msg">{error ?? "Nur in der App verfügbar."}</p>;
+    return <p className="dc-text-secondary dc-syswidget__msg">{error ?? t("Nur in der App verfügbar.")}</p>;
   }
   if (!latest) {
     return (
       <p className="dc-text-secondary dc-syswidget__msg">
-        <Loader2 className="dc-spin" /> Messung startet …
-      </p>
+        <Loader2 className="dc-spin" /> {t("Messung startet …")}</p>
     );
   }
 
@@ -26,7 +26,7 @@ export function SystemWidget({ options }: WidgetProps) {
   const ramPct = memory.total ? (memory.used / memory.total) * 100 : null;
 
   return (
-    <Link to="/monitor" className="dc-syswidget" title="Zum PC Monitor">
+    <Link to="/monitor" className="dc-syswidget" title={t("Zum PC Monitor")}>
       <Meter
         size="sm"
         label={temps && cpu.temperature != null ? `CPU · ${formatTemp(cpu.temperature)}` : "CPU"}

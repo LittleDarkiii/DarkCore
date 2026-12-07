@@ -1,14 +1,15 @@
+import { LOCALE, t } from "./i18n";
 // Einheitliche Formatierung von Datum und Zeit (deutsch).
 
-const dateFmt = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
-const dateTimeFmt = new Intl.DateTimeFormat("de-DE", {
+const dateFmt = new Intl.DateTimeFormat(LOCALE, { day: "2-digit", month: "2-digit", year: "numeric" });
+const dateTimeFmt = new Intl.DateTimeFormat(LOCALE, {
   day: "2-digit",
   month: "2-digit",
   year: "numeric",
   hour: "2-digit",
   minute: "2-digit",
 });
-const relFmt = new Intl.RelativeTimeFormat("de-DE", { numeric: "auto" });
+const relFmt = new Intl.RelativeTimeFormat(LOCALE, { numeric: "auto" });
 
 export function formatDate(iso: string | null | undefined): string {
   return iso ? dateFmt.format(new Date(iso)) : "—";
@@ -20,10 +21,10 @@ export function formatDateTime(iso: string | null | undefined): string {
 
 /** „vor 5 Minuten“, „gestern“, „vor 3 Tagen“ … */
 export function formatRelative(iso: string | null | undefined, now = Date.now()): string {
-  if (!iso) return "Noch nie";
+  if (!iso) return t("Noch nie");
   const seconds = Math.round((new Date(iso).getTime() - now) / 1000);
   const abs = Math.abs(seconds);
-  if (abs < 60) return "Gerade eben";
+  if (abs < 60) return t("Gerade eben");
   if (abs < 3600) return relFmt.format(Math.round(seconds / 60), "minute");
   if (abs < 86400) return relFmt.format(Math.round(seconds / 3600), "hour");
   if (abs < 86400 * 30) return relFmt.format(Math.round(seconds / 86400), "day");
@@ -33,7 +34,7 @@ export function formatRelative(iso: string | null | undefined, now = Date.now())
 // ── Hardware ──
 
 const num = (v: number, digits: number) =>
-  v.toLocaleString("de-DE", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  v.toLocaleString(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 /** 17064120320 → „15,9 GB“ (Basis 1024, wie im Windows Task-Manager) */
 export function formatBytes(bytes: number | null | undefined, digits = 1): string {
@@ -74,9 +75,9 @@ export function formatDuration(secs: number | null | undefined): string {
   const d = Math.floor(secs / 86400);
   const h = Math.floor((secs % 86400) / 3600);
   const m = Math.floor((secs % 3600) / 60);
-  if (d) return `${d} T. ${h} Std.`;
-  if (h) return `${h} Std. ${m} Min.`;
-  return `${m} Min.`;
+  if (d) return t("{d} T. {h} Std.", { d, h });
+  if (h) return t("{h} Std. {m} Min.", { h, m });
+  return t("{m} Min.", { m });
 }
 
 // ── Spielzeit ──
@@ -87,8 +88,9 @@ export function formatPlaytime(secs: number | null | undefined): string {
   const totalMin = Math.floor(secs / 60);
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
-  if (h === 0) return `${m} Min.`;
-  return m === 0 ? `${h.toLocaleString("de-DE")} Std.` : `${h.toLocaleString("de-DE")} Std. ${m} Min.`;
+  if (h === 0) return t("{m} Min.", { m });
+  const hours = h.toLocaleString(LOCALE);
+  return m === 0 ? t("{h} Std.", { h: hours }) : t("{h} Std. {m} Min.", { h: hours, m });
 }
 
 /** Kurzform für Diagramm-Achsen: „3 h“, „30 min“ */
@@ -96,7 +98,7 @@ export function formatHoursShort(secs: number): string {
   if (secs === 0) return "0";
   if (secs < 3600) return `${Math.round(secs / 60)} min`;
   const h = secs / 3600;
-  return `${h.toLocaleString("de-DE", { maximumFractionDigits: h < 10 ? 1 : 0 })} h`;
+  return `${h.toLocaleString(LOCALE, { maximumFractionDigits: h < 10 ? 1 : 0 })} h`;
 }
 
 /** Laufende Sitzung: „1:23:45“ */
@@ -114,9 +116,9 @@ export function parseDay(day: string): Date {
   return new Date(y!, m! - 1, d!);
 }
 
-const dayFmt = new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" });
-const monthFmt = new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeric" });
-const monthShortFmt = new Intl.DateTimeFormat("de-DE", { month: "short" });
+const dayFmt = new Intl.DateTimeFormat(LOCALE, { weekday: "short", day: "2-digit", month: "2-digit" });
+const monthFmt = new Intl.DateTimeFormat(LOCALE, { month: "long", year: "numeric" });
+const monthShortFmt = new Intl.DateTimeFormat(LOCALE, { month: "short" });
 
 export const formatDayLabel = (day: string) => dayFmt.format(parseDay(day));
 export const formatMonthLabel = (day: string) => monthFmt.format(parseDay(day));

@@ -44,7 +44,7 @@ impl ModuleId {
         Self::ALL
             .into_iter()
             .find(|m| m.key() == s)
-            .ok_or_else(|| AppError::Invalid(format!("Unbekanntes Modul: {s}")))
+            .ok_or_else(|| AppError::Invalid(trf!("Unbekanntes Modul: {s}", "Unknown module: {s}")))
     }
 }
 

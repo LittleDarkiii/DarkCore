@@ -21,9 +21,9 @@ fn text(value: &str, field: &str, min: usize, max: usize) -> AppResult<String> {
     let len = v.chars().count();
     if len < min || len > max {
         return Err(AppError::Invalid(if min > 0 {
-            format!("{field}: {min}–{max} Zeichen")
+            trf!("{field}: {min}–{max} Zeichen", "{field}: {min}–{max} characters")
         } else {
-            format!("{field}: höchstens {max} Zeichen")
+            trf!("{field}: höchstens {max} Zeichen", "{field}: no more than {max} characters")
         }));
     }
     Ok(v)
@@ -33,7 +33,7 @@ fn one_of(value: &str, allowed: &[&str], field: &str) -> AppResult<String> {
     if allowed.contains(&value) {
         Ok(value.to_string())
     } else {
-        Err(AppError::Invalid(format!("Ungültige Angabe: {field}")))
+        Err(AppError::Invalid(trf!("Ungültige Angabe: {field}", "Invalid value: {field}")))
     }
 }
 
@@ -44,7 +44,7 @@ fn color(value: &str) -> AppResult<String> {
     if ok {
         Ok(v.to_ascii_uppercase())
     } else {
-        Err(AppError::Invalid("Ungültige Farbe".into()))
+        Err(AppError::Invalid(tr!("Ungültige Farbe", "Invalid color").into()))
     }
 }
 
@@ -52,7 +52,7 @@ fn color(value: &str) -> AppResult<String> {
 fn day(value: &str) -> AppResult<String> {
     chrono::NaiveDate::parse_from_str(value.trim(), "%Y-%m-%d")
         .map(|d| d.format("%Y-%m-%d").to_string())
-        .map_err(|_| AppError::Invalid("Ungültiges Datum".into()))
+        .map_err(|_| AppError::Invalid(tr!("Ungültiges Datum", "Invalid date").into()))
 }
 
 // ── Projekte ─────────────────────────────────────────────────
@@ -143,7 +143,7 @@ pub fn get(db: &Database, id: i64) -> AppResult<Project> {
             c.query_row(&format!("SELECT {PROJECT_COLS} FROM prj_projects WHERE id = ?1"), [id], row_to_project)
                 .optional()
         })?
-        .ok_or_else(|| AppError::NotFound(format!("Projekt #{id}")))?;
+        .ok_or_else(|| AppError::NotFound(trf!("Projekt #{id}", "Project #{id}")))?;
     attach_games(db, p)
 }
 
@@ -203,17 +203,17 @@ fn validate_project(db: &Database, input: ProjectInput) -> AppResult<ProjectInpu
     game_ids.sort_unstable();
     game_ids.dedup();
     if game_ids.len() > 50 {
-        return Err(AppError::Invalid("Höchstens 50 Spiele pro Projekt".into()));
+        return Err(AppError::Invalid(tr!("Höchstens 50 Spiele pro Projekt", "No more than 50 games per project").into()));
     }
     for id in &game_ids {
-        crate::db::games::get(db, *id).map_err(|_| AppError::Invalid("Ein gewähltes Spiel gibt es nicht mehr".into()))?;
+        crate::db::games::get(db, *id).map_err(|_| AppError::Invalid(tr!("Ein gewähltes Spiel gibt es nicht mehr", "A selected game no longer exists").into()))?;
     }
     Ok(ProjectInput {
         name: text(&input.name, "Name", 1, 80)?,
-        kind: one_of(&input.kind, &KINDS, "Art")?,
-        status: one_of(&input.status, &STATUSES, "Status")?,
+        kind: one_of(&input.kind, &KINDS, tr!("Art", "Type"))?,
+        status: one_of(&input.status, &STATUSES, tr!("Status", "Status"))?,
         color: color(&input.color)?,
-        description: text(&input.description, "Beschreibung", 0, 500)?,
+        description: text(&input.description, tr!("Beschreibung", "Description"), 0, 500)?,
         game_ids,
         deadline: match input.deadline.as_deref().map(str::trim) {
             None | Some("") => None,
@@ -267,13 +267,13 @@ pub fn update(db: &Database, id: i64, input: ProjectInput) -> AppResult<Project>
 
 pub fn set_notes(db: &Database, id: i64, notes: &str) -> AppResult<()> {
     if notes.chars().count() > MAX_NOTES {
-        return Err(AppError::Invalid("Die Notizen sind zu lang".into()));
+        return Err(AppError::Invalid(tr!("Die Notizen sind zu lang", "The notes are too long").into()));
     }
     let n = db.with(|c| {
         c.execute(&format!("UPDATE prj_projects SET notes = ?2, updated_at = {NOW} WHERE id = ?1"), params![id, notes])
     })?;
     if n == 0 {
-        return Err(AppError::NotFound(format!("Projekt #{id}")));
+        return Err(AppError::NotFound(trf!("Projekt #{id}", "Project #{id}")));
     }
     Ok(())
 }
@@ -284,7 +284,7 @@ pub fn set_archived(db: &Database, id: i64, archived: bool) -> AppResult<Project
         c.execute(&format!("UPDATE prj_projects SET archived = ?2, updated_at = {NOW} WHERE id = ?1"), params![id, archived as i64])
     })?;
     if n == 0 {
-        return Err(AppError::NotFound(format!("Projekt #{id}")));
+        return Err(AppError::NotFound(trf!("Projekt #{id}", "Project #{id}")));
     }
     get(db, id)
 }
@@ -292,7 +292,7 @@ pub fn set_archived(db: &Database, id: i64, archived: bool) -> AppResult<Project
 pub fn delete(db: &Database, id: i64) -> AppResult<()> {
     let n = db.with(|c| c.execute("DELETE FROM prj_projects WHERE id = ?1", [id]))?;
     if n == 0 {
-        return Err(AppError::NotFound(format!("Projekt #{id}")));
+        return Err(AppError::NotFound(trf!("Projekt #{id}", "Project #{id}")));
     }
     Ok(())
 }
@@ -374,7 +374,7 @@ pub fn tasks(db: &Database, project_id: i64) -> AppResult<Vec<Task>> {
 fn get_task(db: &Database, id: i64) -> AppResult<Task> {
     let t = db
         .with(|c| c.query_row(&format!("SELECT {TASK_COLS} FROM prj_tasks WHERE id = ?1"), [id], row_to_task).optional())?
-        .ok_or_else(|| AppError::NotFound(format!("Aufgabe #{id}")))?;
+        .ok_or_else(|| AppError::NotFound(trf!("Aufgabe #{id}", "Task #{id}")))?;
     let mut one = [t];
     extras::attach(db, one[0].project_id, &mut one)?;
     let [t] = one;
@@ -391,10 +391,10 @@ fn validate_task(db: &Database, project_id: i64, input: TaskInput) -> AppResult<
             Some(items) => Some(extras::validate_checklist(items)?),
             None => None,
         },
-        title: text(&input.title, "Aufgabe", 1, 200)?,
-        details: text(&input.details, "Details", 0, 2000)?,
-        status: one_of(&input.status, &TASK_STATUSES, "Spalte")?,
-        priority: one_of(&input.priority, &PRIORITIES, "Priorität")?,
+        title: text(&input.title, tr!("Aufgabe", "Task"), 1, 200)?,
+        details: text(&input.details, tr!("Details", "Details"), 0, 2000)?,
+        status: one_of(&input.status, &TASK_STATUSES, tr!("Spalte", "Column"))?,
+        priority: one_of(&input.priority, &PRIORITIES, tr!("Priorität", "Priority"))?,
         due_date: match input.due_date.as_deref().map(str::trim) {
             None | Some("") => None,
             Some(d) => Some(day(d)?),
@@ -407,7 +407,7 @@ pub fn create_task(db: &Database, project_id: i64, input: TaskInput) -> AppResul
     let t = validate_task(db, project_id, input)?;
     let count: i64 = db.with(|c| c.query_row("SELECT COUNT(*) FROM prj_tasks WHERE project_id = ?1", [project_id], |r| r.get(0)))?;
     if count >= MAX_TASKS {
-        return Err(AppError::Invalid(format!("Höchstens {MAX_TASKS} Aufgaben pro Projekt")));
+        return Err(AppError::Invalid(trf!("Höchstens {MAX_TASKS} Aufgaben pro Projekt", "No more than {MAX_TASKS} tasks per project")));
     }
     let id = db.with(|c| {
         c.execute(
@@ -450,7 +450,7 @@ pub fn update_task(db: &Database, id: i64, input: TaskInput) -> AppResult<Task> 
 /// Aufgaben aus anderen Spalten wechseln dabei in diese Spalte (Ziehen & Ablegen).
 pub fn arrange_tasks(db: &Database, project_id: i64, status: &str, ids: &[i64]) -> AppResult<Vec<Task>> {
     get(db, project_id)?;
-    let status = one_of(status, &TASK_STATUSES, "Spalte")?;
+    let status = one_of(status, &TASK_STATUSES, tr!("Spalte", "Column"))?;
     db.with(|c| {
         let tx = c.unchecked_transaction()?;
         for (pos, id) in ids.iter().enumerate() {
@@ -516,18 +516,18 @@ pub fn get_resource(db: &Database, id: i64) -> AppResult<Resource> {
         })
         .optional()
     })?
-    .ok_or_else(|| AppError::NotFound(format!("Eintrag #{id}")))
+    .ok_or_else(|| AppError::NotFound(trf!("Eintrag #{id}", "Item #{id}")))
 }
 
 pub fn add_resource(db: &Database, project_id: i64, input: ResourceInput) -> AppResult<Resource> {
     get(db, project_id)?;
-    let kind = one_of(&input.kind, &["folder", "file", "url"], "Art")?;
+    let kind = one_of(&input.kind, &["folder", "file", "url"], tr!("Art", "Type"))?;
     let target = text(input.target.trim_matches('"'), "Ziel", 1, 1000)?;
     if target.contains(['"', '\n', '\r']) {
-        return Err(AppError::Invalid("Das Ziel enthält ungültige Zeichen".into()));
+        return Err(AppError::Invalid(tr!("Das Ziel enthält ungültige Zeichen", "The target contains invalid characters").into()));
     }
     if kind == "url" && !is_allowed_url(&target) {
-        return Err(AppError::Invalid("Erlaubt sind https://, http:// und Launcher-Links wie steam://".into()));
+        return Err(AppError::Invalid(tr!("Erlaubt sind https://, http:// und Launcher-Links wie steam://", "Allowed are https://, http:// and launcher links like steam://").into()));
     }
     let fallback = if kind == "url" {
         target.clone()
@@ -539,7 +539,7 @@ pub fn add_resource(db: &Database, project_id: i64, input: ResourceInput) -> App
     let count: i64 =
         db.with(|c| c.query_row("SELECT COUNT(*) FROM prj_resources WHERE project_id = ?1", [project_id], |r| r.get(0)))?;
     if count >= MAX_RESOURCES {
-        return Err(AppError::Invalid(format!("Höchstens {MAX_RESOURCES} Einträge pro Projekt")));
+        return Err(AppError::Invalid(trf!("Höchstens {MAX_RESOURCES} Einträge pro Projekt", "No more than {MAX_RESOURCES} items per project")));
     }
     let id = db.with(|c| {
         c.execute(

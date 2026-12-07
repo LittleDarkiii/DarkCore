@@ -7,11 +7,12 @@ import { errorText } from "../../lib/format";
 import { toast } from "../../lib/store/toasts";
 import type { Milestone } from "../../lib/types";
 import { daysUntil, deadlineText } from "./overview";
+import { LOCALE, t } from "../../lib/i18n";
 
 const sortMilestones = (list: Milestone[]) =>
   [...list].sort((a, b) => (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999") || a.id - b.id);
 
-const dateText = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+const dateText = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(LOCALE, { day: "2-digit", month: "2-digit", year: "numeric" });
 
 export function MilestonesCard({ projectId, milestones, onChange }: { projectId: number; milestones: Milestone[]; onChange: (m: Milestone[]) => void }) {
   const [title, setTitle] = useState("");
@@ -53,9 +54,9 @@ export function MilestonesCard({ projectId, milestones, onChange }: { projectId:
   };
 
   return (
-    <Card title="Meilensteine" icon={<Flag />} action={milestones.length > 0 ? <span className="dc-savestate">{done}/{milestones.length} erreicht</span> : undefined}>
+    <Card title={t("Meilensteine")} icon={<Flag />} action={milestones.length > 0 ? <span className="dc-savestate">{done}/{milestones.length} erreicht</span> : undefined}>
       {milestones.length === 0 ? (
-        <p className="dc-muted dc-prj-ms__empty">Teile das Projekt in Etappen auf – z. B. „Beta fertig“ oder „Release auf Nexus“.</p>
+        <p className="dc-muted dc-prj-ms__empty">{t("Teile das Projekt in Etappen auf – z. B. „Beta fertig“ oder „Release auf Nexus“.")}</p>
       ) : (
         <ol className="dc-prj-ms">
           {milestones.map((m) => {
@@ -72,10 +73,10 @@ export function MilestonesCard({ projectId, milestones, onChange }: { projectId:
                   >
                     <input className="dc-input" value={editTitle} maxLength={120} autoFocus onChange={(e) => setEditTitle(e.target.value)} />
                     <input className="dc-input" type="date" value={editDue} onChange={(e) => setEditDue(e.target.value)} />
-                    <button type="submit" className="dc-iconbtn" title="Speichern" disabled={!editTitle.trim()}>
+                    <button type="submit" className="dc-iconbtn" title={t("Speichern")} disabled={!editTitle.trim()}>
                       <Check />
                     </button>
-                    <button type="button" className="dc-iconbtn" title="Abbrechen" onClick={() => setEditId(null)}>
+                    <button type="button" className="dc-iconbtn" title={t("Abbrechen")} onClick={() => setEditId(null)}>
                       <X />
                     </button>
                   </form>
@@ -88,7 +89,7 @@ export function MilestonesCard({ projectId, milestones, onChange }: { projectId:
                   className="dc-prj-ms__check"
                   role="checkbox"
                   aria-checked={m.done}
-                  title={m.done ? "Als offen markieren" : "Als erreicht markieren"}
+                  title={m.done ? t("Als offen markieren") : t("Als erreicht markieren")}
                   onClick={() => void save(m, { done: !m.done })}
                 >
                   {m.done && <Check />}
@@ -104,7 +105,7 @@ export function MilestonesCard({ projectId, milestones, onChange }: { projectId:
                 </span>
                 <button
                   className="dc-iconbtn"
-                  title="Bearbeiten"
+                  title={t("Bearbeiten")}
                   onClick={() => {
                     setEditId(m.id);
                     setEditTitle(m.title);
@@ -113,7 +114,7 @@ export function MilestonesCard({ projectId, milestones, onChange }: { projectId:
                 >
                   <Pencil />
                 </button>
-                <button className="dc-iconbtn" title="Löschen" onClick={() => void remove(m)}>
+                <button className="dc-iconbtn" title={t("Löschen")} onClick={() => void remove(m)}>
                   <Trash2 />
                 </button>
               </li>
@@ -128,11 +129,10 @@ export function MilestonesCard({ projectId, milestones, onChange }: { projectId:
           if (title.trim()) void add();
         }}
       >
-        <input className="dc-input" placeholder="Neuer Meilenstein …" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
-        <input className="dc-input" type="date" value={due} title="Datum (optional)" onChange={(e) => setDue(e.target.value)} />
+        <input className="dc-input" placeholder={t("Neuer Meilenstein …")} value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
+        <input className="dc-input" type="date" value={due} title={t("Datum (optional)")} onChange={(e) => setDue(e.target.value)} />
         <Button size="sm" type="submit" variant="secondary" icon={<Plus />} disabled={!title.trim() || milestones.length >= 30}>
-          Hinzufügen
-        </Button>
+          {t("Hinzufügen")}</Button>
       </form>
     </Card>
   );

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { t } from "../../lib/i18n";
 
 interface ModalProps {
   open: boolean;
@@ -43,7 +44,7 @@ export function Modal({ open, title, onClose, children, footer, width = 560 }: M
       <div className="dc-modal__panel" style={{ width }} role="dialog" aria-modal aria-label={title}>
         <header className="dc-modal__head">
           <h2>{title}</h2>
-          <button className="dc-iconbtn" aria-label="Schließen" onClick={onClose}>
+          <button className="dc-iconbtn" aria-label={t("Schließen")} onClick={onClose}>
             <X />
           </button>
         </header>

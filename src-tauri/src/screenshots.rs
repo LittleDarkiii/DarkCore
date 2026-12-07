@@ -59,9 +59,9 @@ pub fn sources(custom: &[String]) -> Vec<ScreenshotSource> {
     let screenshots = shell_folder("{B7BEDE81-DF94-4682-A7D8-57A52620B86F}")
         .or_else(|| shell_folder("My Pictures").map(|p| p.join("Screenshots")));
     if let Some(p) = screenshots {
-        push_unique(&mut list, "windows", "Windows-Screenshots", p, "windows");
+        push_unique(&mut list, "windows", tr!("Windows-Screenshots", "Windows screenshots"), p, "windows");
     }
-    push_unique(&mut list, "windows-local", "Bilder › Screenshots", home.join("Pictures").join("Screenshots"), "windows");
+    push_unique(&mut list, "windows-local", tr!("Bilder › Screenshots", "Pictures › Screenshots"), home.join("Pictures").join("Screenshots"), "windows");
 
     // Xbox Game Bar (Win+Alt+Druck)
     if let Some(videos) = shell_folder("My Video") {

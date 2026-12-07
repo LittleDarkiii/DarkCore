@@ -46,10 +46,10 @@ impl TimerService {
 
     pub fn start(&self, label: &str, duration_secs: i64) -> AppResult<TimerInfo> {
         if !(1..=MAX_SECS).contains(&duration_secs) {
-            return Err(AppError::Invalid("Der Timer muss zwischen 1 Sekunde und 24 Stunden liegen".into()));
+            return Err(AppError::Invalid(tr!("Der Timer muss zwischen 1 Sekunde und 24 Stunden liegen", "The timer must be between 1 second and 24 hours").into()));
         }
         let label = label.trim();
-        let label = if label.is_empty() { "Timer".to_string() } else { label.chars().take(60).collect() };
+        let label = if label.is_empty() { tr!("Timer", "Timer").to_string() } else { label.chars().take(60).collect() };
         let ends: DateTime<Utc> = Utc::now() + ChronoDuration::seconds(duration_secs);
         let info = TimerInfo {
             id: self.next_id.fetch_add(1, Ordering::Relaxed),
@@ -61,7 +61,7 @@ impl TimerService {
         {
             let mut timers = self.timers.lock().unwrap_or_else(|e| e.into_inner());
             if timers.len() >= MAX_TIMERS {
-                return Err(AppError::Invalid(format!("Höchstens {MAX_TIMERS} Timer gleichzeitig")));
+                return Err(AppError::Invalid(trf!("Höchstens {MAX_TIMERS} Timer gleichzeitig", "No more than {MAX_TIMERS} timers at once")));
             }
             timers.push(Entry { info: info.clone(), cancel: cancel.clone() });
         }
@@ -90,7 +90,7 @@ impl TimerService {
                 != Some("0");
             if notify {
                 // Selbst gestellter Timer → sofort, auch während eines Spiels.
-                crate::notify::show(&app, crate::notify::Priority::Important, "timer", "DARKCORE · Timer abgelaufen", &done.label);
+                crate::notify::show(&app, crate::notify::Priority::Important, "timer", tr!("DARKCORE · Timer abgelaufen", "DARKCORE · Timer finished"), &done.label);
             }
             crate::events::publish(
                 &app,
@@ -104,7 +104,7 @@ impl TimerService {
     pub fn cancel(&self, id: i64) -> AppResult<()> {
         let mut timers = self.timers.lock().unwrap_or_else(|e| e.into_inner());
         let Some(pos) = timers.iter().position(|e| e.info.id == id) else {
-            return Err(AppError::NotFound(format!("Timer #{id}")));
+            return Err(AppError::NotFound(trf!("Timer #{id}", "Timer #{id}")));
         };
         timers.remove(pos).cancel.store(true, Ordering::Relaxed);
         Ok(())

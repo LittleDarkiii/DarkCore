@@ -49,23 +49,23 @@ fn validate(input: ShortcutInput) -> AppResult<ShortcutInput> {
     let name = input.name.trim().to_string();
     let target = input.target.trim().trim_matches('"').to_string();
     if name.is_empty() || name.chars().count() > 60 {
-        return Err(AppError::Invalid("Der Name muss 1–60 Zeichen lang sein".into()));
+        return Err(AppError::Invalid(tr!("Der Name muss 1–60 Zeichen lang sein", "The name must be 1–60 characters long").into()));
     }
     if target.is_empty() || target.len() > 1000 {
-        return Err(AppError::Invalid("Bitte ein Ziel angeben".into()));
+        return Err(AppError::Invalid(tr!("Bitte ein Ziel angeben", "Please enter a target").into()));
     }
     match input.kind.as_str() {
         "folder" | "program" => {}
         "url" if is_allowed_url(&target) => {}
         "url" => {
             return Err(AppError::Invalid(
-                "Erlaubt sind Web-Links (https://) und App-Links wie discord:// oder steam://".into(),
+                tr!("Erlaubt sind Web-Links (https://) und App-Links wie discord:// oder steam://", "Allowed are web links (https://) and app links like discord:// or steam://").into(),
             ))
         }
-        _ => return Err(AppError::Invalid("Unbekannte Art von Schnellzugriff".into())),
+        _ => return Err(AppError::Invalid(tr!("Unbekannte Art von Schnellzugriff", "Unknown shortcut type").into())),
     }
     if input.args.len() > 500 {
-        return Err(AppError::Invalid("Die Startparameter sind zu lang".into()));
+        return Err(AppError::Invalid(tr!("Die Startparameter sind zu lang", "The launch options are too long").into()));
     }
     Ok(ShortcutInput { name, target, args: input.args.trim().to_string(), kind: input.kind })
 }
@@ -94,7 +94,7 @@ pub fn get(db: &Database, id: i64) -> AppResult<Shortcut> {
     list(db)?
         .into_iter()
         .find(|s| s.id == id)
-        .ok_or_else(|| AppError::NotFound(format!("Schnellzugriff #{id}")))
+        .ok_or_else(|| AppError::NotFound(trf!("Schnellzugriff #{id}", "Shortcut #{id}")))
 }
 
 pub fn create(db: &Database, input: ShortcutInput) -> AppResult<Shortcut> {
@@ -119,7 +119,7 @@ pub fn update(db: &Database, id: i64, input: ShortcutInput) -> AppResult<Shortcu
         )
     })?;
     if n == 0 {
-        return Err(AppError::NotFound(format!("Schnellzugriff #{id}")));
+        return Err(AppError::NotFound(trf!("Schnellzugriff #{id}", "Shortcut #{id}")));
     }
     get(db, id)
 }
@@ -127,7 +127,7 @@ pub fn update(db: &Database, id: i64, input: ShortcutInput) -> AppResult<Shortcu
 pub fn delete(db: &Database, id: i64) -> AppResult<()> {
     let n = db.with(|c| c.execute("DELETE FROM shortcuts WHERE id = ?1", [id]))?;
     if n == 0 {
-        return Err(AppError::NotFound(format!("Schnellzugriff #{id}")));
+        return Err(AppError::NotFound(trf!("Schnellzugriff #{id}", "Shortcut #{id}")));
     }
     Ok(())
 }

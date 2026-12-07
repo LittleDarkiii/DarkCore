@@ -22,6 +22,7 @@ import {
   Zap,
 } from "lucide-react";
 import type { CommandAction, CommandStep, CommandStepType, Game, LauncherInfo, ProjectSummary, Shortcut } from "../../lib/types";
+import { t } from "../../lib/i18n";
 
 /** Symbole, die eine Aktion haben kann (müssen zur Liste im Backend passen). */
 export const ACTION_ICONS: Record<string, LucideIcon> = {
@@ -51,17 +52,17 @@ export interface StepTypeInfo {
 
 /** Alle Schritt-Arten in der Reihenfolge, in der sie zur Auswahl stehen. */
 export const STEP_TYPES: StepTypeInfo[] = [
-  { type: "launchGame", label: "Spiel starten", hint: "Ein Spiel aus deiner Bibliothek", icon: Gamepad2, create: () => ({ type: "launchGame", gameId: 0 }) },
-  { type: "launchLauncher", label: "Launcher starten", hint: "Steam, Riot Client, Epic …", icon: Rocket, create: () => ({ type: "launchLauncher", launcherId: "" }) },
-  { type: "openShortcut", label: "Schnellzugriff", hint: "Einer deiner Schnellzugriffe", icon: Link2, create: () => ({ type: "openShortcut", shortcutId: 0 }) },
-  { type: "startProgram", label: "Programm oder Datei", hint: "Programm, Verknüpfung oder Skript", icon: FileCode2, create: () => ({ type: "startProgram", path: "", args: "" }) },
-  { type: "openUrl", label: "Link öffnen", hint: "Webseite oder discord://, steam:// …", icon: ExternalLink, create: () => ({ type: "openUrl", url: "https://" }) },
-  { type: "openFolder", label: "Ordner öffnen", hint: "Im Explorer anzeigen", icon: FolderOpen, create: () => ({ type: "openFolder", path: "" }) },
-  { type: "startTimer", label: "Timer starten", hint: "Gaming-Timer mit Erinnerung", icon: Timer, create: () => ({ type: "startTimer", label: "", minutes: 60 }) },
-  { type: "notify", label: "Benachrichtigung", hint: "Eigene Windows-Mitteilung", icon: Bell, create: () => ({ type: "notify", title: "", message: "" }) },
-  { type: "wait", label: "Warten", hint: "Pause bis zum nächsten Schritt", icon: Hourglass, create: () => ({ type: "wait", seconds: 10 }) },
-  { type: "runAction", label: "Andere Aktion", hint: "Eine deiner Aktionen ausführen", icon: Workflow, create: () => ({ type: "runAction", actionId: 0 }) },
-  { type: "openProject", label: "Projekt öffnen", hint: "Ordner und Links eines Projekts", icon: FolderKanban, create: () => ({ type: "openProject", projectId: 0 }) },
+  { type: "launchGame", label: t("Spiel starten"), hint: t("Ein Spiel aus deiner Bibliothek"), icon: Gamepad2, create: () => ({ type: "launchGame", gameId: 0 }) },
+  { type: "launchLauncher", label: t("Launcher starten"), hint: t("Steam, Riot Client, Epic …"), icon: Rocket, create: () => ({ type: "launchLauncher", launcherId: "" }) },
+  { type: "openShortcut", label: t("Schnellzugriff"), hint: t("Einer deiner Schnellzugriffe"), icon: Link2, create: () => ({ type: "openShortcut", shortcutId: 0 }) },
+  { type: "startProgram", label: t("Programm oder Datei"), hint: t("Programm, Verknüpfung oder Skript"), icon: FileCode2, create: () => ({ type: "startProgram", path: "", args: "" }) },
+  { type: "openUrl", label: t("Link öffnen"), hint: t("Webseite oder discord://, steam:// …"), icon: ExternalLink, create: () => ({ type: "openUrl", url: "https://" }) },
+  { type: "openFolder", label: t("Ordner öffnen"), hint: t("Im Explorer anzeigen"), icon: FolderOpen, create: () => ({ type: "openFolder", path: "" }) },
+  { type: "startTimer", label: t("Timer starten"), hint: t("Gaming-Timer mit Erinnerung"), icon: Timer, create: () => ({ type: "startTimer", label: "", minutes: 60 }) },
+  { type: "notify", label: t("Benachrichtigung"), hint: t("Eigene Windows-Mitteilung"), icon: Bell, create: () => ({ type: "notify", title: "", message: "" }) },
+  { type: "wait", label: t("Warten"), hint: t("Pause bis zum nächsten Schritt"), icon: Hourglass, create: () => ({ type: "wait", seconds: 10 }) },
+  { type: "runAction", label: t("Andere Aktion"), hint: t("Eine deiner Aktionen ausführen"), icon: Workflow, create: () => ({ type: "runAction", actionId: 0 }) },
+  { type: "openProject", label: t("Projekt öffnen"), hint: t("Ordner und Links eines Projekts"), icon: FolderKanban, create: () => ({ type: "openProject", projectId: 0 }) },
 ];
 
 export const stepInfo = (type: CommandStepType): StepTypeInfo => STEP_TYPES.find((s) => s.type === type) ?? STEP_TYPES[0];
@@ -82,26 +83,26 @@ export interface LabelContext {
 export function stepLabel(step: CommandStep, ctx: LabelContext): string {
   switch (step.type) {
     case "launchGame":
-      return `Spiel starten: ${ctx.games.find((g) => g.id === step.gameId)?.name ?? "–"}`;
+      return t("Spiel starten: {value}", { value: ctx.games.find((g) => g.id === step.gameId)?.name ?? "–" });
     case "launchLauncher":
-      return `Launcher starten: ${ctx.launchers.find((l) => l.id === step.launcherId)?.name ?? "–"}`;
+      return t("Launcher starten: {value}", { value: ctx.launchers.find((l) => l.id === step.launcherId)?.name ?? "–" });
     case "openShortcut":
-      return `Schnellzugriff: ${ctx.shortcuts.find((s) => s.id === step.shortcutId)?.name ?? "–"}`;
+      return t("Schnellzugriff: {value}", { value: ctx.shortcuts.find((s) => s.id === step.shortcutId)?.name ?? "–" });
     case "startProgram":
-      return `${isScriptPath(step.path) ? "Skript ausführen" : "Programm starten"}: ${fileName(step.path) || "–"}`;
+      return `${isScriptPath(step.path) ? t("Skript ausführen") : t("Programm starten")}: ${fileName(step.path) || "–"}`;
     case "openUrl":
-      return `Link öffnen: ${step.url}`;
+      return t("Link öffnen: {url}", { url: step.url });
     case "openFolder":
-      return `Ordner öffnen: ${fileName(step.path) || "–"}`;
+      return t("Ordner öffnen: {value}", { value: fileName(step.path) || "–" });
     case "startTimer":
-      return `Timer starten: ${step.minutes} Min.`;
+      return t("Timer starten: {minutes} Min.", { minutes: step.minutes });
     case "notify":
-      return `Benachrichtigung: ${step.title || "–"}`;
+      return t("Benachrichtigung: {value}", { value: step.title || "–" });
     case "wait":
-      return `${step.seconds} Sekunden warten`;
+      return t("{seconds} Sekunden warten", { seconds: step.seconds });
     case "runAction":
-      return `Aktion ausführen: ${ctx.actions.find((a) => a.id === step.actionId)?.name ?? "–"}`;
+      return t("Aktion ausführen: {value}", { value: ctx.actions.find((a) => a.id === step.actionId)?.name ?? "–" });
     case "openProject":
-      return `Projekt öffnen: ${ctx.projects.find((p) => p.id === step.projectId)?.name ?? "–"}`;
+      return t("Projekt öffnen: {value}", { value: ctx.projects.find((p) => p.id === step.projectId)?.name ?? "–" });
   }
 }

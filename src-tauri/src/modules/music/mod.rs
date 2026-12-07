@@ -227,14 +227,14 @@ pub fn control(action: &str) -> Result<(), String> {
             _ => session.TryTogglePlayPauseAsync(),
         };
         let ok = op.and_then(|o| o.join()).map_err(|e| e.to_string())?;
-        return if ok { Ok(()) } else { Err("Spotify hat den Befehl abgelehnt".into()) };
+        return if ok { Ok(()) } else { Err(tr!("Spotify hat den Befehl abgelehnt", "Spotify rejected the command").into()) };
     }
-    Err("Spotify läuft gerade nicht".into())
+    Err(tr!("Spotify läuft gerade nicht", "Spotify isn't running right now").into())
 }
 
 #[cfg(not(windows))]
 pub fn control(_action: &str) -> Result<(), String> {
-    Err("Nur unter Windows verfügbar".into())
+    Err(tr!("Nur unter Windows verfügbar", "Only available on Windows").into())
 }
 
 /// Album-Cover der Spotify-Sitzung als Bytes (PNG/JPEG) – nur bei Songwechsel abgefragt.

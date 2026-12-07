@@ -116,8 +116,7 @@ pub fn project_delete(db: State<'_, Database>, id: i64) -> AppResult<()> {
         .map(|a| a.name)
         .collect();
     if !users.is_empty() {
-        return Err(AppError::Invalid(format!(
-            "Dieses Projekt wird noch von COMMAND-Aktionen geöffnet: {}. Bitte dort zuerst entfernen.",
+        return Err(AppError::Invalid(trf!("Dieses Projekt wird noch von COMMAND-Aktionen geöffnet: {}. Bitte dort zuerst entfernen.", "This project is still opened by COMMAND actions: {}. Please remove it there first.",
             users.join(", ")
         )));
     }
@@ -176,7 +175,7 @@ pub fn open_resource(r: &Resource) -> AppResult<()> {
 pub fn project_open_link(url: String) -> AppResult<()> {
     let u = url.trim();
     if !(u.starts_with("https://") || u.starts_with("http://")) {
-        return Err(AppError::Invalid("In Notizen lassen sich nur Web-Links öffnen".into()));
+        return Err(AppError::Invalid(tr!("In Notizen lassen sich nur Web-Links öffnen", "Only web links can be opened from notes").into()));
     }
     launcher::open_url(u)
 }
@@ -193,7 +192,7 @@ pub fn open_project(db: &Database, id: i64) -> AppResult<usize> {
     let list: Vec<Resource> =
         projects::resources(db, id)?.into_iter().filter(|r| r.kind != "file").take(MAX_OPEN).collect();
     if list.is_empty() {
-        return Err(AppError::Invalid(format!("„{}“ hat noch keine Ordner oder Links", project.name)));
+        return Err(AppError::Invalid(trf!("„{}“ hat noch keine Ordner oder Links", "“{}” has no folders or links yet", project.name)));
     }
     let mut opened = 0;
     let mut last_error = None;

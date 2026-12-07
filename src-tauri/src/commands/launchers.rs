@@ -49,10 +49,10 @@ pub async fn list_launchers(app: AppHandle) -> AppResult<Vec<LauncherInfo>> {
 }
 
 fn launcher_path(db: &Database, id: &str) -> AppResult<std::path::PathBuf> {
-    let def = launchers::find(id).ok_or_else(|| AppError::NotFound(format!("Launcher {id}")))?;
+    let def = launchers::find(id).ok_or_else(|| AppError::NotFound(trf!("Launcher {id}", "Launcher {id}")))?;
     launchers::resolve(def, custom_path(db, id).as_deref())
         .0
-        .ok_or_else(|| AppError::NotFound(format!("{} ist nicht installiert", def.name)))
+        .ok_or_else(|| AppError::NotFound(trf!("{} ist nicht installiert", "{} is not installed", def.name)))
 }
 
 #[tauri::command]
@@ -75,12 +75,12 @@ pub fn open_launcher_folder(db: State<'_, Database>, id: String) -> AppResult<()
 /// Eigenen Pfad festlegen (None/leer = wieder automatisch erkennen).
 #[tauri::command]
 pub fn set_launcher_path(db: State<'_, Database>, id: String, path: Option<String>) -> AppResult<()> {
-    launchers::find(&id).ok_or_else(|| AppError::NotFound(format!("Launcher {id}")))?;
+    launchers::find(&id).ok_or_else(|| AppError::NotFound(trf!("Launcher {id}", "Launcher {id}")))?;
     let value = path.unwrap_or_default().trim().trim_matches('"').to_string();
     if !value.is_empty() {
         let p = Path::new(&value);
         if !p.is_file() || !p.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe")) {
-            return Err(AppError::Invalid("Bitte eine vorhandene .exe-Datei auswählen".into()));
+            return Err(AppError::Invalid(tr!("Bitte eine vorhandene .exe-Datei auswählen", "Please choose an existing .exe file").into()));
         }
     }
     db::settings::set(&db, &launchers::setting_key(&id), &value)
@@ -122,12 +122,12 @@ pub fn set_scan_folders(db: State<'_, Database>, folders: Vec<String>) -> AppRes
             continue;
         }
         if !Path::new(&f).is_dir() {
-            return Err(AppError::Invalid(format!("Ordner nicht gefunden: {f}")));
+            return Err(AppError::Invalid(trf!("Ordner nicht gefunden: {f}", "Folder not found: {f}")));
         }
         clean.push(f);
     }
     if clean.len() > folder::MAX_FOLDERS {
-        return Err(AppError::Invalid(format!("Höchstens {} Ordner", folder::MAX_FOLDERS)));
+        return Err(AppError::Invalid(trf!("Höchstens {} Ordner", "No more than {} folders", folder::MAX_FOLDERS)));
     }
     db::settings::set(&db, folder::SETTING_FOLDERS, &serde_json::to_string(&clean).unwrap_or_default())?;
     Ok(clean)

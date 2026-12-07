@@ -11,6 +11,7 @@ import type { DiskStats, Snapshot, WatchdogDiskRule, WatchdogRule, WatchdogRules
 import { NotificationHistory } from "../settings/NotificationHistory";
 import { DISK_MAX, DISK_MIN, disksForRule, freePct, MAX_DISK_RULES, normalizeMount } from "./disks";
 import "./watchdog.css";
+import { t, tj } from "../../lib/i18n";
 
 type RuleId = "cpuTemp" | "gpuTemp" | "ram";
 
@@ -22,7 +23,7 @@ interface RuleInfo {
   min: number;
   max: number;
   /** Text zur Regel; `t` = aktueller Grenzwert */
-  explain: (t: number) => string;
+  explain: (item: number) => string;
   current: (s: Snapshot | null) => { value: number | null; text: string };
   critical?: boolean;
 }
@@ -30,44 +31,44 @@ interface RuleInfo {
 const RULES: RuleInfo[] = [
   {
     id: "cpuTemp",
-    title: "CPU-Temperatur",
+    title: t("CPU-Temperatur"),
     icon: <Cpu />,
     unit: "°C",
     min: 50,
     max: 110,
     critical: true,
-    explain: (t) => `Warnt, wenn der Prozessor länger als 30 Sekunden ${t} °C oder heißer ist – auch mitten im Spiel.`,
+    explain: (item) => t("Warnt, wenn der Prozessor länger als 30 Sekunden {item} °C oder heißer ist – auch mitten im Spiel.", { item }),
     current: (s) => {
       const v = s?.cpu.temperature ?? null;
-      return { value: v, text: v === null ? "Nicht messbar – siehe Einstellungen → CPU-Temperatur" : `${v.toFixed(0)} °C` };
+      return { value: v, text: v === null ? t("Nicht messbar – siehe Einstellungen → CPU-Temperatur") : `${v.toFixed(0)} °C` };
     },
   },
   {
     id: "gpuTemp",
-    title: "GPU-Temperatur",
+    title: t("GPU-Temperatur"),
     icon: <MonitorCog />,
     unit: "°C",
     min: 50,
     max: 110,
     critical: true,
-    explain: (t) => `Warnt, wenn die Grafikkarte länger als 30 Sekunden ${t} °C oder heißer ist – auch mitten im Spiel.`,
+    explain: (item) => t("Warnt, wenn die Grafikkarte länger als 30 Sekunden {item} °C oder heißer ist – auch mitten im Spiel.", { item }),
     current: (s) => {
       const v = s?.gpu?.temperature ?? null;
-      return { value: v, text: v === null ? "Nicht messbar auf dieser Grafikkarte" : `${v.toFixed(0)} °C` };
+      return { value: v, text: v === null ? t("Nicht messbar auf dieser Grafikkarte") : `${v.toFixed(0)} °C` };
     },
   },
   {
     id: "ram",
-    title: "Arbeitsspeicher",
+    title: t("Arbeitsspeicher"),
     icon: <MemoryStick />,
-    unit: "% belegt",
+    unit: t("% belegt"),
     min: 50,
     max: 99,
-    explain: (t) => `Warnt, wenn länger als eine Minute ${t} % oder mehr belegt sind. Während eines Spiels erst danach.`,
+    explain: (item) => t("Warnt, wenn länger als eine Minute {item} % oder mehr belegt sind. Während eines Spiels erst danach.", { item }),
     current: (s) => {
       if (!s || s.memory.total === 0) return { value: null, text: "–" };
       const v = (s.memory.used / s.memory.total) * 100;
-      return { value: v, text: `${v.toFixed(0)} % belegt` };
+      return { value: v, text: t("{value} % belegt", { value: v.toFixed(0) }) };
     },
   },
 ];
@@ -96,16 +97,14 @@ export function WatchdogPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Modul"
-        title="Systemwächter"
-        description="Warnt dich, wenn dein PC zu heiß wird, der Arbeitsspeicher volläuft oder der Platz knapp wird."
+        eyebrow={t("Modul")}
+        title={t("Systemwächter")}
+        description={t("Warnt dich, wenn dein PC zu heiß wird, der Arbeitsspeicher volläuft oder der Platz knapp wird.")}
       />
 
       <p className="dc-wd-note">
         <Info />
-        Nutzt die Messwerte des PC Monitors (alle 5 Sekunden). Nach einer Warnung kommt die nächste erst, wenn sich der Wert
-        deutlich erholt hat – so wirst du nicht mit Meldungen überflutet.
-      </p>
+        {t("Nutzt die Messwerte des PC Monitors (alle 5 Sekunden). Nach einer Warnung kommt die nächste erst, wenn sich der Wert deutlich erholt hat – so wirst du nicht mit Meldungen überflutet.")}</p>
 
       <div className="dc-wd-grid">
         {RULES.map((r) => {
@@ -115,12 +114,12 @@ export function WatchdogPage() {
           return (
             <Card key={r.id} title={r.title} icon={r.icon} className={rule?.enabled ? "dc-wd-rule" : "dc-wd-rule is-off"}>
               <div className="dc-wd-rule__top">
-                <Toggle checked={!!rule?.enabled} onChange={(v) => change(r.id, { enabled: v })} label={rule?.enabled ? "Warnung an" : "Warnung aus"} disabled={!rule} />
-                {r.critical && <span className="dc-wd-badge">Sofort, auch im Spiel</span>}
+                <Toggle checked={!!rule?.enabled} onChange={(v) => change(r.id, { enabled: v })} label={rule?.enabled ? t("Warnung an") : t("Warnung aus")} disabled={!rule} />
+                {r.critical && <span className="dc-wd-badge">{t("Sofort, auch im Spiel")}</span>}
               </div>
               <div className="dc-wd-rule__threshold">
                 <label>
-                  <span>Warnen ab</span>
+                  <span>{t("Warnen ab")}</span>
                   <b>
                     {rule?.threshold ?? "–"} <small>{r.unit}</small>
                   </b>
@@ -132,13 +131,13 @@ export function WatchdogPage() {
                   step={1}
                   value={rule?.threshold ?? r.min}
                   disabled={!rule?.enabled}
-                  aria-label={`${r.title}: Grenzwert`}
+                  aria-label={t("{title}: Grenzwert", { title: r.title })}
                   onChange={(e) => change(r.id, { threshold: Number(e.target.value) })}
                 />
               </div>
-              <p className="dc-wd-rule__explain">{rule ? r.explain(rule.threshold) : "Lädt …"}</p>
+              <p className="dc-wd-rule__explain">{rule ? r.explain(rule.threshold) : t("Lädt …")}</p>
               <p className={over ? "dc-wd-rule__now is-over" : "dc-wd-rule__now"}>
-                Jetzt: <b>{now.text}</b>
+                {tj("Jetzt: <b>{text}</b>", { text: now.text })}
               </p>
             </Card>
           );
@@ -146,7 +145,7 @@ export function WatchdogPage() {
         <DiskRulesCard rules={rules?.disks ?? null} disks={latest?.disks ?? []} onChange={(disks) => rules && save({ ...rules, disks }, 400)} />
       </div>
 
-      <NotificationHistory category="watchdog" title="Letzte Warnungen" limit={50} className="dc-wd-history" />
+      <NotificationHistory category="watchdog" title={t("Letzte Warnungen")} limit={50} className="dc-wd-history" />
     </>
   );
 }
@@ -154,7 +153,7 @@ export function WatchdogPage() {
 // ── Speicherplatz: mehrere Regeln, je Laufwerk wählbar ───────
 
 function driveName(d: DiskStats) {
-  return `${d.mount}${d.label ? ` ${d.label}` : ""}${d.removable ? " (extern)" : ""}`;
+  return `${d.mount}${d.label ? ` ${d.label}` : ""}${d.removable ? t(" (extern)") : ""}`;
 }
 
 function DiskRulesCard({
@@ -178,21 +177,17 @@ function DiskRulesCard({
 
   return (
     <Card
-      title="Speicherplatz"
+      title={t("Speicherplatz")}
       icon={<HardDrive />}
       className="dc-wd-rule dc-wd-disks"
       action={
         <Button size="sm" variant="secondary" icon={<Plus />} onClick={add} disabled={!rules || list.length >= MAX_DISK_RULES}>
-          Warnung hinzufügen
-        </Button>
+          {t("Warnung hinzufügen")}</Button>
       }
     >
       <p className="dc-wd-rule__explain">
-        Warnt, wenn auf einem Laufwerk nur noch wenig Platz frei ist. Wähle „Alle internen Laufwerke“ oder ein bestimmtes Laufwerk –
-        du kannst auch mehrere Warnungen anlegen, z. B. für C: und für deine Spiele-Festplatte. Während eines Spiels kommt die Meldung
-        erst danach.
-      </p>
-      {rules && list.length === 0 && <p className="dc-wd-disks__empty">Keine Speicherplatz-Warnung eingerichtet.</p>}
+        {t("Warnt, wenn auf einem Laufwerk nur noch wenig Platz frei ist. Wähle „Alle internen Laufwerke“ oder ein bestimmtes Laufwerk – du kannst auch mehrere Warnungen anlegen, z. B. für C: und für deine Spiele-Festplatte. Während eines Spiels kommt die Meldung erst danach.")}</p>
+      {rules && list.length === 0 && <p className="dc-wd-disks__empty">{t("Keine Speicherplatz-Warnung eingerichtet.")}</p>}
       <ul className="dc-wd-disks__list">
         {list.map((r, i) => (
           <DiskRuleRow key={i} rule={r} disks={disks} onChange={(p) => update(i, p)} onRemove={() => remove(i)} />
@@ -218,13 +213,13 @@ function DiskRuleRow({
   const checked = disksForRule(rule, disks);
   const lowest = [...checked].sort((a, b) => freePct(a) - freePct(b))[0];
   const over = rule.enabled && lowest !== undefined && freePct(lowest) <= rule.threshold;
-  const name = target ? `Laufwerk ${target}` : "Alle internen Laufwerke";
+  const name = target ? `Laufwerk ${target}` : t("Alle internen Laufwerke");
 
   return (
     <li className={rule.enabled ? "dc-wd-disk" : "dc-wd-disk is-off"}>
       <div className="dc-wd-disk__head">
-        <select className="dc-input" value={target} aria-label="Laufwerk" onChange={(e) => onChange({ mount: e.target.value })}>
-          <option value="">Alle internen Laufwerke</option>
+        <select className="dc-input" value={target} aria-label={t("Laufwerk")} onChange={(e) => onChange({ mount: e.target.value })}>
+          <option value="">{t("Alle internen Laufwerke")}</option>
           {disks
             .filter((d) => d.total > 0)
             .map((d) => (
@@ -232,18 +227,18 @@ function DiskRuleRow({
                 {driveName(d)}
               </option>
             ))}
-          {target && !known && <option value={target}>{target} (nicht verbunden)</option>}
+          {target && !known && <option value={target}>{t("{target} (nicht verbunden)", { target })}</option>}
         </select>
-        <Toggle checked={rule.enabled} onChange={(v) => onChange({ enabled: v })} label={rule.enabled ? "An" : "Aus"} />
-        <button className="dc-iconbtn" title="Warnung entfernen" aria-label={`${name}: Warnung entfernen`} onClick={onRemove}>
+        <Toggle checked={rule.enabled} onChange={(v) => onChange({ enabled: v })} label={rule.enabled ? "An" : t("Aus")} />
+        <button className="dc-iconbtn" title={t("Warnung entfernen")} aria-label={t("{name}: Warnung entfernen", { name })} onClick={onRemove}>
           <Trash2 />
         </button>
       </div>
       <div className="dc-wd-rule__threshold">
         <label>
-          <span>Warnen ab höchstens</span>
+          <span>{t("Warnen ab höchstens")}</span>
           <b>
-            {rule.threshold} <small>% frei</small>
+            {tj("{threshold} <small>% frei</small>", { threshold: rule.threshold })}
           </b>
         </label>
         <input
@@ -253,20 +248,16 @@ function DiskRuleRow({
           step={1}
           value={rule.threshold}
           disabled={!rule.enabled}
-          aria-label={`${name}: Grenzwert`}
+          aria-label={t("{name}: Grenzwert", { name })}
           onChange={(e) => onChange({ threshold: Number(e.target.value) })}
         />
       </div>
       <p className={over ? "dc-wd-rule__now is-over" : "dc-wd-rule__now"}>
-        Jetzt:{" "}
-        <b>
-          {lowest
+        {tj("Jetzt: <b>{value}</b>{value2}", { value: lowest
             ? `${target ? "" : `${lowest.mount} `}${freePct(lowest).toFixed(0)} % frei (${formatBytes(lowest.available)})`
             : target && !known
-              ? "Laufwerk gerade nicht verbunden"
-              : "–"}
-        </b>
-        {!target && checked.length > 1 && <span className="dc-wd-disk__count"> · knappstes von {checked.length} Laufwerken</span>}
+              ? t("Laufwerk gerade nicht verbunden")
+              : "–", value2: !target && checked.length > 1 && <span className="dc-wd-disk__count"> · knappstes von {checked.length} Laufwerken</span> })}
       </p>
     </li>
   );

@@ -15,7 +15,7 @@ fn text(value: &str, field: &str, max: usize) -> AppResult<String> {
     let v = value.trim().to_string();
     let len = v.chars().count();
     if len == 0 || len > max {
-        return Err(AppError::Invalid(format!("{field}: 1–{max} Zeichen")));
+        return Err(AppError::Invalid(trf!("{field}: 1–{max} Zeichen", "{field}: 1–{max} characters")));
     }
     Ok(v)
 }
@@ -25,7 +25,7 @@ fn day(value: Option<&str>) -> AppResult<Option<String>> {
         None | Some("") => Ok(None),
         Some(d) => chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d")
             .map(|d| Some(d.format("%Y-%m-%d").to_string()))
-            .map_err(|_| AppError::Invalid("Ungültiges Datum".into())),
+            .map_err(|_| AppError::Invalid(tr!("Ungültiges Datum", "Invalid date").into())),
     }
 }
 
@@ -34,7 +34,7 @@ fn color(value: &str) -> AppResult<String> {
     if v.len() == 7 && v.starts_with('#') && v[1..].chars().all(|c| c.is_ascii_hexdigit()) {
         Ok(v.to_ascii_uppercase())
     } else {
-        Err(AppError::Invalid("Ungültige Farbe".into()))
+        Err(AppError::Invalid(tr!("Ungültige Farbe", "Invalid color").into()))
     }
 }
 
@@ -86,16 +86,16 @@ fn get_milestone(db: &Database, id: i64) -> AppResult<Milestone> {
         })
         .optional()
     })?
-    .ok_or_else(|| AppError::NotFound(format!("Meilenstein #{id}")))
+    .ok_or_else(|| AppError::NotFound(trf!("Meilenstein #{id}", "Milestone #{id}")))
 }
 
 pub fn create_milestone(db: &Database, project_id: i64, input: MilestoneInput) -> AppResult<Milestone> {
     projects::get(db, project_id)?;
-    let title = text(&input.title, "Meilenstein", 120)?;
+    let title = text(&input.title, tr!("Meilenstein", "Milestone"), 120)?;
     let due = day(input.due_date.as_deref())?;
     let count: i64 = db.with(|c| c.query_row("SELECT COUNT(*) FROM prj_milestones WHERE project_id = ?1", [project_id], |r| r.get(0)))?;
     if count >= MAX_MILESTONES {
-        return Err(AppError::Invalid(format!("Höchstens {MAX_MILESTONES} Meilensteine pro Projekt")));
+        return Err(AppError::Invalid(trf!("Höchstens {MAX_MILESTONES} Meilensteine pro Projekt", "No more than {MAX_MILESTONES} milestones per project")));
     }
     let id = db.with(|c| {
         c.execute(
@@ -111,7 +111,7 @@ pub fn create_milestone(db: &Database, project_id: i64, input: MilestoneInput) -
 
 pub fn update_milestone(db: &Database, id: i64, input: MilestoneInput) -> AppResult<Milestone> {
     let old = get_milestone(db, id)?;
-    let title = text(&input.title, "Meilenstein", 120)?;
+    let title = text(&input.title, tr!("Meilenstein", "Milestone"), 120)?;
     let due = day(input.due_date.as_deref())?;
     db.with(|c| c.execute("UPDATE prj_milestones SET title = ?2, due_date = ?3, done = ?4 WHERE id = ?1", params![id, title, due, input.done as i64]))?;
     touch(db, old.project_id)?;
@@ -157,7 +157,7 @@ fn get_label(db: &Database, id: i64) -> AppResult<Label> {
         })
         .optional()
     })?
-    .ok_or_else(|| AppError::NotFound(format!("Label #{id}")))
+    .ok_or_else(|| AppError::NotFound(trf!("Label #{id}", "Label #{id}")))
 }
 
 fn name_taken(db: &Database, project_id: i64, name: &str, except: Option<i64>) -> AppResult<bool> {
@@ -172,14 +172,14 @@ fn name_taken(db: &Database, project_id: i64, name: &str, except: Option<i64>) -
 
 pub fn create_label(db: &Database, project_id: i64, input: LabelInput) -> AppResult<Label> {
     projects::get(db, project_id)?;
-    let name = text(&input.name, "Label", 30)?;
+    let name = text(&input.name, tr!("Label", "Label"), 30)?;
     let color = color(&input.color)?;
     let count: i64 = db.with(|c| c.query_row("SELECT COUNT(*) FROM prj_labels WHERE project_id = ?1", [project_id], |r| r.get(0)))?;
     if count >= MAX_LABELS {
-        return Err(AppError::Invalid(format!("Höchstens {MAX_LABELS} Labels pro Projekt")));
+        return Err(AppError::Invalid(trf!("Höchstens {MAX_LABELS} Labels pro Projekt", "No more than {MAX_LABELS} labels per project")));
     }
     if name_taken(db, project_id, &name, None)? {
-        return Err(AppError::Invalid(format!("Das Label „{name}“ gibt es schon")));
+        return Err(AppError::Invalid(trf!("Das Label „{name}“ gibt es schon", "The label “{name}” already exists")));
     }
     let id = db.with(|c| {
         c.execute("INSERT INTO prj_labels (project_id, name, color) VALUES (?1, ?2, ?3)", params![project_id, name, color])?;
@@ -190,10 +190,10 @@ pub fn create_label(db: &Database, project_id: i64, input: LabelInput) -> AppRes
 
 pub fn update_label(db: &Database, id: i64, input: LabelInput) -> AppResult<Label> {
     let old = get_label(db, id)?;
-    let name = text(&input.name, "Label", 30)?;
+    let name = text(&input.name, tr!("Label", "Label"), 30)?;
     let color = color(&input.color)?;
     if name_taken(db, old.project_id, &name, Some(id))? {
-        return Err(AppError::Invalid(format!("Das Label „{name}“ gibt es schon")));
+        return Err(AppError::Invalid(trf!("Das Label „{name}“ gibt es schon", "The label “{name}” already exists")));
     }
     db.with(|c| c.execute("UPDATE prj_labels SET name = ?2, color = ?3 WHERE id = ?1", params![id, name, color]))?;
     get_label(db, id)
@@ -229,10 +229,10 @@ pub fn validate_checklist(items: &[CheckInput]) -> AppResult<Vec<CheckInput>> {
     let list: Vec<CheckInput> = items
         .iter()
         .filter(|i| !i.text.trim().is_empty())
-        .map(|i| Ok(CheckInput { text: text(&i.text, "Checklisten-Punkt", 200)?, done: i.done }))
+        .map(|i| Ok(CheckInput { text: text(&i.text, tr!("Checklisten-Punkt", "Checklist item"), 200)?, done: i.done }))
         .collect::<AppResult<_>>()?;
     if list.len() > MAX_CHECKS {
-        return Err(AppError::Invalid(format!("Höchstens {MAX_CHECKS} Punkte pro Checkliste")));
+        return Err(AppError::Invalid(trf!("Höchstens {MAX_CHECKS} Punkte pro Checkliste", "No more than {MAX_CHECKS} items per checklist")));
     }
     Ok(list)
 }
@@ -249,7 +249,7 @@ pub fn validate_labels(db: &Database, project_id: i64, ids: &[i64]) -> AppResult
         d.dedup();
         d.len()
     } {
-        return Err(AppError::Invalid("Ein gewähltes Label gehört nicht zu diesem Projekt".into()));
+        return Err(AppError::Invalid(tr!("Ein gewähltes Label gehört nicht zu diesem Projekt", "A selected label doesn't belong to this project").into()));
     }
     Ok(out)
 }

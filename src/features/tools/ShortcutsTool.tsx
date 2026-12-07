@@ -7,9 +7,10 @@ import { api, isTauri } from "../../lib/api";
 import { errorText } from "../../lib/format";
 import { toast } from "../../lib/store/toasts";
 import type { Shortcut, ShortcutInput, ShortcutKind } from "../../lib/types";
+import { t } from "../../lib/i18n";
 
 const KIND_ICON = { folder: FolderOpen, program: AppWindow, url: Globe };
-const KIND_LABEL: Record<ShortcutKind, string> = { folder: "Ordner", program: "Programm", url: "Link" };
+const KIND_LABEL: Record<ShortcutKind, string> = { folder: t("Ordner"), program: t("Programm"), url: "Link" };
 
 export function ShortcutsTool() {
   const [items, setItems] = useState<Shortcut[]>([]);
@@ -36,7 +37,7 @@ export function ShortcutsTool() {
   async function addDiscord() {
     try {
       await api.createShortcut({ name: "Discord", kind: "url", target: "discord://", args: "" });
-      toast.success("Discord hinzugefügt");
+      toast.success(t("Discord hinzugefügt"));
       void load();
     } catch (e) {
       toast.error(errorText(e));
@@ -53,26 +54,24 @@ export function ShortcutsTool() {
 
   return (
     <Card
-      title="Schnellzugriffe"
+      title={t("Schnellzugriffe")}
       icon={<Zap />}
       className="dc-tools__shortcuts"
       action={
         <Button size="sm" variant="secondary" icon={<Plus />} onClick={() => setEditing("new")} disabled={!isTauri()}>
-          Neu
-        </Button>
+          {t("Neu")}</Button>
       }
     >
       {discord && !hasDiscordShortcut && (
         <button className="dc-shortcut-suggest" onClick={() => void addDiscord()}>
-          <MessageCircle /> Discord wurde gefunden – als Schnellzugriff hinzufügen
-        </button>
+          <MessageCircle /> {t("Discord wurde gefunden – als Schnellzugriff hinzufügen")}</button>
       )}
       {items.length === 0 ? (
         <EmptyState
           compact
           icon={<Zap />}
-          title="Noch keine Schnellzugriffe"
-          text="Lege Ordner (z. B. Clips), Programme oder Links (z. B. Discord) an – ein Klick öffnet sie."
+          title={t("Noch keine Schnellzugriffe")}
+          text={t("Lege Ordner (z. B. Clips), Programme oder Links (z. B. Discord) an – ein Klick öffnet sie.")}
         />
       ) : (
         <div className="dc-shortcuts">
@@ -84,7 +83,7 @@ export function ShortcutsTool() {
                   <Icon />
                   <span>{s.name}</span>
                 </button>
-                <button className="dc-shortcut__edit" title="Bearbeiten" onClick={() => setEditing(s)}>
+                <button className="dc-shortcut__edit" title={t("Bearbeiten")} onClick={() => setEditing(s)}>
                   <Pencil />
                 </button>
               </div>
@@ -129,11 +128,11 @@ function ShortcutDialog({
   async function browse() {
     const path =
       form.kind === "folder"
-        ? await openDialog({ title: "Ordner wählen", directory: true, multiple: false })
+        ? await openDialog({ title: t("Ordner wählen"), directory: true, multiple: false })
         : await openDialog({
-            title: "Programm wählen",
+            title: t("Programm wählen"),
             multiple: false,
-            filters: [{ name: "Programme & Verknüpfungen", extensions: ["exe", "lnk", "url", "bat"] }],
+            filters: [{ name: t("Programme & Verknüpfungen"), extensions: ["exe", "lnk", "url", "bat"] }],
           });
     if (typeof path !== "string") return;
     const base = path.split(/[\\/]/).pop()?.replace(/\.[^.]+$/, "") ?? "";
@@ -165,22 +164,19 @@ function ShortcutDialog({
   return (
     <Modal
       open={open}
-      title={shortcut ? "Schnellzugriff bearbeiten" : "Neuer Schnellzugriff"}
+      title={shortcut ? t("Schnellzugriff bearbeiten") : t("Neuer Schnellzugriff")}
       onClose={onClose}
       width={520}
       footer={
         <>
           {shortcut && (
             <Button variant="ghost" onClick={() => void remove()} className="dc-mr-auto">
-              Löschen
-            </Button>
+              {t("Löschen")}</Button>
           )}
           <Button variant="ghost" onClick={onClose}>
-            Abbrechen
-          </Button>
+            {t("Abbrechen")}</Button>
           <Button onClick={() => void save()} disabled={!form.name.trim() || !form.target.trim()}>
-            Speichern
-          </Button>
+            {t("Speichern")}</Button>
         </>
       }
     >
@@ -193,9 +189,9 @@ function ShortcutDialog({
           ))}
         </div>
         <Field
-          label={form.kind === "url" ? "Adresse" : form.kind === "folder" ? "Ordner" : "Programm"}
+          label={form.kind === "url" ? t("Adresse") : form.kind === "folder" ? t("Ordner") : t("Programm")}
           required
-          hint={form.kind === "url" ? "Web-Links (https://…) oder App-Links wie discord:// oder steam://" : undefined}
+          hint={form.kind === "url" ? t("Web-Links (https://…) oder App-Links wie discord:// oder steam://") : undefined}
         >
           <div className="dc-field__row">
             <input
@@ -206,16 +202,15 @@ function ShortcutDialog({
             />
             {form.kind !== "url" && (
               <Button variant="secondary" onClick={() => void browse()}>
-                Durchsuchen
-              </Button>
+                {t("Durchsuchen")}</Button>
             )}
           </div>
         </Field>
-        <Field label="Name" required>
+        <Field label={t("Name")} required>
           <input className="dc-input" value={form.name} maxLength={60} onChange={(e) => patch({ name: e.target.value })} />
         </Field>
         {form.kind === "program" && (
-          <Field label="Startparameter" hint="Optional">
+          <Field label={t("Startparameter")} hint={t("Optional")}>
             <input className="dc-input" value={form.args} maxLength={500} onChange={(e) => patch({ args: e.target.value })} />
           </Field>
         )}

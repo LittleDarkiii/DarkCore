@@ -1,5 +1,6 @@
 import { useId, useState, type KeyboardEvent } from "react";
 import { X } from "lucide-react";
+import { t } from "../../lib/i18n";
 
 interface TagInputProps {
   value: string[];
@@ -43,7 +44,7 @@ export function TagInput({ value, onChange, suggestions = [], placeholder, max =
       {value.map((tag) => (
         <span key={tag} className="dc-tag">
           {tag}
-          <button type="button" aria-label={`${tag} entfernen`} onClick={() => onChange(value.filter((t) => t !== tag))}>
+          <button type="button" aria-label={t("{tag} entfernen", { tag })} onClick={() => onChange(value.filter((t) => t !== tag))}>
             <X />
           </button>
         </span>

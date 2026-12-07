@@ -62,7 +62,7 @@ impl TrackerService {
         std::thread::Builder::new()
             .name("darkcore-tracker".into())
             .spawn(move || run(app, worker))
-            .expect("Tracker-Thread konnte nicht gestartet werden");
+            .expect(tr!("Tracker-Thread konnte nicht gestartet werden", "Tracker thread couldn't be started"));
         Self { shared }
     }
 
@@ -97,9 +97,9 @@ fn own_exe_name() -> String {
 fn playtime_text(secs: i64) -> String {
     let mins = secs.max(0) / 60;
     match (mins / 60, mins % 60) {
-        (0, m) => format!("{m} Min."),
-        (h, 0) => format!("{h} Std."),
-        (h, m) => format!("{h} Std. {m} Min."),
+        (0, m) => trf!("{m} Min.", "{m} min"),
+        (h, 0) => trf!("{h} Std.", "{h} hr"),
+        (h, m) => trf!("{h} Std. {m} Min.", "{h} hr {m} min"),
     }
 }
 
@@ -170,13 +170,13 @@ fn run(app: AppHandle, shared: Arc<Shared>) {
             let played_secs = (now - a.started_at).num_seconds().max(0);
             let kept = db::sessions::finish_tracked(&db, a.session_id, a.started_at, now).unwrap_or(false);
             if kept && notify {
-                let name = db::games::get(&db, *game_id).map(|g| g.name).unwrap_or_else(|_| "Spiel".into());
+                let name = db::games::get(&db, *game_id).map(|g| g.name).unwrap_or_else(|_| tr!("Spiel", "Game").into());
                 notify::show(
                     &app,
                     Priority::Normal,
                     "session",
-                    "DARKCORE · Sitzung beendet",
-                    format!("{name} · {} gespielt", playtime_text(played_secs)),
+                    tr!("DARKCORE · Sitzung beendet", "DARKCORE · Session ended"),
+                    trf!("{name} · {} gespielt", "{name} · played {}", playtime_text(played_secs)),
                 );
             }
             events::publish(&app, DcEvent::GameEnded { game_id: *game_id, played_secs });

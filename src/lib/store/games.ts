@@ -5,6 +5,7 @@ import { errorText } from "../format";
 import type { Game, GameInput } from "../types";
 import { useSettings } from "./settings";
 import { toast } from "./toasts";
+import { t } from "../i18n";
 
 /** Automatisches Cover beim Hinzufügen eingeschaltet? (Einstellungen → Cover-Quellen) */
 export const autoCoverEnabled = (): boolean => useSettings.getState().values[COVER_AUTO_SETTING] !== "0";
@@ -92,10 +93,10 @@ export const useGames = create<GamesState>((set, get) => {
     },
 
     launch: async (id) => {
-      const name = get().games.find((g) => g.id === id)?.name ?? "Spiel";
+      const name = get().games.find((g) => g.id === id)?.name ?? t("Spiel");
       try {
         upsert(await api.launchGame(id));
-        toast.success(`${name} wird gestartet`);
+        toast.success(t("{name} wird gestartet", { name }));
       } catch (e) {
         toast.error(errorText(e));
       }

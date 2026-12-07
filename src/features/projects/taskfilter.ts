@@ -2,6 +2,7 @@
 import type { ProjectTask, TaskPriority } from "../../lib/types";
 import { todayKey } from "./meta";
 import { daysUntil } from "./overview";
+import { t } from "../../lib/i18n";
 
 export type DueFilter = "all" | "overdue" | "week" | "dated" | "none";
 
@@ -15,34 +16,34 @@ export interface TaskFilter {
 export const NO_FILTER: TaskFilter = { priority: "all", due: "all", label: "all" };
 
 export const DUE_FILTERS: { id: DueFilter; label: string }[] = [
-  { id: "all", label: "Jede Fälligkeit" },
-  { id: "overdue", label: "Überfällig" },
-  { id: "week", label: "Nächste 7 Tage" },
-  { id: "dated", label: "Mit Datum" },
-  { id: "none", label: "Ohne Datum" },
+  { id: "all", label: t("Jede Fälligkeit") },
+  { id: "overdue", label: t("Überfällig") },
+  { id: "week", label: t("Nächste 7 Tage") },
+  { id: "dated", label: t("Mit Datum") },
+  { id: "none", label: t("Ohne Datum") },
 ];
 
 export const isFiltered = (f: TaskFilter) => f.priority !== "all" || f.due !== "all" || f.label !== "all";
 
-export function matchesTask(t: ProjectTask, f: TaskFilter, today = todayKey()): boolean {
-  if (f.priority !== "all" && t.priority !== f.priority) return false;
-  if (f.label !== "all" && !t.labels.includes(f.label)) return false;
-  const open = t.status !== "done";
+export function matchesTask(task: ProjectTask, f: TaskFilter, today = todayKey()): boolean {
+  if (f.priority !== "all" && task.priority !== f.priority) return false;
+  if (f.label !== "all" && !task.labels.includes(f.label)) return false;
+  const open = task.status !== "done";
   switch (f.due) {
     case "overdue":
-      return open && t.dueDate !== null && t.dueDate < today;
+      return open && task.dueDate !== null && task.dueDate < today;
     case "week":
-      return open && t.dueDate !== null && daysUntil(t.dueDate, today) >= 0 && daysUntil(t.dueDate, today) <= 7;
+      return open && task.dueDate !== null && daysUntil(task.dueDate, today) >= 0 && daysUntil(task.dueDate, today) <= 7;
     case "dated":
-      return t.dueDate !== null;
+      return task.dueDate !== null;
     case "none":
-      return t.dueDate === null;
+      return task.dueDate === null;
     default:
       return true;
   }
 }
 
 /** „2/5“ – erledigte und alle Punkte der Checkliste */
-export function checklistProgress(t: Pick<ProjectTask, "checklist">): [number, number] {
-  return [t.checklist.filter((c) => c.done).length, t.checklist.length];
+export function checklistProgress(task: Pick<ProjectTask, "checklist">): [number, number] {
+  return [task.checklist.filter((c) => c.done).length, task.checklist.length];
 }

@@ -4,6 +4,7 @@ import { EmptyState } from "../../../components/ui";
 import { useGames } from "../../../lib/store/games";
 import { GameCover } from "../../games/GameCover";
 import type { WidgetProps } from "./registry";
+import { t } from "../../../lib/i18n";
 
 /** Als Favorit markierte Spiele – mit Schnellstart. */
 export function FavoritesWidget({ options }: WidgetProps) {
@@ -15,8 +16,8 @@ export function FavoritesWidget({ options }: WidgetProps) {
     return (
       <EmptyState
         icon={<Star />}
-        title="Keine Favoriten"
-        text="Markiere Spiele in My Games mit einem Stern, damit sie hier erscheinen."
+        title={t("Keine Favoriten")}
+        text={t("Markiere Spiele in My Games mit einem Stern, damit sie hier erscheinen.")}
       />
     );
   }
@@ -28,11 +29,11 @@ export function FavoritesWidget({ options }: WidgetProps) {
           <GameCover name={g.name} coverPath={g.coverPath} className="dc-favlist__cover" />
           <div className="dc-favlist__text">
             <span className="dc-favlist__name">{g.name}</span>
-            <span className="dc-favlist__cats">{g.categories.join(" · ") || "Ohne Kategorie"}</span>
+            <span className="dc-favlist__cats">{g.categories.join(" · ") || t("Ohne Kategorie")}</span>
           </div>
           <button
             className="dc-iconbtn"
-            title={g.exeExists ? "Spielen" : "Keine gültige EXE hinterlegt"}
+            title={g.exeExists ? t("Spielen") : t("Keine gültige EXE hinterlegt")}
             disabled={!g.exeExists}
             onClick={(e) => {
               e.stopPropagation();

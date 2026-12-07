@@ -59,7 +59,7 @@ fn safe_name(name: &str) -> AppResult<&str> {
         && name.to_ascii_lowercase().ends_with(".zip")
         && !name.contains(['/', '\\', ':'])
         && !name.starts_with('.');
-    ok.then_some(name).ok_or_else(|| AppError::Invalid("Ungültiger Backup-Name".into()))
+    ok.then_some(name).ok_or_else(|| AppError::Invalid(tr!("Ungültiger Backup-Name", "Invalid backup name").into()))
 }
 
 fn count(db: &Database, table: &str) -> i64 {
@@ -130,15 +130,15 @@ fn zip_err(e: zip::result::ZipError) -> AppError {
 // ── Lesen ────────────────────────────────────────────────────
 
 pub fn read_manifest(path: &Path) -> AppResult<Manifest> {
-    let mut archive = ZipArchive::new(File::open(path)?).map_err(|_| AppError::Invalid("Keine gültige ZIP-Datei".into()))?;
+    let mut archive = ZipArchive::new(File::open(path)?).map_err(|_| AppError::Invalid(tr!("Keine gültige ZIP-Datei", "Not a valid ZIP file").into()))?;
     let mut text = String::new();
     archive
         .by_name(MANIFEST)
-        .map_err(|_| AppError::Invalid("Das ist kein DARKCORE-Backup".into()))?
+        .map_err(|_| AppError::Invalid(tr!("Das ist kein DARKCORE-Backup", "This is not a DARKCORE backup").into()))?
         .read_to_string(&mut text)?;
-    let m: Manifest = serde_json::from_str(&text).map_err(|_| AppError::Invalid("Backup-Beschreibung ist beschädigt".into()))?;
+    let m: Manifest = serde_json::from_str(&text).map_err(|_| AppError::Invalid(tr!("Backup-Beschreibung ist beschädigt", "Backup description is damaged").into()))?;
     if m.app != "DARKCORE" {
-        return Err(AppError::Invalid("Das ist kein DARKCORE-Backup".into()));
+        return Err(AppError::Invalid(tr!("Das ist kein DARKCORE-Backup", "This is not a DARKCORE backup").into()));
     }
     Ok(m)
 }
@@ -169,7 +169,7 @@ pub fn list(paths: &AppPaths) -> Vec<BackupInfo> {
 
 pub fn path_of(paths: &AppPaths, file_name: &str) -> AppResult<PathBuf> {
     let p = paths.backups_dir.join(safe_name(file_name)?);
-    p.is_file().then_some(p).ok_or_else(|| AppError::NotFound(format!("Backup {file_name}")))
+    p.is_file().then_some(p).ok_or_else(|| AppError::NotFound(trf!("Backup {file_name}", "Backup {file_name}")))
 }
 
 pub fn delete(paths: &AppPaths, file_name: &str) -> AppResult<()> {
@@ -208,7 +208,7 @@ pub fn stage_restore(zip_path: &Path, paths: &AppPaths, latest_schema: i64) -> A
     let manifest = read_manifest(zip_path)?;
     if manifest.schema_version > latest_schema {
         return Err(AppError::Invalid(
-            "Dieses Backup stammt aus einer neueren DARKCORE-Version. Bitte zuerst DARKCORE aktualisieren.".into(),
+            tr!("Dieses Backup stammt aus einer neueren DARKCORE-Version. Bitte zuerst DARKCORE aktualisieren.", "This backup comes from a newer DARKCORE version. Please update DARKCORE first.").into(),
         ));
     }
 
@@ -234,7 +234,7 @@ pub fn stage_restore(zip_path: &Path, paths: &AppPaths, latest_schema: i64) -> A
             std::io::copy(&mut entry, &mut File::create(target)?)?;
         }
         if !has_db {
-            return Err(AppError::Invalid("Das Backup enthält keine Datenbank".into()));
+            return Err(AppError::Invalid(tr!("Das Backup enthält keine Datenbank", "The backup contains no database").into()));
         }
         // Datenbank im Backup prüfen
         let conn = rusqlite::Connection::open_with_flags(
@@ -243,7 +243,7 @@ pub fn stage_restore(zip_path: &Path, paths: &AppPaths, latest_schema: i64) -> A
         )?;
         let check: String = conn.query_row("PRAGMA integrity_check", [], |r| r.get(0))?;
         if check != "ok" {
-            return Err(AppError::Invalid("Die Datenbank im Backup ist beschädigt".into()));
+            return Err(AppError::Invalid(tr!("Die Datenbank im Backup ist beschädigt", "The database in the backup is damaged").into()));
         }
         drop(conn);
         File::create(paths.restore_dir.join(READY_MARKER))?;

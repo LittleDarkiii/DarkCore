@@ -67,7 +67,7 @@ impl MonitorService {
         std::thread::Builder::new()
             .name("darkcore-monitor".into())
             .spawn(move || run(app, worker))
-            .expect("Monitor-Thread konnte nicht gestartet werden");
+            .expect(tr!("Monitor-Thread konnte nicht gestartet werden", "Monitor thread couldn't be started"));
         Self { shared }
     }
 

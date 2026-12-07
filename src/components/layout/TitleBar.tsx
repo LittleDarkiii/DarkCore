@@ -5,6 +5,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Copy, Minus, Square, X } from "lucide-react";
 import { isTauri } from "../../lib/api";
 import { Logo } from "./Logo";
+import { t } from "../../lib/i18n";
 
 export function TitleBar() {
   const [maximized, setMaximized] = useState(false);
@@ -34,16 +35,16 @@ export function TitleBar() {
 
       {inApp && (
         <div className="dc-titlebar__controls">
-          <button aria-label="Minimieren" onClick={() => void win?.minimize()}>
+          <button aria-label={t("Minimieren")} onClick={() => void win?.minimize()}>
             <Minus />
           </button>
           <button
-            aria-label={maximized ? "Wiederherstellen" : "Maximieren"}
+            aria-label={maximized ? t("Wiederherstellen") : t("Maximieren")}
             onClick={() => void win?.toggleMaximize()}
           >
             {maximized ? <Copy className="dc-flip" /> : <Square />}
           </button>
-          <button aria-label="Schließen" className="dc-titlebar__close" onClick={() => void win?.close()}>
+          <button aria-label={t("Schließen")} className="dc-titlebar__close" onClick={() => void win?.close()}>
             <X />
           </button>
         </div>

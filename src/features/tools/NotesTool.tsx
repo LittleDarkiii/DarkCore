@@ -6,6 +6,7 @@ import { api, isTauri } from "../../lib/api";
 import { errorText, formatRelative } from "../../lib/format";
 import { toast } from "../../lib/store/toasts";
 import type { Note } from "../../lib/types";
+import { t } from "../../lib/i18n";
 
 const preview = (n: Note) => n.title || n.content.split("\n").find((l) => l.trim())?.slice(0, 60) || "Leere Notiz";
 
@@ -68,21 +69,20 @@ export function NotesTool() {
 
   return (
     <Card
-      title="Notizblock"
+      title={t("Notizblock")}
       icon={<NotebookPen />}
       className="dc-tools__notes"
       action={
         <Button size="sm" variant="secondary" icon={<Plus />} onClick={() => void create()} disabled={!isTauri()}>
-          Neue Notiz
-        </Button>
+          {t("Neue Notiz")}</Button>
       }
     >
       {notes.length === 0 ? (
         <EmptyState
           compact
           icon={<NotebookPen />}
-          title="Noch keine Notizen"
-          text="Für Taktiken, Einkaufslisten, Turnierzeiten … – alles wird automatisch gespeichert."
+          title={t("Noch keine Notizen")}
+          text={t("Für Taktiken, Einkaufslisten, Turnierzeiten … – alles wird automatisch gespeichert.")}
         />
       ) : (
         <div className="dc-notes">
@@ -114,8 +114,8 @@ export function NotesTool() {
       )}
       <ConfirmDialog
         open={confirmDelete}
-        title="Notiz löschen?"
-        message={active ? `„${preview(active)}“ wird endgültig gelöscht.` : ""}
+        title={t("Notiz löschen?")}
+        message={active ? t("„{active}“ wird endgültig gelöscht.", { active: preview(active) }) : ""}
         onConfirm={remove}
         onClose={() => setConfirmDelete(false)}
       />
@@ -175,7 +175,7 @@ function NoteEditor({
       <div className="dc-notes__toolbar">
         <input
           className="dc-notes__titleinput"
-          placeholder="Titel"
+          placeholder={t("Titel")}
           value={title}
           maxLength={120}
           onChange={(e) => {
@@ -183,17 +183,17 @@ function NoteEditor({
             schedule();
           }}
         />
-        <span className="dc-savestate">{state === "saving" ? "Speichert …" : state === "saved" ? "Gespeichert" : ""}</span>
-        <button className="dc-iconbtn" title={note.pinned ? "Lösen" : "Anheften"} onClick={onPin}>
+        <span className="dc-savestate">{state === "saving" ? t("Speichert …") : state === "saved" ? t("Gespeichert") : ""}</span>
+        <button className="dc-iconbtn" title={note.pinned ? t("Lösen") : t("Anheften")} onClick={onPin}>
           {note.pinned ? <PinOff /> : <Pin />}
         </button>
-        <button className="dc-iconbtn" title="Löschen" onClick={onDelete}>
+        <button className="dc-iconbtn" title={t("Löschen")} onClick={onDelete}>
           <Trash2 />
         </button>
       </div>
       <textarea
         className="dc-input dc-notes__text"
-        placeholder="Schreib los …"
+        placeholder={t("Schreib los …")}
         value={content}
         onChange={(e) => {
           setContent(e.target.value);

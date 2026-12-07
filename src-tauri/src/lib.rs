@@ -1,5 +1,8 @@
 //! DARKCORE Backend – verbindet Datenbank, Commands und Fenster.
 
+// Zuerst: tr!/trf! sind danach in allen Modulen verfügbar
+#[macro_use]
+mod i18n;
 mod backup;
 mod commands;
 mod cover_protocol;
@@ -57,6 +60,10 @@ pub fn run() {
             // Vorbereitete Wiederherstellung übernehmen – BEVOR die Datenbank geöffnet wird.
             let restored = backup::apply_pending(&paths).unwrap_or(false);
             let database = db::Database::open(&paths.db_file())?;
+            // Sprache für Mitteilungen und Fehlermeldungen (legt die Oberfläche fest)
+            if let Ok(Some(lang)) = db::settings::get(&database, i18n::RESOLVED_SETTING) {
+                i18n::set(&lang);
+            }
             // Übrig gebliebene Cover (z. B. aus abgebrochenen Dialogen) aufräumen.
             let _ = commands::games::cleanup_orphan_covers(&database, &paths);
 

@@ -9,6 +9,7 @@ import { errorText, formatBytes } from "../../lib/format";
 import { useSetting, useSettings } from "../../lib/store/settings";
 import { toast } from "../../lib/store/toasts";
 import type { CustomFont } from "../../lib/types";
+import { t, tj } from "../../lib/i18n";
 
 const MAX_LISTED = 60;
 
@@ -36,16 +37,16 @@ export function FontCard() {
 
   async function importFile() {
     const path = await openDialog({
-      title: "Schriftdatei wählen",
+      title: t("Schriftdatei wählen"),
       multiple: false,
-      filters: [{ name: "Schriftarten", extensions: ["ttf", "otf", "woff", "woff2"] }],
+      filters: [{ name: t("Schriftarten"), extensions: ["ttf", "otf", "woff", "woff2"] }],
     });
     if (typeof path !== "string") return;
     try {
       const file = await api.importFont(path);
       setCustom(await api.listCustomFonts());
       choose(`custom:${file}`);
-      toast.success(`Schrift „${file}“ übernommen`);
+      toast.success(t("Schrift „{file}“ übernommen", { file }));
     } catch (e) {
       toast.error(errorText(e));
     }
@@ -67,23 +68,21 @@ export function FontCard() {
 
   return (
     <Card
-      title="Schriftart"
+      title={t("Schriftart")}
       icon={<Type />}
       className="dc-fonts"
       action={
         value !== DEFAULT_FONT && (
           <Button size="sm" variant="ghost" icon={<RotateCcw />} onClick={() => choose(DEFAULT_FONT)}>
-            Standard
-          </Button>
+            {t("Standard")}</Button>
         )
       }
     >
       <p className="dc-studio__hint">
-        Aktiv: <b>{current}</b>. Schriftstile kommen mit DARKCORE mit und funktionieren offline; eine Windows- oder eigene Schrift gilt für Überschriften und Text.
-      </p>
+        {tj("Aktiv: <b>{current}</b>. Schriftstile kommen mit DARKCORE mit und funktionieren offline; eine Windows- oder eigene Schrift gilt für Überschriften und Text.", { current })}</p>
 
-      <h4 className="dc-fonts__title">Schriftstile</h4>
-      <div className="dc-fonts__presets" role="radiogroup" aria-label="Schriftstile">
+      <h4 className="dc-fonts__title">{t("Schriftstile")}</h4>
+      <div className="dc-fonts__presets" role="radiogroup" aria-label={t("Schriftstile")}>
         {FONT_PRESETS.map((p) => {
           const active = choice.kind === "preset" && choice.preset.id === p.id;
           return (
@@ -92,8 +91,7 @@ export function FontCard() {
                 DARKCORE 1234
               </span>
               <span className="dc-fontpreset__text" style={{ fontFamily: p.ui }}>
-                Spielzeit, Statistiken und mehr
-              </span>
+                {t("Spielzeit, Statistiken und mehr")}</span>
               <span className="dc-fontpreset__name">
                 {active && <Check />}
                 {p.name}
@@ -106,12 +104,12 @@ export function FontCard() {
 
       <div className="dc-fonts__cols">
         <section>
-          <h4 className="dc-fonts__title">Windows-Schriften {system.length > 0 && <span>{system.length}</span>}</h4>
+          <h4 className="dc-fonts__title">{tj("Windows-Schriften {value}", { value: system.length > 0 && <span>{system.length}</span> })}</h4>
           <label className="dc-fonts__search">
             <Search />
-            <input className="dc-input" placeholder="Schrift suchen, z. B. Bahnschrift" value={query} onChange={(e) => setQuery(e.target.value)} disabled={!isTauri()} />
+            <input className="dc-input" placeholder={t("Schrift suchen, z. B. Bahnschrift")} value={query} onChange={(e) => setQuery(e.target.value)} disabled={!isTauri()} />
           </label>
-          <ul className="dc-fonts__list" aria-label="Windows-Schriften">
+          <ul className="dc-fonts__list" aria-label={t("Windows-Schriften")}>
             {filtered.map((f) => {
               const active = choice.kind === "system" && choice.family === f;
               return (
@@ -123,18 +121,17 @@ export function FontCard() {
                 </li>
               );
             })}
-            {isTauri() && filtered.length === 0 && <li className="dc-fonts__empty">Keine passende Schrift gefunden</li>}
-            {!isTauri() && <li className="dc-fonts__empty">Nur in der DARKCORE-App verfügbar</li>}
+            {isTauri() && filtered.length === 0 && <li className="dc-fonts__empty">{t("Keine passende Schrift gefunden")}</li>}
+            {!isTauri() && <li className="dc-fonts__empty">{t("Nur in der DARKCORE-App verfügbar")}</li>}
           </ul>
-          {system.length > MAX_LISTED && !query && <p className="dc-studio__hint">Die ersten {MAX_LISTED} – tippe oben, um weitere zu finden.</p>}
+          {system.length > MAX_LISTED && !query && <p className="dc-studio__hint">{t("Die ersten {MAXLISTED} – tippe oben, um weitere zu finden.", { MAXLISTED: MAX_LISTED })}</p>}
         </section>
 
         <section>
-          <h4 className="dc-fonts__title">Eigene Schrift</h4>
-          <p className="dc-studio__hint">TTF, OTF, WOFF oder WOFF2 (bis 15 MB). Die Datei wird nur für DARKCORE gespeichert, nicht in Windows installiert.</p>
+          <h4 className="dc-fonts__title">{t("Eigene Schrift")}</h4>
+          <p className="dc-studio__hint">{t("TTF, OTF, WOFF oder WOFF2 (bis 15 MB). Die Datei wird nur für DARKCORE gespeichert, nicht in Windows installiert.")}</p>
           <Button variant="secondary" icon={<FileUp />} onClick={() => void importFile()} disabled={!isTauri()}>
-            Schriftdatei wählen
-          </Button>
+            {t("Schriftdatei wählen")}</Button>
           {custom.length > 0 && (
             <ul className="dc-fonts__custom">
               {custom.map((f) => {
@@ -147,9 +144,9 @@ export function FontCard() {
                       <small>{formatBytes(f.size)}</small>
                     </span>
                     <Button size="sm" variant="secondary" disabled={active} onClick={() => choose(`custom:${f.file}`)}>
-                      {active ? "Aktiv" : "Verwenden"}
+                      {active ? t("Aktiv") : t("Verwenden")}
                     </Button>
-                    <button className="dc-iconbtn" title="Entfernen" onClick={() => setRemoving(f)}>
+                    <button className="dc-iconbtn" title={t("Entfernen")} onClick={() => setRemoving(f)}>
                       <Trash2 />
                     </button>
                   </li>
@@ -162,8 +159,8 @@ export function FontCard() {
 
       <ConfirmDialog
         open={removing !== null}
-        title="Schrift entfernen?"
-        message={removing ? `„${removing.file}“ wird aus DARKCORE entfernt.` : ""}
+        title={t("Schrift entfernen?")}
+        message={removing ? t("„{file}“ wird aus DARKCORE entfernt.", { file: removing.file }) : ""}
         onConfirm={async () => {
           if (removing) await remove(removing);
         }}

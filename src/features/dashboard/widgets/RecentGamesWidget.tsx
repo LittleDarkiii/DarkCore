@@ -5,6 +5,7 @@ import { formatRelative } from "../../../lib/format";
 import { useGames } from "../../../lib/store/games";
 import { GameCover } from "../../games/GameCover";
 import type { WidgetProps } from "./registry";
+import { t } from "../../../lib/i18n";
 
 /** Die zuletzt über DARKCORE gestarteten Spiele. */
 export function RecentGamesWidget({ options }: WidgetProps) {
@@ -20,15 +21,15 @@ export function RecentGamesWidget({ options }: WidgetProps) {
     return (
       <EmptyState
         icon={<Gamepad2 />}
-        title={games.length ? "Noch kein Spiel gestartet" : "Noch keine Spiele"}
+        title={games.length ? t("Noch kein Spiel gestartet") : t("Noch keine Spiele")}
         text={
           games.length
-            ? "Starte ein Spiel über DARKCORE – es erscheint dann hier."
-            : "Füge deine Spiele in My Games hinzu und starte sie direkt aus DARKCORE."
+            ? t("Starte ein Spiel über DARKCORE – es erscheint dann hier.")
+            : t("Füge deine Spiele in My Games hinzu und starte sie direkt aus DARKCORE.")
         }
         action={
           <Button size="sm" icon={games.length ? <Gamepad2 /> : <Plus />} onClick={() => navigate("/games")}>
-            {games.length ? "Zur Bibliothek" : "Spiel hinzufügen"}
+            {games.length ? t("Zur Bibliothek") : t("Spiel hinzufügen")}
           </Button>
         }
       />
@@ -47,7 +48,7 @@ export function RecentGamesWidget({ options }: WidgetProps) {
           {g.exeExists && (
             <button
               className="dc-recent__play"
-              title={`${g.name} spielen`}
+              title={t("{name} spielen", { name: g.name })}
               onClick={(e) => {
                 e.stopPropagation();
                 void launch(g.id);

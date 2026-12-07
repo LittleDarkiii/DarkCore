@@ -234,9 +234,8 @@ impl Evaluator {
                 value: v,
                 threshold: rules.cpu_temp.threshold,
                 critical: CPU_TEMP.critical,
-                title: format!("Systemwächter · CPU {v:.0} °C"),
-                body: format!(
-                    "Der Prozessor ist seit über 30 Sekunden heißer als {:.0} °C. Lüfter und Belüftung prüfen.",
+                title: trf!("Systemwächter · CPU {v:.0} °C", "Watchdog · CPU {v:.0} °C"),
+                body: trf!("Der Prozessor ist seit über 30 Sekunden heißer als {:.0} °C. Lüfter und Belüftung prüfen.", "The processor has been hotter than {:.0} °C for over 30 seconds. Check fans and airflow.",
                     rules.cpu_temp.threshold
                 ),
             });
@@ -249,9 +248,8 @@ impl Evaluator {
                 value: v,
                 threshold: rules.gpu_temp.threshold,
                 critical: GPU_TEMP.critical,
-                title: format!("Systemwächter · Grafikkarte {v:.0} °C"),
-                body: format!(
-                    "Die Grafikkarte ist seit über 30 Sekunden heißer als {:.0} °C. Lüfter und Belüftung prüfen.",
+                title: trf!("Systemwächter · Grafikkarte {v:.0} °C", "Watchdog · Graphics card {v:.0} °C"),
+                body: trf!("Die Grafikkarte ist seit über 30 Sekunden heißer als {:.0} °C. Lüfter und Belüftung prüfen.", "The graphics card has been hotter than {:.0} °C for over 30 seconds. Check fans and airflow.",
                     rules.gpu_temp.threshold
                 ),
             });
@@ -264,8 +262,8 @@ impl Evaluator {
                 value: v,
                 threshold: rules.ram.threshold,
                 critical: RAM.critical,
-                title: format!("Systemwächter · Arbeitsspeicher {v:.0} % belegt"),
-                body: "Der Arbeitsspeicher ist seit über einer Minute fast voll. Nicht benötigte Programme schließen."
+                title: trf!("Systemwächter · Arbeitsspeicher {v:.0} % belegt", "Watchdog · Memory {v:.0} % used"),
+                body: tr!("Der Arbeitsspeicher ist seit über einer Minute fast voll. Nicht benötigte Programme schließen.", "Memory has been almost full for over a minute. Close programs you don't need.")
                     .into(),
             });
         }
@@ -287,8 +285,8 @@ impl Evaluator {
                         value: free,
                         threshold: dr.threshold,
                         critical: DISK.critical,
-                        title: format!("Systemwächter · Wenig Platz auf {}", d.mount),
-                        body: format!("Nur noch {gb:.1} GB frei ({free:.0} %)."),
+                        title: trf!("Systemwächter · Wenig Platz auf {}", "Watchdog · Low disk space on {}", d.mount),
+                        body: trf!("Nur noch {gb:.1} GB frei ({free:.0} %).", "Only {gb:.1} GB free ({free:.0} %)."),
                     });
                 }
             }

@@ -9,6 +9,7 @@ import { Sidebar } from "./Sidebar";
 import { TitleBar } from "./TitleBar";
 import { UpdateBanner } from "./UpdateBanner";
 import "./layout.css";
+import { t } from "../../lib/i18n";
 
 export function AppShell() {
   const location = useLocation();
@@ -32,8 +33,8 @@ export function AppShell() {
           {loaded && !connected && (
             <div className="dc-banner">
               {error
-                ? `Backend-Fehler: ${error}`
-                : "Browser-Vorschau – keine Verbindung zum Backend. Für echte Daten „npm run app“ starten."}
+                ? t("Backend-Fehler: {error}", { error })
+                : t("Browser-Vorschau – keine Verbindung zum Backend. Für echte Daten „npm run app“ starten.")}
             </div>
           )}
           <UpdateBanner />

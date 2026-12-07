@@ -7,6 +7,7 @@ import { useProjects } from "../../../lib/store/projects";
 import { ProjectCard } from "../../projects/ProjectsPage";
 import "../../projects/projects.css";
 import type { WidgetProps } from "./registry";
+import { t } from "../../../lib/i18n";
 
 
 export function ProjectsWidget({ options }: WidgetProps) {
@@ -25,12 +26,11 @@ export function ProjectsWidget({ options }: WidgetProps) {
       <EmptyState
         compact
         icon={<FolderKanban />}
-        title="Keine aktiven Projekte"
-        text="Mods, Videos, eigene Spiele – mit Aufgaben, Notizen und Ordnern an einem Ort."
+        title={t("Keine aktiven Projekte")}
+        text={t("Mods, Videos, eigene Spiele – mit Aufgaben, Notizen und Ordnern an einem Ort.")}
         action={
           <Button size="sm" icon={<Plus />} onClick={() => navigate("/projects")}>
-            Projekte öffnen
-          </Button>
+            {t("Projekte öffnen")}</Button>
         }
       />
     );
@@ -42,7 +42,7 @@ export function ProjectsWidget({ options }: WidgetProps) {
         <ProjectCard key={p.id} project={p} compact onOpen={() => navigate(`/projects/${p.id}`)} />
       ))}
       <button className="dc-prj-widget__more" onClick={() => navigate("/projects")}>
-        {active.length > MAX_SHOWN ? `Alle ${active.length} aktiven Projekte` : "Alle Projekte"} <ArrowRight />
+        {active.length > MAX_SHOWN ? t("Alle {length} aktiven Projekte", { length: active.length }) : t("Alle Projekte")} <ArrowRight />
       </button>
     </div>
   );

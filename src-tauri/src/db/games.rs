@@ -70,7 +70,7 @@ pub struct CategoryCount {
 
 fn check_len(value: &str, max: usize, field: &str) -> AppResult<()> {
     if value.chars().count() > max {
-        return Err(AppError::Invalid(format!("{field} darf höchstens {max} Zeichen lang sein")));
+        return Err(AppError::Invalid(trf!("{field} darf höchstens {max} Zeichen lang sein", "{field} may be at most {max} characters long")));
     }
     Ok(())
 }
@@ -83,7 +83,7 @@ pub fn normalize_process_name(raw: &str) -> AppResult<String> {
         return Ok(String::new());
     }
     if name.len() > 120 || name.contains(['<', '>', ':', '"', '|', '?', '*']) {
-        return Err(AppError::Invalid("Ungültiger Prozessname".into()));
+        return Err(AppError::Invalid(tr!("Ungültiger Prozessname", "Invalid process name").into()));
     }
     Ok(if name.ends_with(".exe") { name } else { format!("{name}.exe") })
 }
@@ -92,7 +92,7 @@ pub fn normalize_process_name(raw: &str) -> AppResult<String> {
 fn normalize(mut input: GameInput) -> AppResult<GameInput> {
     input.name = input.name.trim().to_string();
     if input.name.is_empty() {
-        return Err(AppError::Invalid("Bitte einen Spielnamen eingeben".into()));
+        return Err(AppError::Invalid(tr!("Bitte einen Spielnamen eingeben", "Please enter a game name").into()));
     }
     input.description = input.description.trim().to_string();
     input.exe_path = input.exe_path.trim().trim_matches('"').to_string();
@@ -101,11 +101,11 @@ fn normalize(mut input: GameInput) -> AppResult<GameInput> {
     input.cover_file = input.cover_file.filter(|c| !c.trim().is_empty());
     input.process_name = normalize_process_name(&input.process_name)?;
 
-    check_len(&input.name, 120, "Der Name")?;
-    check_len(&input.description, 5000, "Die Beschreibung")?;
-    check_len(&input.exe_path, 1000, "Der EXE-Pfad")?;
-    check_len(&input.install_path, 1000, "Der Installationspfad")?;
-    check_len(&input.launch_args, 500, "Die Startparameter")?;
+    check_len(&input.name, 120, tr!("Der Name", "The name"))?;
+    check_len(&input.description, 5000, tr!("Die Beschreibung", "The description"))?;
+    check_len(&input.exe_path, 1000, tr!("Der EXE-Pfad", "The EXE path"))?;
+    check_len(&input.install_path, 1000, tr!("Der Installationspfad", "The install path"))?;
+    check_len(&input.launch_args, 500, tr!("Die Startparameter", "The launch options"))?;
 
     let mut seen = std::collections::HashSet::new();
     let mut categories = Vec::new();
@@ -114,11 +114,11 @@ fn normalize(mut input: GameInput) -> AppResult<GameInput> {
         if cat.is_empty() || !seen.insert(cat.to_lowercase()) {
             continue;
         }
-        check_len(&cat, 40, "Eine Kategorie")?;
+        check_len(&cat, 40, tr!("Eine Kategorie", "A category"))?;
         categories.push(cat);
     }
     if categories.len() > 10 {
-        return Err(AppError::Invalid("Höchstens 10 Kategorien pro Spiel".into()));
+        return Err(AppError::Invalid(tr!("Höchstens 10 Kategorien pro Spiel", "No more than 10 categories per game").into()));
     }
     input.categories = categories;
     Ok(input)
@@ -188,7 +188,7 @@ pub fn get(db: &Database, id: i64) -> AppResult<Game> {
         game.categories = stmt.query_map([id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
         Ok(Some(game))
     })?;
-    game.ok_or_else(|| AppError::NotFound(format!("Spiel #{id}")))
+    game.ok_or_else(|| AppError::NotFound(trf!("Spiel #{id}", "Game #{id}")))
 }
 
 pub fn categories(db: &Database) -> AppResult<Vec<CategoryCount>> {
@@ -304,7 +304,7 @@ pub fn update(db: &Database, id: i64, input: GameInput) -> AppResult<Option<Stri
         tx.commit()?;
         Ok(Some(old))
     })?;
-    old_cover.ok_or_else(|| AppError::NotFound(format!("Spiel #{id}")))
+    old_cover.ok_or_else(|| AppError::NotFound(trf!("Spiel #{id}", "Game #{id}")))
 }
 
 /// Löscht ein Spiel samt Kategorien-Zuordnung und Einstellungen. Gibt den Cover-Dateinamen zurück.
@@ -319,12 +319,12 @@ pub fn delete(db: &Database, id: i64) -> AppResult<Option<String>> {
         tx.commit()?;
         Ok(cover)
     })?;
-    cover.ok_or_else(|| AppError::NotFound(format!("Spiel #{id}")))
+    cover.ok_or_else(|| AppError::NotFound(trf!("Spiel #{id}", "Game #{id}")))
 }
 
 fn expect_changed(changed: usize, id: i64) -> AppResult<()> {
     if changed == 0 {
-        return Err(AppError::NotFound(format!("Spiel #{id}")));
+        return Err(AppError::NotFound(trf!("Spiel #{id}", "Game #{id}")));
     }
     Ok(())
 }
@@ -335,7 +335,7 @@ pub fn set_favorite(db: &Database, id: i64, favorite: bool) -> AppResult<()> {
 }
 
 pub fn set_notes(db: &Database, id: i64, notes: &str) -> AppResult<()> {
-    check_len(notes, 20_000, "Die Notiz")?;
+    check_len(notes, 20_000, tr!("Die Notiz", "The note"))?;
     let n = db.with(|c| {
         c.execute(
             &format!("UPDATE games SET notes = ?1, updated_at = {NOW} WHERE id = ?2"),
@@ -392,7 +392,7 @@ pub fn get_settings(db: &Database, id: i64) -> AppResult<Vec<GameSetting>> {
 /// Ersetzt alle persönlichen Einstellungen eines Spiels (Reihenfolge bleibt erhalten).
 pub fn set_settings(db: &Database, id: i64, settings: Vec<GameSetting>) -> AppResult<()> {
     if settings.len() > 50 {
-        return Err(AppError::Invalid("Höchstens 50 Einstellungen pro Spiel".into()));
+        return Err(AppError::Invalid(tr!("Höchstens 50 Einstellungen pro Spiel", "No more than 50 settings per game").into()));
     }
     let mut clean = Vec::new();
     for s in settings {
@@ -400,8 +400,8 @@ pub fn set_settings(db: &Database, id: i64, settings: Vec<GameSetting>) -> AppRe
         if key.is_empty() {
             continue;
         }
-        check_len(&key, 60, "Ein Einstellungsname")?;
-        check_len(&s.value, 500, "Ein Einstellungswert")?;
+        check_len(&key, 60, tr!("Ein Einstellungsname", "A setting name"))?;
+        check_len(&s.value, 500, tr!("Ein Einstellungswert", "A setting value"))?;
         clean.push(GameSetting { key, value: s.value.trim().to_string() });
     }
     get(db, id)?; // existiert das Spiel?

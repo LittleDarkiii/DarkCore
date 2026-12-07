@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 // Laufzeit-Design: Akzentfarbe, Hintergrund-Design und Animationen.
 // Setzt die CSS-Variablen aus tokens.css neu – alle Komponenten übernehmen das automatisch.
 
@@ -9,12 +10,12 @@ export interface AccentPreset {
 
 /** Vorauswahl – alle mit ausreichendem Kontrast zur Kartenfläche geprüft (≥ 4:1). */
 export const ACCENTS: AccentPreset[] = [
-  { id: "core", name: "Core-Rot", hex: "#E04444" },
-  { id: "ember", name: "Glut", hex: "#E8743B" },
+  { id: "core", name: t("Core-Rot"), hex: "#E04444" },
+  { id: "ember", name: t("Glut"), hex: "#E8743B" },
   { id: "gold", name: "Gold", hex: "#D9A030" },
   { id: "toxic", name: "Toxic", hex: "#2FB872" },
-  { id: "ice", name: "Eis", hex: "#1FB5B0" },
-  { id: "cobalt", name: "Kobalt", hex: "#3D8BEF" },
+  { id: "ice", name: t("Eis"), hex: "#1FB5B0" },
+  { id: "cobalt", name: t("Kobalt"), hex: "#3D8BEF" },
   { id: "void", name: "Void", hex: "#8B5CF6" },
   { id: "neon", name: "Neon", hex: "#E0458F" },
 ];
@@ -30,7 +31,7 @@ export const THEMES: ThemeDef[] = [
   {
     id: "darkcore",
     name: "Dark Core",
-    description: "Das Original: tiefes Schwarz, dunkelgraue Flächen.",
+    description: t("Das Original: tiefes Schwarz, dunkelgraue Flächen."),
     vars: {
       "--dc-bg-primary": "#090909",
       "--dc-bg-secondary": "#111111",
@@ -45,7 +46,7 @@ export const THEMES: ThemeDef[] = [
   {
     id: "midnight",
     name: "Midnight",
-    description: "Kühles, bläuliches Nachtschwarz.",
+    description: t("Kühles, bläuliches Nachtschwarz."),
     vars: {
       "--dc-bg-primary": "#070a12",
       "--dc-bg-secondary": "#0c111c",
@@ -60,7 +61,7 @@ export const THEMES: ThemeDef[] = [
   {
     id: "carbon",
     name: "Carbon",
-    description: "Etwas heller, neutrales Grau – weniger Kontrast.",
+    description: t("Etwas heller, neutrales Grau – weniger Kontrast."),
     vars: {
       "--dc-bg-primary": "#141414",
       "--dc-bg-secondary": "#1a1a1a",
@@ -74,8 +75,8 @@ export const THEMES: ThemeDef[] = [
   },
   {
     id: "oled",
-    name: "OLED Schwarz",
-    description: "Reines Schwarz – ideal für OLED-Monitore.",
+    name: t("OLED Schwarz"),
+    description: t("Reines Schwarz – ideal für OLED-Monitore."),
     vars: {
       "--dc-bg-primary": "#000000",
       "--dc-bg-secondary": "#050505",
@@ -100,8 +101,8 @@ function rgb(hex: string): [number, number, number] {
 const toHex = (c: number[]) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
 
 /** Mischt eine Farbe mit Weiß (t = 0…1) → hellere Hover-Farbe */
-export function lighten(hex: string, t: number): string {
-  return toHex(rgb(hex).map((v) => v + (255 - v) * t));
+export function lighten(hex: string, item: number): string {
+  return toHex(rgb(hex).map((v) => v + (255 - v) * item));
 }
 
 export function rgba(hex: string, a: number): string {
@@ -139,9 +140,9 @@ export interface ThemeSettings {
 export function applyTheme({ accent, theme, motion }: ThemeSettings) {
   const root = document.documentElement;
   const a = isHex(accent) ? accent : ACCENTS[0]!.hex;
-  const t = THEMES.find((x) => x.id === theme) ?? THEMES[0]!;
+  const item = THEMES.find((x) => x.id === theme) ?? THEMES[0]!;
 
-  for (const [k, v] of Object.entries(t.vars)) root.style.setProperty(k, v);
+  for (const [k, v] of Object.entries(item.vars)) root.style.setProperty(k, v);
   root.style.setProperty("--dc-accent", a);
   root.style.setProperty("--dc-accent-hover", lighten(a, 0.15));
   root.style.setProperty("--dc-accent-soft", rgba(a, 0.12));

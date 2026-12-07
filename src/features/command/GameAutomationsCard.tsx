@@ -7,12 +7,13 @@ import { useCommand } from "../../lib/store/command";
 import type { CommandAction, CommandTrigger, Game, TriggerEvent } from "../../lib/types";
 import { actionIcon } from "./meta";
 import "./command.css";
+import { t } from "../../lib/i18n";
 
 /** Gilt dieser Auslöser für dieses Spiel? (gleiche Regeln wie im Backend) */
-export function triggerAppliesTo(t: CommandTrigger, game: Game): boolean {
-  if (t.scope === "any") return true;
-  if (t.scope === "game") return t.gameId === game.id;
-  return !!t.category && game.categories.some((c) => c.toLowerCase() === t.category!.toLowerCase());
+export function triggerAppliesTo(item: CommandTrigger, game: Game): boolean {
+  if (item.scope === "any") return true;
+  if (item.scope === "game") return item.gameId === game.id;
+  return !!item.category && game.categories.some((c) => c.toLowerCase() === item.category!.toLowerCase());
 }
 
 interface Entry {
@@ -22,13 +23,13 @@ interface Entry {
 
 function entriesFor(actions: CommandAction[], game: Game, event: TriggerEvent): Entry[] {
   return actions.flatMap((action) =>
-    action.triggers.filter((t) => t.event === event && triggerAppliesTo(t, game)).map((trigger) => ({ action, trigger })),
+    action.triggers.filter((item) => item.event === event && triggerAppliesTo(item, game)).map((trigger) => ({ action, trigger })),
   );
 }
 
-function scopeText(t: CommandTrigger): string {
-  const base = t.scope === "game" ? "nur dieses Spiel" : t.scope === "category" ? `Kategorie ${t.category}` : "jedes Spiel";
-  return t.event === "gameEnd" && t.minMinutes > 0 ? `${base} · ab ${t.minMinutes} Min.` : base;
+function scopeText(item: CommandTrigger): string {
+  const base = item.scope === "game" ? t("nur dieses Spiel") : item.scope === "category" ? `Kategorie ${item.category}` : t("jedes Spiel");
+  return item.event === "gameEnd" && item.minMinutes > 0 ? t("{base} · ab {minutes} Min.", { base, minutes: item.minMinutes }) : base;
 }
 
 export function GameAutomationsCard({ game, untrackable }: { game: Game; untrackable: boolean }) {
@@ -40,26 +41,23 @@ export function GameAutomationsCard({ game, untrackable }: { game: Game; untrack
   }, [init]);
 
   const columns: { event: TriggerEvent; title: string; icon: typeof Play }[] = [
-    { event: "gameStart", title: "Beim Spielstart", icon: Play },
-    { event: "gameEnd", title: "Beim Spielende", icon: Square },
+    { event: "gameStart", title: t("Beim Spielstart"), icon: Play },
+    { event: "gameEnd", title: t("Beim Spielende"), icon: Square },
   ];
 
   return (
     <Card
-      title="Automatisierungen"
+      title={t("Automatisierungen")}
       icon={<Workflow />}
       className="dc-profile-grid__wide"
       action={
         <Button size="sm" variant="secondary" icon={<Plus />} onClick={() => navigate(`/command?new=1&game=${game.id}`)}>
-          Automatisierung hinzufügen
-        </Button>
+          {t("Automatisierung hinzufügen")}</Button>
       }
     >
       {untrackable && (
         <p className="dc-cmd-card__warn">
-          <AlertTriangle /> DARKCORE kann dieses Spiel nicht automatisch erkennen (Installationsordner oder Prozessname fehlt).
-          Auslöser für dieses Spiel laufen deshalb nicht.
-        </p>
+          <AlertTriangle /> {t("DARKCORE kann dieses Spiel nicht automatisch erkennen (Installationsordner oder Prozessname fehlt). Auslöser für dieses Spiel laufen deshalb nicht.")}</p>
       )}
       <div className="dc-cmd-auto">
         {columns.map((col) => {
@@ -70,7 +68,7 @@ export function GameAutomationsCard({ game, untrackable }: { game: Game; untrack
                 <col.icon /> {col.title}
               </h4>
               {entries.length === 0 ? (
-                <p className="dc-muted">Keine Aktion.</p>
+                <p className="dc-muted">{t("Keine Aktion.")}</p>
               ) : (
                 <ul>
                   {entries.map(({ action, trigger }) => {
@@ -84,7 +82,7 @@ export function GameAutomationsCard({ game, untrackable }: { game: Game; untrack
                             <b>{action.name}</b>
                             <small>
                               {scopeText(trigger)}
-                              {!action.enabled ? " · Aktion aus" : !trigger.enabled ? " · Auslöser aus" : ""}
+                              {!action.enabled ? t(" · Aktion aus") : !trigger.enabled ? t(" · Auslöser aus") : ""}
                             </small>
                           </span>
                         </button>

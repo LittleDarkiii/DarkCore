@@ -16,6 +16,7 @@ import {
   type DashboardLayout,
 } from "../dashboard/layout";
 import { isWidgetAvailable, resolveOptions, SPAN_LABEL, widgetById } from "../dashboard/widgets/registry";
+import { t } from "../../lib/i18n";
 
 export function useDashboardLayout() {
   const raw = useSetting(LAYOUT_SETTING_KEY);
@@ -42,7 +43,7 @@ export function WidgetManager() {
 
   return (
     <Card
-      title="Dashboard-Widgets"
+      title={t("Dashboard-Widgets")}
       icon={<LayoutGrid />}
       className="dc-studio__wide"
       action={
@@ -52,17 +53,14 @@ export function WidgetManager() {
           icon={<RotateCcw />}
           onClick={() => {
             save(defaultLayout());
-            toast.info("Standard-Layout wiederhergestellt");
+            toast.info(t("Standard-Layout wiederhergestellt"));
           }}
         >
-          Zurücksetzen
-        </Button>
+          {t("Zurücksetzen")}</Button>
       }
     >
       <p className="dc-studio__hint">
-        Ziehe Widgets am Griff oder mit den Pfeilen in die gewünschte Reihenfolge, blende sie ein oder aus und wähle ihre Breite. Änderungen
-        wirken sofort auf dem Dashboard.
-      </p>
+        {t("Ziehe Widgets am Griff oder mit den Pfeilen in die gewünschte Reihenfolge, blende sie ein oder aus und wähle ihre Breite. Änderungen wirken sofort auf dem Dashboard.")}</p>
 
       <div className="dc-studio__widgets">
         <ul className="dc-wlist">
@@ -104,7 +102,7 @@ export function WidgetManager() {
                   setOverIndex(null);
                 }}
               >
-                <span className="dc-wlist__grip" title="Ziehen zum Verschieben">
+                <span className="dc-wlist__grip" title={t("Ziehen zum Verschieben")}>
                   <GripVertical />
                 </span>
                 <span className="dc-wlist__icon">{def.icon}</span>
@@ -113,21 +111,21 @@ export function WidgetManager() {
                   <span>{def.description}</span>
                 </div>
                 <span className="dc-wlist__order">
-                  <button className="dc-iconbtn" title="Nach oben" disabled={i === firstIndex} onClick={() => save(moveWidget(layout, i, prevIndex(i)))}>
+                  <button className="dc-iconbtn" title={t("Nach oben")} disabled={i === firstIndex} onClick={() => save(moveWidget(layout, i, prevIndex(i)))}>
                     <ArrowUp />
                   </button>
-                  <button className="dc-iconbtn" title="Nach unten" disabled={i === lastIndex} onClick={() => save(moveWidget(layout, i, nextIndex(i)))}>
+                  <button className="dc-iconbtn" title={t("Nach unten")} disabled={i === lastIndex} onClick={() => save(moveWidget(layout, i, nextIndex(i)))}>
                     <ArrowDown />
                   </button>
                 </span>
-                <div className="dc-segmented dc-wlist__size" aria-label="Breite">
+                <div className="dc-segmented dc-wlist__size" aria-label={t("Breite")}>
                   {def.allowedSpans.map((s) => (
                     <button
                       key={s}
                       className={w.span === s ? "is-active" : undefined}
                       disabled={!w.enabled}
                       onClick={() => save(updateWidget(layout, w.id, { span: s }))}
-                      title={`Breite ${s}/12`}
+                      title={t("Breite {s}/12", { s })}
                     >
                       {SPAN_LABEL[s]}
                     </button>
@@ -136,9 +134,9 @@ export function WidgetManager() {
                 {def.options?.length ? (
                   <button
                     className={openOptions === w.id ? "dc-iconbtn is-active" : "dc-iconbtn"}
-                    title="Einstellungen"
+                    title={t("Einstellungen")}
                     aria-expanded={openOptions === w.id}
-                    aria-label={`${def.title}: Einstellungen`}
+                    aria-label={t("{title}: Einstellungen", { title: def.title })}
                     onClick={() => setOpenOptions((o) => (o === w.id ? null : w.id))}
                   >
                     <Settings2 />
@@ -148,7 +146,7 @@ export function WidgetManager() {
                 )}
                 <button
                   className="dc-iconbtn"
-                  title={w.enabled ? "Ausblenden" : "Einblenden"}
+                  title={w.enabled ? t("Ausblenden") : t("Einblenden")}
                   disabled={w.enabled && visibleCount === 1}
                   onClick={() => save(updateWidget(layout, w.id, { enabled: !w.enabled }))}
                 >
@@ -180,8 +178,8 @@ export function WidgetManager() {
           })}
         </ul>
 
-        <div className="dc-preview" aria-label="Vorschau">
-          <span className="dc-preview__label">Vorschau</span>
+        <div className="dc-preview" aria-label={t("Vorschau")}>
+          <span className="dc-preview__label">{t("Vorschau")}</span>
           <div className="dc-preview__hero" />
           <div className="dc-preview__grid">
             {layout.widgets

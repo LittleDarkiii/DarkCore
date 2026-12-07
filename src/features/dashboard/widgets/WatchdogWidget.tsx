@@ -6,6 +6,7 @@ import { api, isTauri } from "../../../lib/api";
 import { formatRelative, formatTemp } from "../../../lib/format";
 import { useMonitor } from "../../../lib/store/monitor";
 import type { NotificationEntry, WatchdogRules } from "../../../lib/types";
+import { t } from "../../../lib/i18n";
 
 export function WatchdogWidget() {
   const { latest } = useMonitor();
@@ -29,10 +30,10 @@ export function WatchdogWidget() {
   const recent = last && Date.now() - Date.parse(last.createdAt) < 24 * 3_600_000;
 
   return (
-    <Link to="/watchdog" className={hot ? "dc-wdwidget is-hot" : "dc-wdwidget"} title="Zum Systemwächter">
+    <Link to="/watchdog" className={hot ? "dc-wdwidget is-hot" : "dc-wdwidget"} title={t("Zum Systemwächter")}>
       <div className="dc-wdwidget__status">
         {hot ? <ShieldAlert /> : <ShieldCheck />}
-        <b>{hot ? "Zu heiß!" : "Alles im grünen Bereich"}</b>
+        <b>{hot ? t("Zu heiß!") : t("Alles im grünen Bereich")}</b>
       </div>
       <div className="dc-wdwidget__temps">
         <span>
@@ -47,10 +48,10 @@ export function WatchdogWidget() {
       <p className="dc-wdwidget__last">
         {last === undefined ? "" : last ? (
           <>
-            Letzte Warnung {formatRelative(last.createdAt)}: <span className={recent ? "is-recent" : undefined}>{last.title.replace(/^Systemwächter · /, "")}</span>
+            {t("Letzte Warnung")}{" "}{formatRelative(last.createdAt)}: <span className={recent ? "is-recent" : undefined}>{last.title.replace(/^Systemwächter · /, "")}</span>
           </>
         ) : (
-          "Noch keine Warnung"
+          t("Noch keine Warnung")
         )}
       </p>
     </Link>

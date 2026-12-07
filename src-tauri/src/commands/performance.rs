@@ -24,7 +24,7 @@ pub fn get_perf_history(db: State<'_, Database>, range: String) -> AppResult<Per
         // Längere Zeiträume kommen aus den Stundenwerten
         "90d" => (90 * 86400, 180),
         "1y" => (365 * 86400, 365),
-        _ => return Err(AppError::Invalid("Unbekannter Zeitraum".into())),
+        _ => return Err(AppError::Invalid(tr!("Unbekannter Zeitraum", "Unknown period").into())),
     };
     // Auf volle Minuten ausrichten, damit Zeiträume stabil bleiben
     let to = (now_secs() / 60 + 1) * 60;

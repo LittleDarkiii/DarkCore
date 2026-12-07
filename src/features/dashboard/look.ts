@@ -1,5 +1,6 @@
 // Dashboard-Aussehen: Kopfbereich (Begrüßung, Uhr, Datum) und Hintergrundbild. Ohne Oberfläche, testbar.
 import type { Settings } from "../../lib/types";
+import { t } from "../../lib/i18n";
 
 export const LOOK_KEYS = {
   hero: "dash.hero",
@@ -65,8 +66,8 @@ export function readLook(values: Settings): DashboardLook {
 }
 
 export function greetingFor(hour: number): string {
-  if (hour >= 5 && hour < 11) return "Guten Morgen";
-  if (hour >= 11 && hour < 17) return "Guten Tag";
-  if (hour >= 17 && hour < 22) return "Guten Abend";
-  return "Gute Nacht";
+  if (hour >= 5 && hour < 11) return t("Guten Morgen");
+  if (hour >= 11 && hour < 17) return t("Guten Tag");
+  if (hour >= 17 && hour < 22) return t("Guten Abend");
+  return t("Gute Nacht");
 }

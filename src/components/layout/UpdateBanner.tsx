@@ -3,6 +3,7 @@ import { Download, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "../ui";
 import { useUpdates } from "../../lib/store/updates";
+import { t, tj } from "../../lib/i18n";
 
 export function UpdateBanner() {
   const status = useUpdates((s) => s.status);
@@ -22,12 +23,10 @@ export function UpdateBanner() {
     <div className="dc-banner dc-banner--update" role="status">
       <Download />
       <span>
-        <b>DARKCORE {update.version}</b> ist verfügbar.
-      </span>
+        {tj("<b>DARKCORE {version}</b> ist verfügbar.", { version: update.version })}</span>
       <Button size="sm" onClick={show}>
-        Ansehen
-      </Button>
-      <button type="button" className="dc-banner__close" aria-label="Hinweis ausblenden" onClick={dismiss}>
+        {t("Ansehen")}</Button>
+      <button type="button" className="dc-banner__close" aria-label={t("Hinweis ausblenden")} onClick={dismiss}>
         <X />
       </button>
     </div>

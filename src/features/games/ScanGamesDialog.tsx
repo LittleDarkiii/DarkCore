@@ -12,6 +12,7 @@ import { toast } from "../../lib/store/toasts";
 import type { FoundGame } from "../../lib/types";
 import { groupFound, initialSelection, keyOf, SOURCE_LABEL } from "./scan";
 import "../launchers/launchers.css";
+import { t, tp } from "../../lib/i18n";
 
 export function ScanGamesDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [found, setFound] = useState<FoundGame[] | null>(null);
@@ -62,7 +63,7 @@ export function ScanGamesDialog({ open, onClose }: { open: boolean; onClose: () 
   }
 
   async function addFolder() {
-    const path = await openDialog({ title: "Spiele-Ordner wählen (z. B. D:\\Spiele)", directory: true, multiple: false });
+    const path = await openDialog({ title: t("Spiele-Ordner wählen (z. B. D:\\Spiele)"), directory: true, multiple: false });
     if (typeof path === "string") await saveFolders([...folders, path]);
   }
 
@@ -73,14 +74,14 @@ export function ScanGamesDialog({ open, onClose }: { open: boolean; onClose: () 
     try {
       const n = await api.importGames(games);
       await useGames.getState().load();
-      toast.success(`${n} ${n === 1 ? "Spiel" : "Spiele"} hinzugefügt`);
+      toast.success(tp(n, "{n} Spiel hinzugefügt", "{n} Spiele hinzugefügt"));
       onClose();
       // Cover für die neuen Spiele im Hintergrund laden
       if (n > 0 && autoCoverEnabled()) {
         api
           .autoFillCovers()
           .then((r) => {
-            if (r.updated) toast.success(`${r.updated} Cover automatisch geladen`);
+            if (r.updated) toast.success(t("{updated} Cover automatisch geladen", { updated: r.updated }));
             return useGames.getState().load();
           })
           .catch(() => undefined);
@@ -98,54 +99,49 @@ export function ScanGamesDialog({ open, onClose }: { open: boolean; onClose: () 
   return (
     <Modal
       open={open}
-      title="Installierte Spiele suchen"
+      title={t("Installierte Spiele suchen")}
       onClose={onClose}
       width={760}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Abbrechen
-          </Button>
+            {t("Abbrechen")}</Button>
           <Button onClick={() => void importSelected()} disabled={importing || count === 0}>
-            {count ? `${count} hinzufügen` : "Hinzufügen"}
+            {count ? t("{count} hinzufügen", { count }) : t("Hinzufügen")}
           </Button>
         </>
       }
     >
       <p className="dc-scan__note">
-        Durchsucht Steam, Epic Games, Riot, GOG, Ubisoft Connect, EA app, Battle.net und den Rockstar Games Launcher,
-        dazu deine Spiele-Ordner und die Windows-Programmliste (z. B. Spiele von CD). Es wird nichts verändert und nichts gesendet.
-      </p>
+        {t("Durchsucht Steam, Epic Games, Riot, GOG, Ubisoft Connect, EA app, Battle.net und den Rockstar Games Launcher, dazu deine Spiele-Ordner und die Windows-Programmliste (z. B. Spiele von CD). Es wird nichts verändert und nichts gesendet.")}</p>
 
       <div className="dc-scan__folders">
-        <span className="dc-scan__folders-label">Spiele-Ordner:</span>
+        <span className="dc-scan__folders-label">{t("Spiele-Ordner:")}</span>
         {folders.map((f) => (
           <span key={f} className="dc-chip dc-scan__folder" title={f}>
             {f}
-            <button title="Ordner entfernen" aria-label={`${f} entfernen`} onClick={() => void saveFolders(folders.filter((x) => x !== f))}>
+            <button title={t("Ordner entfernen")} aria-label={t("{f} entfernen", { f })} onClick={() => void saveFolders(folders.filter((x) => x !== f))}>
               <X />
             </button>
           </span>
         ))}
         <Button size="sm" variant="secondary" icon={<FolderPlus />} onClick={() => void addFolder()} disabled={!isTauri() || folders.length >= 10}>
-          Ordner hinzufügen
-        </Button>
+          {t("Ordner hinzufügen")}</Button>
       </div>
 
       {error ? (
-        <EmptyState compact icon={<Radar />} title="Suche fehlgeschlagen" text={error} />
+        <EmptyState compact icon={<Radar />} title={t("Suche fehlgeschlagen")} text={error} />
       ) : !found ? (
         <div className="dc-scan__loading">
-          <Loader2 className="dc-spin" /> Suche installierte Spiele …
-        </div>
+          <Loader2 className="dc-spin" /> {t("Suche installierte Spiele …")}</div>
       ) : found.length === 0 ? (
-        <EmptyState compact icon={<Radar />} title="Keine Spiele gefunden" text="Füge oben einen Ordner hinzu, in dem deine Spiele liegen." />
+        <EmptyState compact icon={<Radar />} title={t("Keine Spiele gefunden")} text={t("Füge oben einen Ordner hinzu, in dem deine Spiele liegen.")} />
       ) : (
         <div className="dc-scan__groups">
           {groups.launcher.length > 0 && (
             <section>
               <h4 className="dc-scan__head">
-                Über Launcher gefunden <span>{groups.launcher.length}</span>
+                {t("Über Launcher gefunden")}{" "}<span>{groups.launcher.length}</span>
               </h4>
               <ul className="dc-scan__list">{groups.launcher.map(row)}</ul>
             </section>
@@ -153,26 +149,25 @@ export function ScanGamesDialog({ open, onClose }: { open: boolean; onClose: () 
           {groups.folder.length > 0 && (
             <section>
               <h4 className="dc-scan__head">
-                Aus deinen Spiele-Ordnern <span>{groups.folder.length}</span>
+                {t("Aus deinen Spiele-Ordnern")}{" "}<span>{groups.folder.length}</span>
               </h4>
-              <p className="dc-scan__hint">Je Unterordner ein Spiel. Prüfe, ob die richtige Startdatei gewählt ist.</p>
+              <p className="dc-scan__hint">{t("Je Unterordner ein Spiel. Prüfe, ob die richtige Startdatei gewählt ist.")}</p>
               <ul className="dc-scan__list">{groups.folder.map(row)}</ul>
             </section>
           )}
           {groups.likely.length + groups.other.length > 0 && (
             <section>
               <h4 className="dc-scan__head">
-                Vorschläge aus der Windows-Programmliste <span>{groups.likely.length + groups.other.length}</span>
+                {t("Vorschläge aus der Windows-Programmliste")}{" "}<span>{groups.likely.length + groups.other.length}</span>
               </h4>
               <p className="dc-scan__hint">
-                Hier stehen auch normale Programme – hake nur an, was ein Spiel ist. <Sparkles /> = Spiel-Dateien im Ordner gefunden.
-              </p>
+                {t("Hier stehen auch normale Programme – hake nur an, was ein Spiel ist.")}{" "}<Sparkles /> {t("= Spiel-Dateien im Ordner gefunden.")}</p>
               {groups.likely.length > 0 && <ul className="dc-scan__list">{groups.likely.map(row)}</ul>}
               {groups.other.length > 0 && (
                 <>
                   <button className="dc-scan__more" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll}>
                     <ChevronDown className={showAll ? "is-open" : undefined} />
-                    {showAll ? "Weitere Programme ausblenden" : `Weitere Programme anzeigen (${groups.other.length})`}
+                    {showAll ? t("Weitere Programme ausblenden") : t("Weitere Programme anzeigen ({length})", { length: groups.other.length })}
                   </button>
                   {showAll && <ul className="dc-scan__list">{groups.other.map(row)}</ul>}
                 </>
@@ -193,12 +188,12 @@ function FoundRow({ game: g, checked, onToggle }: { game: FoundGame; checked: bo
         <span className={checked || g.inLibrary ? "dc-scan__box is-on" : "dc-scan__box"}>{(checked || g.inLibrary) && <Check />}</span>
         <input type="checkbox" hidden disabled={g.inLibrary} checked={checked} onChange={onToggle} />
         <span className="dc-scan__name">
-          {g.suggestion && g.likely && <Sparkles className="dc-scan__likely" aria-label="Spiel-Dateien gefunden" />}
+          {g.suggestion && g.likely && <Sparkles className="dc-scan__likely" aria-label={t("Spiel-Dateien gefunden")} />}
           {g.name}
         </span>
         <span className="dc-chip">{SOURCE_LABEL[g.source]}</span>
         <span className="dc-scan__path" title={`${g.installPath}${exe ? ` → ${exe}` : ""}`}>
-          {g.inLibrary ? "Bereits in der Bibliothek" : exe ? `${g.installPath} · startet ${exe}` : g.installPath}
+          {g.inLibrary ? t("Bereits in der Bibliothek") : exe ? t("{installPath} · startet {exe}", { installPath: g.installPath, exe }) : g.installPath}
         </span>
       </label>
     </li>

@@ -3,6 +3,7 @@
 // - Hover: Fadenkreuz + Infofeld mit exakten Werten
 // - ab 2 Serien: Legende (Farbe ist nie die einzige Kennzeichnung)
 import { useId, useLayoutEffect, useRef, useState } from "react";
+import { t } from "../../lib/i18n";
 
 export interface ChartSeries {
   label: string;
@@ -150,7 +151,7 @@ export function LineChart({
             </g>
           ))}
           <text x={PAD.left} y={height - 3} className="dc-chart__axis">
-            {axisStart ?? `vor ${slots} s`}
+            {axisStart ?? t("vor {slots} s", { slots })}
           </text>
           <text x={PAD.left + w} y={height - 3} className="dc-chart__axis" textAnchor="end">
             {axisEnd ?? "jetzt"}
@@ -206,7 +207,7 @@ export function LineChart({
           }}
         >
           <span className="dc-chart__tiptime">
-            {slotLabel ? slotLabel(hover) : secondsAgo === 0 ? "jetzt" : `vor ${secondsAgo} s`}
+            {slotLabel ? slotLabel(hover) : secondsAgo === 0 ? "jetzt" : t("vor {secondsAgo} s", { secondsAgo })}
           </span>
           {hoverValues.map(({ s, v }) => (
             <span key={s.label} className="dc-chart__tiprow">

@@ -13,11 +13,12 @@ import {
 import type { Stats } from "../../lib/types";
 import { BreakdownDialog, type BreakdownRange } from "./BreakdownDialog";
 import { rangeOf, type Range } from "./range";
+import { t } from "../../lib/i18n";
 
 const RANGES: { id: Range; label: string }[] = [
-  { id: "daily", label: "30 Tage" },
-  { id: "weekly", label: "12 Wochen" },
-  { id: "monthly", label: "12 Monate" },
+  { id: "daily", label: t("30 Tage") },
+  { id: "weekly", label: t("12 Wochen") },
+  { id: "monthly", label: t("12 Monate") },
 ];
 
 function toBars(stats: Stats, range: Range): BarDatum[] {
@@ -29,7 +30,7 @@ function toBars(stats: Stats, range: Range): BarDatum[] {
     }
     if (range === "weekly") {
       const kw = isoWeek(b.start);
-      return { label: `KW ${kw}`, title: `KW ${kw} · ab ${formatDayLabel(b.start)}`, value: b.secs, current };
+      return { label: `KW ${kw}`, title: t("KW {kw} · ab {start}", { kw, start: formatDayLabel(b.start) }), value: b.secs, current };
     }
     return { label: formatMonthShort(b.start), title: formatMonthLabel(b.start), value: b.secs, current };
   });
@@ -45,7 +46,7 @@ export function PlaytimeChart({ stats, height = 220, details = false }: { stats:
   };
   return (
     <div className="dc-playchart">
-      <div className="dc-segmented" role="tablist" aria-label="Zeitraum">
+      <div className="dc-segmented" role="tablist" aria-label={t("Zeitraum")}>
         {RANGES.map((r) => (
           <button
             key={r.id}
@@ -59,7 +60,7 @@ export function PlaytimeChart({ stats, height = 220, details = false }: { stats:
         ))}
       </div>
       <BarChart
-        ariaLabel="Spielzeit"
+        ariaLabel={t("Spielzeit")}
         data={toBars(stats, range)}
         height={height}
         format={formatPlaytime}
@@ -67,7 +68,7 @@ export function PlaytimeChart({ stats, height = 220, details = false }: { stats:
         labelEvery={range === "daily" ? 3 : 1}
         onSelect={details ? select : undefined}
       />
-      {details && <p className="dc-playchart__hint">Klicke auf eine Säule, um zu sehen, was du wie lange gespielt hast.</p>}
+      {details && <p className="dc-playchart__hint">{t("Klicke auf eine Säule, um zu sehen, was du wie lange gespielt hast.")}</p>}
       {details && <BreakdownDialog range={selected} onClose={() => setSelected(null)} />}
     </div>
   );

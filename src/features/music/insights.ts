@@ -4,33 +4,34 @@ import { formatDayLabel, formatMonthLabel, formatMonthShort, parseDay } from "..
 import type { MusicStats, NowPlaying, RecentPlay } from "../../lib/types";
 import { dayKey } from "../statistics/range";
 import type { MusicRange } from "./range";
+import { t } from "../../lib/i18n";
 
 /** Gleich langer Zeitraum davor (bis zum selben Tag), für „+18 % zur Vorwoche“. `all` hat keinen. */
 export function previousRange(range: MusicRange, now = new Date()): { from: string; to: string; label: string } | null {
   const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   if (range === "today") {
     d.setDate(d.getDate() - 1);
-    return { from: dayKey(d), to: dayKey(d), label: "gestern" };
+    return { from: dayKey(d), to: dayKey(d), label: t("gestern") };
   }
   if (range === "week") {
     const end = new Date(d);
     end.setDate(end.getDate() - 7);
     const start = new Date(end);
     start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
-    return { from: dayKey(start), to: dayKey(end), label: "Vorwoche" };
+    return { from: dayKey(start), to: dayKey(end), label: t("Vorwoche") };
   }
   if (range === "month") {
     const start = new Date(d.getFullYear(), d.getMonth() - 1, 1);
     const last = new Date(d.getFullYear(), d.getMonth(), 0).getDate();
     const end = new Date(d.getFullYear(), d.getMonth() - 1, Math.min(d.getDate(), last));
-    return { from: dayKey(start), to: dayKey(end), label: "Vormonat" };
+    return { from: dayKey(start), to: dayKey(end), label: t("Vormonat") };
   }
   if (range === "year") {
     const start = new Date(d.getFullYear() - 1, 0, 1);
     const end = new Date(d.getFullYear() - 1, d.getMonth(), d.getDate());
     // 29. Februar → 28. Februar
     if (end.getMonth() !== d.getMonth()) end.setDate(0);
-    return { from: dayKey(start), to: dayKey(end), label: "Vorjahr" };
+    return { from: dayKey(start), to: dayKey(end), label: t("Vorjahr") };
   }
   return null;
 }
@@ -41,8 +42,8 @@ export function change(current: number, previous: number): number | null {
   return Math.round(((current - previous) / previous) * 100);
 }
 
-export const WEEKDAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
-const WEEKDAYS_LONG = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+export const WEEKDAYS = [t("Mo"), t("Di"), t("Mi"), t("Do"), t("Fr"), t("Sa"), t("So")];
+const WEEKDAYS_LONG = [t("Montag"), t("Dienstag"), t("Mittwoch"), t("Donnerstag"), t("Freitag"), t("Samstag"), t("Sonntag")];
 
 /** Wann hörst du am meisten? Stunde und Wochentag mit der meisten Hörzeit. */
 export function favoriteTimes(hours: number[][]): { hour: number; day: number; text: string } | null {
@@ -51,16 +52,16 @@ export function favoriteTimes(hours: number[][]): { hour: number; day: number; t
   const hour = byHour.indexOf(Math.max(...byHour));
   const day = byDay.indexOf(Math.max(...byDay));
   if (byHour[hour] <= 0) return null;
-  return { hour, day, text: `Am meisten hörst du ${daypart(hour)} zwischen ${hour} und ${hour + 1} Uhr, am liebsten ${WEEKDAYS_LONG[day]}s.` };
+  return { hour, day, text: t("Am meisten hörst du {daypart} zwischen {from} und {to} Uhr, am liebsten {weekday}s.", { daypart: daypart(hour), from: hour, to: hour + 1, weekday: WEEKDAYS_LONG[day]! }) };
 }
 
 export function daypart(hour: number): string {
-  if (hour < 5) return "nachts";
-  if (hour < 11) return "morgens";
-  if (hour < 14) return "mittags";
-  if (hour < 18) return "nachmittags";
-  if (hour < 22) return "abends";
-  return "nachts";
+  if (hour < 5) return t("nachts");
+  if (hour < 11) return t("morgens");
+  if (hour < 14) return t("mittags");
+  if (hour < 18) return t("nachmittags");
+  if (hour < 22) return t("abends");
+  return t("nachts");
 }
 
 /** Aktuelle Position: gemessene Position + Zeit seit der Messung (nur beim Abspielen, nie über das Songende). */
@@ -140,23 +141,23 @@ export function listenBars(
   if (range === "today") {
     const data = Array.from({ length: 24 }, (_, h) => ({
       label: String(h),
-      title: `${h}–${h + 1} Uhr`,
+      title: t("{h}–{value} Uhr", { h, value: h + 1 }),
       value: stats.hours.reduce((sum, row) => sum + (row[h] ?? 0), 0),
       current: h === now.getHours(),
     }));
-    return { title: "Hörzeit pro Stunde", data, labelEvery: 3 };
+    return { title: t("Hörzeit pro Stunde"), data, labelEvery: 3 };
   }
-  if (range === "week") return { title: "Hörzeit pro Tag", data: days(7), labelEvery: 1 };
+  if (range === "week") return { title: t("Hörzeit pro Tag"), data: days(7), labelEvery: 1 };
   if (range === "month") {
     const length = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate();
-    return { title: "Hörzeit pro Tag", data: days(length), labelEvery: 1 };
+    return { title: t("Hörzeit pro Tag"), data: days(length), labelEvery: 1 };
   }
   if (range === "year") {
     const data = Array.from({ length: 12 }, (_, m) => {
       const key = monthKey(start.getFullYear(), m);
       return { label: formatMonthShort(key).replace(".", ""), title: formatMonthLabel(key), value: perMonth.get(key) ?? 0, current: key === thisMonth };
     });
-    return { title: "Hörzeit pro Monat", data, labelEvery: 1 };
+    return { title: t("Hörzeit pro Monat"), data, labelEvery: 1 };
   }
   const long = stats.monthly.length > 12;
   const data = stats.monthly.map((m) => {
@@ -169,5 +170,5 @@ export function listenBars(
       current: m.start === thisMonth,
     };
   });
-  return { title: "Hörzeit pro Monat", data, labelEvery: Math.max(1, Math.ceil(data.length / 12)) };
+  return { title: t("Hörzeit pro Monat"), data, labelEvery: Math.max(1, Math.ceil(data.length / 12)) };
 }

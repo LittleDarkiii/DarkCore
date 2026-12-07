@@ -16,36 +16,37 @@ import {
   Wrench,
 } from "lucide-react";
 import type { ProjectKind, ProjectStatus, TaskPriority, TaskStatus } from "../../lib/types";
+import { LOCALE, t } from "../../lib/i18n";
 
 export const KIND_INFO: Record<ProjectKind, { label: string; icon: LucideIcon }> = {
-  modding: { label: "Modding", icon: Wrench },
-  content: { label: "Content", icon: Clapperboard },
-  dev: { label: "Entwicklung", icon: Code2 },
-  other: { label: "Sonstiges", icon: FolderKanban },
+  modding: { label: t("Modding"), icon: Wrench },
+  content: { label: t("Content"), icon: Clapperboard },
+  dev: { label: t("Entwicklung"), icon: Code2 },
+  other: { label: t("Sonstiges"), icon: FolderKanban },
 };
 
 /** Status – jeder mit eigener Farbe (siehe projects.css, .is-st-…) UND Symbol, damit er nie nur an der Farbe hängt. */
 export const STATUS_INFO: Record<ProjectStatus, { label: string; icon: LucideIcon; hint: string }> = {
-  idea: { label: "Idee", icon: Lightbulb, hint: "Noch nicht angefangen" },
-  active: { label: "Aktiv", icon: PlayCircle, hint: "Du arbeitest gerade daran" },
-  paused: { label: "Pausiert", icon: PauseCircle, hint: "Liegt gerade auf Eis" },
-  done: { label: "Fertig", icon: CheckCircle2, hint: "Abgeschlossen" },
+  idea: { label: t("Idee"), icon: Lightbulb, hint: t("Noch nicht angefangen") },
+  active: { label: t("Aktiv"), icon: PlayCircle, hint: t("Du arbeitest gerade daran") },
+  paused: { label: t("Pausiert"), icon: PauseCircle, hint: t("Liegt gerade auf Eis") },
+  done: { label: t("Fertig"), icon: CheckCircle2, hint: t("Abgeschlossen") },
 };
 export const STATUSES: ProjectStatus[] = ["idea", "active", "paused", "done"];
 
 /** Spalten – Farbe in projects.css (.is-col-…), dazu immer Symbol und Text. */
 export const COLUMN_INFO: Record<TaskStatus, { label: string; icon: LucideIcon }> = {
-  todo: { label: "Offen", icon: CircleDashed },
-  doing: { label: "In Arbeit", icon: LoaderCircle },
-  done: { label: "Erledigt", icon: CheckCircle2 },
+  todo: { label: t("Offen"), icon: CircleDashed },
+  doing: { label: t("In Arbeit"), icon: LoaderCircle },
+  done: { label: t("Erledigt"), icon: CheckCircle2 },
 };
 export const COLUMNS: TaskStatus[] = ["todo", "doing", "done"];
 
 /** Prioritäten – Farbe in projects.css (.is-pr-…), dazu immer Symbol und Text. Reihenfolge: hoch → niedrig. */
 export const PRIORITY_INFO: Record<TaskPriority, { label: string; icon: LucideIcon }> = {
-  high: { label: "Hoch", icon: ChevronsUp },
-  normal: { label: "Normal", icon: Equal },
-  low: { label: "Niedrig", icon: ChevronDown },
+  high: { label: t("Hoch"), icon: ChevronsUp },
+  normal: { label: t("Normal"), icon: Equal },
+  low: { label: t("Niedrig"), icon: ChevronDown },
 };
 export const PRIORITIES: TaskPriority[] = ["high", "normal", "low"];
 
@@ -68,11 +69,11 @@ export function dueState(due: string, today = todayKey()): DueState {
   return diff <= 3 ? "soon" : "later";
 }
 
-const dueFmt = new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "short" });
+const dueFmt = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short" });
 
 export function dueText(due: string, today = todayKey()): string {
   const state = dueState(due, today);
-  if (state === "today") return "heute";
+  if (state === "today") return t("heute");
   const label = dueFmt.format(new Date(`${due}T00:00:00`));
-  return state === "overdue" ? `überfällig · ${label}` : label;
+  return state === "overdue" ? t("überfällig · {label}", { label }) : label;
 }

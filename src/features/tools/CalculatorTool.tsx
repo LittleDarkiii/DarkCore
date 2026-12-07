@@ -2,9 +2,10 @@
 import { useState } from "react";
 import { Calculator } from "lucide-react";
 import { Card } from "../../components/ui";
-import { evaluate, formatResult } from "../../lib/calculator";
+import { DECIMAL, evaluate, formatResult } from "../../lib/calculator";
+import { t } from "../../lib/i18n";
 
-const KEYS = ["C", "(", ")", "÷", "7", "8", "9", "×", "4", "5", "6", "−", "1", "2", "3", "+", "%", "0", ",", "="];
+const KEYS = ["C", "(", ")", "÷", "7", "8", "9", "×", "4", "5", "6", "−", "1", "2", "3", "+", "%", "0", DECIMAL, "="];
 
 export function CalculatorTool() {
   const [expr, setExpr] = useState("");
@@ -15,11 +16,12 @@ export function CalculatorTool() {
   function calculate() {
     if (!expr.trim()) return;
     try {
-      const r = formatResult(evaluate(expr));
+      const value = evaluate(expr);
+      const r = formatResult(value);
       setResult(r);
       setError(null);
       setHistory((h) => [`${expr} = ${r}`, ...h].slice(0, 5));
-      setExpr(r.replace(/\./g, "")); // Ergebnis direkt weiterverwenden
+      setExpr(formatResult(value, false)); // Ergebnis direkt weiterverwenden (ohne Tausendertrennzeichen)
     } catch (e) {
       setError((e as Error).message);
     }
@@ -38,7 +40,7 @@ export function CalculatorTool() {
   }
 
   return (
-    <Card title="Taschenrechner" icon={<Calculator />} className="dc-tools__calc">
+    <Card title={t("Taschenrechner")} icon={<Calculator />} className="dc-tools__calc">
       <div className="dc-calc">
         <div className={error ? "dc-calc__display has-error" : "dc-calc__display"}>
           <span className="dc-calc__result">{error ?? (result != null ? `= ${result}` : " ")}</span>
@@ -46,7 +48,7 @@ export function CalculatorTool() {
             className="dc-calc__input"
             value={expr}
             placeholder="0"
-            aria-label="Rechnung"
+            aria-label={t("Rechnung")}
             onChange={(e) => {
               setExpr(e.target.value);
               setError(null);

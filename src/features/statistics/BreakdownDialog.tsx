@@ -10,6 +10,7 @@ import { useGames } from "../../lib/store/games";
 import type { Breakdown } from "../../lib/types";
 import { GameCover } from "../games/GameCover";
 import { timeSpan } from "./range";
+import { LOCALE, t, tp } from "../../lib/i18n";
 
 export interface BreakdownRange {
   from: string;
@@ -19,7 +20,7 @@ export interface BreakdownRange {
   singleDay: boolean;
 }
 
-const dateShort = new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "numeric", month: "short" });
+const dateShort = new Intl.DateTimeFormat(LOCALE, { weekday: "short", day: "numeric", month: "short" });
 
 export function BreakdownDialog({ range, onClose }: { range: BreakdownRange | null; onClose: () => void }) {
   const games = useGames((s) => s.games);
@@ -41,27 +42,24 @@ export function BreakdownDialog({ range, onClose }: { range: BreakdownRange | nu
   return (
     <Modal open={range !== null} title={range?.title ?? ""} onClose={onClose} width={620}>
       {error ? (
-        <EmptyState compact icon={<CalendarDays />} title="Konnte nicht geladen werden" text={error} />
+        <EmptyState compact icon={<CalendarDays />} title={t("Konnte nicht geladen werden")} text={error} />
       ) : !data ? (
         <div className="dc-breakdown__loading">
-          <Loader2 className="dc-spin" /> Lädt …
-        </div>
+          <Loader2 className="dc-spin" /> {t("Lädt …")}</div>
       ) : data.games.length === 0 ? (
-        <EmptyState compact icon={<CalendarDays />} title="Nichts gespielt" text="In diesem Zeitraum wurde keine Spielzeit erfasst." />
+        <EmptyState compact icon={<CalendarDays />} title={t("Nichts gespielt")} text={t("In diesem Zeitraum wurde keine Spielzeit erfasst.")} />
       ) : (
         <>
           <div className="dc-breakdown__sum">
             <Clock />
             <b>{formatPlaytime(data.totalSecs)}</b>
             <span>
-              gespielt · {data.games.length} {data.games.length === 1 ? "Spiel" : "Spiele"} ·{" "}
-              {data.games.reduce((n, g) => n + g.sessions.length, 0)} Sitzungen
-            </span>
+              {t("gespielt · {games} · {sessions}", { games: tp(data.games.length, "{n} Spiel", "{n} Spiele"), sessions: tp(data.games.reduce((n, g) => n + g.sessions.length, 0), "{n} Sitzung", "{n} Sitzungen") })}</span>
           </div>
           <ul className="dc-breakdown">
             {data.games.map((g) => {
               const game = games.find((x) => x.id === g.gameId);
-              const name = game?.name ?? "Gelöschtes Spiel";
+              const name = game?.name ?? t("Gelöschtes Spiel");
               const pct = Math.round((g.secs / data.totalSecs) * 100);
               return (
                 <li key={g.gameId}>
@@ -79,7 +77,7 @@ export function BreakdownDialog({ range, onClose }: { range: BreakdownRange | nu
                       )}
                       <b>{formatPlaytime(g.secs)}</b>
                     </div>
-                    <span className="dc-breakdown__bar" aria-label={`${pct} % der Spielzeit`}>
+                    <span className="dc-breakdown__bar" aria-label={t("{pct} % der Spielzeit", { pct })}>
                       <i style={{ width: `${Math.max(2, (g.secs / top) * 100)}%` }} />
                     </span>
                     <span className="dc-breakdown__sessions">

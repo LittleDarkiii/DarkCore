@@ -14,11 +14,12 @@ import { useDashboardLayout, WidgetManager } from "./WidgetManager";
 import { FontCard } from "./FontCard";
 import { DashboardLookCard } from "./DashboardLookCard";
 import "./customization.css";
+import { t, tj } from "../../lib/i18n";
 
 export function CustomizationPage() {
   return (
     <>
-      <PageHeader eyebrow="Anpassen" title="Customization Studio" description="Gestalte DARKCORE nach deinem Geschmack – alles wird sofort übernommen und gespeichert." />
+      <PageHeader eyebrow={t("Anpassen")} title={t("Customization Studio")} description={t("Gestalte DARKCORE nach deinem Geschmack – alles wird sofort übernommen und gespeichert.")} />
       <div className="dc-studio">
         <WidgetManager />
         <DashboardLookCard />
@@ -47,7 +48,7 @@ function LayoutsCard() {
   async function saveCurrent() {
     try {
       setLayouts(await api.saveLayout(name, serializeLayout(layout)));
-      toast.success(`Layout „${name.trim()}“ gespeichert`);
+      toast.success(t("Layout „{trim}“ gespeichert", { trim: name.trim() }));
       setName("");
     } catch (e) {
       toast.error(errorText(e));
@@ -65,20 +66,19 @@ function LayoutsCard() {
   const current = serializeLayout(layout);
 
   return (
-    <Card title="Layouts" icon={<Layers />}>
-      <p className="dc-studio__hint">Speichere verschiedene Dashboard-Anordnungen, z. B. „Gaming“ und „Aufnahme“, und wechsle mit einem Klick.</p>
+    <Card title={t("Layouts")} icon={<Layers />}>
+      <p className="dc-studio__hint">{t("Speichere verschiedene Dashboard-Anordnungen, z. B. „Gaming“ und „Aufnahme“, und wechsle mit einem Klick.")}</p>
       <div className="dc-field__row">
         <input
           className="dc-input"
-          placeholder="Name für das aktuelle Layout"
+          placeholder={t("Name für das aktuelle Layout")}
           value={name}
           maxLength={40}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && name.trim() && void saveCurrent()}
         />
         <Button icon={<Save />} disabled={!name.trim() || !isTauri()} onClick={() => void saveCurrent()}>
-          Speichern
-        </Button>
+          {t("Speichern")}</Button>
       </div>
       {layouts.length > 0 && (
         <ul className="dc-layouts">
@@ -91,9 +91,9 @@ function LayoutsCard() {
                   {l.name}
                 </span>
                 <Button size="sm" variant="secondary" disabled={active} onClick={() => save(parseLayout(l.layout))}>
-                  {active ? "Aktiv" : "Anwenden"}
+                  {active ? t("Aktiv") : t("Anwenden")}
                 </Button>
-                <button className="dc-iconbtn" title="Löschen" onClick={() => void remove(l)}>
+                <button className="dc-iconbtn" title={t("Löschen")} onClick={() => void remove(l)}>
                   <Trash2 />
                 </button>
               </li>
@@ -113,7 +113,7 @@ function AccentCard() {
   const lowContrast = isHex(accent) && contrast(accent, "#181818") < 3;
 
   return (
-    <Card title="Akzentfarbe" icon={<Palette />}>
+    <Card title={t("Akzentfarbe")} icon={<Palette />}>
       <div className="dc-swatches">
         {ACCENTS.map((a) => (
           <button
@@ -131,13 +131,12 @@ function AccentCard() {
       <label className="dc-colorpick">
         <input type="color" value={isHex(accent) ? accent : "#e04444"} onChange={(e) => void set("ui.accent", e.target.value)} />
         <span>
-          Eigene Farbe <b>{accent.toUpperCase()}</b>
+          {tj("Eigene Farbe <b>{toUpperCase}</b>", { toUpperCase: accent.toUpperCase() })}
         </span>
       </label>
-      {lowContrast && <p className="dc-studio__warn">Diese Farbe ist sehr dunkel und auf dem Hintergrund schwer zu erkennen.</p>}
+      {lowContrast && <p className="dc-studio__warn">{t("Diese Farbe ist sehr dunkel und auf dem Hintergrund schwer zu erkennen.")}</p>}
       <p className="dc-studio__hint">
-        Diagramme mit mehreren Linien behalten ihre geprüften Farben, damit sie immer gut unterscheidbar bleiben.
-      </p>
+        {t("Diagramme mit mehreren Linien behalten ihre geprüften Farben, damit sie immer gut unterscheidbar bleiben.")}</p>
     </Card>
   );
 }
@@ -148,21 +147,21 @@ function ThemeCard() {
   const theme = useSetting("ui.theme", "darkcore");
   const set = useSettings((s) => s.set);
   return (
-    <Card title="Design" icon={<Sparkles />}>
+    <Card title={t("Design")} icon={<Sparkles />}>
       <div className="dc-themes">
-        {THEMES.map((t) => (
+        {THEMES.map((item) => (
           <button
-            key={t.id}
-            className={theme === t.id ? "dc-theme is-active" : "dc-theme"}
-            onClick={() => void set("ui.theme", t.id)}
+            key={item.id}
+            className={theme === item.id ? "dc-theme is-active" : "dc-theme"}
+            onClick={() => void set("ui.theme", item.id)}
           >
-            <span className="dc-theme__preview" style={{ background: t.vars["--dc-bg-primary"] }}>
-              <i style={{ background: t.vars["--dc-bg-secondary"], borderColor: t.vars["--dc-border"] }} />
-              <i style={{ background: t.vars["--dc-bg-card"], borderColor: t.vars["--dc-border"] }} />
+            <span className="dc-theme__preview" style={{ background: item.vars["--dc-bg-primary"] }}>
+              <i style={{ background: item.vars["--dc-bg-secondary"], borderColor: item.vars["--dc-border"] }} />
+              <i style={{ background: item.vars["--dc-bg-card"], borderColor: item.vars["--dc-border"] }} />
               <em />
             </span>
-            <b>{t.name}</b>
-            <span>{t.description}</span>
+            <b>{item.name}</b>
+            <span>{item.description}</span>
           </button>
         ))}
       </div>
@@ -182,15 +181,15 @@ function SidebarCard() {
     void set(HIDDEN_SETTING, JSON.stringify(hidden.includes(id) ? hidden.filter((h) => h !== id) : [...hidden, id]));
 
   return (
-    <Card title="Sidebar" icon={<PanelLeft />}>
-      <Toggle checked={collapsed} onChange={(v) => void set("ui.sidebar.collapsed", v ? "1" : "0")} label="Kompakt (nur Symbole)" />
-      <p className="dc-studio__hint">Blende Bereiche aus, die du nicht brauchst. Dashboard, Customization und Einstellungen bleiben immer sichtbar.</p>
+    <Card title={t("Sidebar")} icon={<PanelLeft />}>
+      <Toggle checked={collapsed} onChange={(v) => void set("ui.sidebar.collapsed", v ? "1" : "0")} label={t("Kompakt (nur Symbole)")} />
+      <p className="dc-studio__hint">{t("Blende Bereiche aus, die du nicht brauchst. Dashboard, Customization und Einstellungen bleiben immer sichtbar.")}</p>
       <ul className="dc-navtoggles">
         {availableNavItems(values).filter((n) => !ALWAYS_VISIBLE.includes(n.id)).map((n) => (
           <li key={n.id}>
             <n.icon />
             <span>{n.label}</span>
-            <Toggle checked={!hidden.includes(n.id)} onChange={() => toggle(n.id)} label={`${n.label} anzeigen`} hideLabel />
+            <Toggle checked={!hidden.includes(n.id)} onChange={() => toggle(n.id)} label={t("{label} anzeigen", { label: n.label })} hideLabel />
           </li>
         ))}
       </ul>
@@ -209,8 +208,8 @@ function PersonalCard() {
   useEffect(() => setName(savedName), [savedName]);
 
   return (
-    <Card title="Persönlich" icon={<User />}>
-      <Field label="Spielername" hint="Für die Begrüßung auf dem Dashboard.">
+    <Card title={t("Persönlich")} icon={<User />}>
+      <Field label={t("Spielername")} hint={t("Für die Begrüßung auf dem Dashboard.")}>
         <div className="dc-field__row">
           <input
             className="dc-input"
@@ -220,12 +219,11 @@ function PersonalCard() {
             onKeyDown={(e) => e.key === "Enter" && void set("user.name", name.trim())}
           />
           <Button disabled={name.trim() === savedName} onClick={() => void set("user.name", name.trim())}>
-            Speichern
-          </Button>
+            {t("Speichern")}</Button>
         </div>
       </Field>
-      <Toggle checked={motion} onChange={(v) => void set("ui.motion", v ? "1" : "0")} label="Animationen und Übergänge" />
-      <p className="dc-studio__hint">Ohne Animationen wirkt DARKCORE ruhiger und spart minimal Leistung.</p>
+      <Toggle checked={motion} onChange={(v) => void set("ui.motion", v ? "1" : "0")} label={t("Animationen und Übergänge")} />
+      <p className="dc-studio__hint">{t("Ohne Animationen wirkt DARKCORE ruhiger und spart minimal Leistung.")}</p>
     </Card>
   );
 }

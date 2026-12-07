@@ -7,6 +7,7 @@ import { formatBytes } from "../../lib/format";
 import { useSetting, useSettings } from "../../lib/store/settings";
 import { isBusy, useUpdates } from "../../lib/store/updates";
 import type { AppInfo } from "../../lib/types";
+import { LOCALE, t, tj } from "../../lib/i18n";
 
 export const UPDATE_AUTO_SETTING = "update.auto";
 
@@ -24,18 +25,18 @@ export function UpdateCard() {
   const percent = progress.total > 0 ? Math.min(100, (progress.done / progress.total) * 100) : 0;
 
   return (
-    <Card title="Über DARKCORE & Updates" icon={<Info />}>
+    <Card title={t("Über DARKCORE & Updates")} icon={<Info />}>
       <dl className="dc-kv">
-        <dt>Version</dt>
+        <dt>{t("Version")}</dt>
         <dd>{info?.version ?? "—"}</dd>
-        <dt>Plattform</dt>
+        <dt>{t("Plattform")}</dt>
         <dd>{info?.platform ?? "—"}</dd>
-        <dt>Datenschutz</dt>
-        <dd>Alle Daten bleiben lokal. Kein Konto, keine Telemetrie. Für Updates wird nur die Versionsdatei von GitHub abgerufen.</dd>
+        <dt>{t("Datenschutz")}</dt>
+        <dd>{t("Alle Daten bleiben lokal. Kein Konto, keine Telemetrie. Für Updates wird nur die Versionsdatei von GitHub abgerufen.")}</dd>
       </dl>
 
-      <Field label="Automatisch nach Updates suchen" hint="Prüft beim Start einmal, ob es eine neue Version gibt. Installiert wird nur nach deiner Zustimmung.">
-        <Toggle checked={auto} onChange={(v) => void set(UPDATE_AUTO_SETTING, v ? "1" : "0")} label="Beim Start prüfen" />
+      <Field label={t("Automatisch nach Updates suchen")} hint={t("Prüft beim Start einmal, ob es eine neue Version gibt. Installiert wird nur nach deiner Zustimmung.")}>
+        <Toggle checked={auto} onChange={(v) => void set(UPDATE_AUTO_SETTING, v ? "1" : "0")} label={t("Beim Start prüfen")} />
       </Field>
 
       <div className="dc-update">
@@ -51,14 +52,12 @@ export function UpdateCard() {
           {error && <p className="dc-update__error">{error}</p>}
           {lastChecked && !busy && (
             <p className="dc-muted">
-              Zuletzt geprüft: {new Date(lastChecked).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr
-            </p>
+              {t("Zuletzt geprüft: {value} Uhr", { value: new Date(lastChecked).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" }) })}</p>
           )}
           <div className="dc-update__actions">
             {status === "available" ? (
               <Button icon={<Download />} onClick={() => void install()}>
-                Jetzt installieren
-              </Button>
+                {t("Jetzt installieren")}</Button>
             ) : (
               <Button
                 variant="secondary"
@@ -66,8 +65,7 @@ export function UpdateCard() {
                 onClick={() => void checkNow()}
                 disabled={busy || !isTauri()}
               >
-                Nach Updates suchen
-              </Button>
+                {t("Nach Updates suchen")}</Button>
             )}
           </div>
         </div>
@@ -81,43 +79,38 @@ function UpdateText() {
   const { status, update, progress } = useUpdates();
   switch (status) {
     case "checking":
-      return <p>Suche nach Updates …</p>;
+      return <p>{t("Suche nach Updates …")}</p>;
     case "none":
       return (
         <p>
-          <b>DARKCORE ist aktuell.</b> Du hast die neueste Version.
-        </p>
+          {tj("<b>DARKCORE ist aktuell.</b> Du hast die neueste Version.")}</p>
       );
     case "available":
       return (
         <p>
-          <b>Version {update?.version} ist verfügbar.</b> Vor der Installation wird automatisch ein Backup deiner Daten erstellt.
-        </p>
+          {tj("<b>Version {version} ist verfügbar.</b> Vor der Installation wird automatisch ein Backup deiner Daten erstellt.", { version: update?.version })}</p>
       );
     case "backup":
       return (
         <p>
-          <b>Backup wird erstellt …</b>
+          {tj("<b>Backup wird erstellt …</b>")}
         </p>
       );
     case "downloading":
       return (
         <p>
-          <b>Update wird geladen …</b>{" "}
-          {progress.total > 0 ? `${formatBytes(progress.done)} von ${formatBytes(progress.total)}` : formatBytes(progress.done)}
+          {tj("<b>Update wird geladen …</b> {value}", { value: progress.total > 0 ? t("{done} von {total}", { done: formatBytes(progress.done), total: formatBytes(progress.total) }) : formatBytes(progress.done) })}
         </p>
       );
     case "installing":
       return (
         <p>
-          <b>Update wird installiert.</b> DARKCORE startet gleich neu.
-        </p>
+          {tj("<b>Update wird installiert.</b> DARKCORE startet gleich neu.")}</p>
       );
     default:
       return (
         <p>
-          <b>Updates</b> sind digital signiert und werden vor der Installation geprüft. Deine Daten bleiben erhalten.
-        </p>
+          {tj("<b>Updates</b> sind digital signiert und werden vor der Installation geprüft. Deine Daten bleiben erhalten.")}</p>
       );
   }
 }

@@ -6,11 +6,12 @@ import { formatDateTime, formatDuration } from "../../lib/format";
 import { useCommand } from "../../lib/store/command";
 import type { CommandRun } from "../../lib/types";
 import { StatusPill } from "./ActionCard";
+import { t } from "../../lib/i18n";
 
 const TRIGGER_TEXT: Record<CommandRun["trigger"], string> = {
-  manual: "Manuell",
-  gameStart: "Spielstart",
-  gameEnd: "Spielende",
+  manual: t("Manuell"),
+  gameStart: t("Spielstart"),
+  gameEnd: t("Spielende"),
 };
 
 export const triggerText = (run: Pick<CommandRun, "trigger" | "triggerDetail">): string =>
@@ -33,8 +34,8 @@ export function RunHistory() {
     return (
       <EmptyState
         icon={<History />}
-        title="Noch keine Ausführungen"
-        text="Sobald eine Aktion läuft – von Hand oder automatisch –, erscheint sie hier mit Ergebnis und eventuellen Fehlern."
+        title={t("Noch keine Ausführungen")}
+        text={t("Sobald eine Aktion läuft – von Hand oder automatisch –, erscheint sie hier mit Ergebnis und eventuellen Fehlern.")}
       />
     );
   }
@@ -42,18 +43,15 @@ export function RunHistory() {
   return (
     <div className="dc-cmd-history">
       <div className="dc-cmd-history__bar">
-        <div className="dc-segmented" role="tablist" aria-label="Filter">
+        <div className="dc-segmented" role="tablist" aria-label={t("Filter")}>
           <button role="tab" aria-selected={!onlyErrors} className={!onlyErrors ? "is-active" : undefined} onClick={() => setOnlyErrors(false)}>
-            Alle ({runs.length})
-          </button>
+            {t("Alle ({length})", { length: runs.length })}</button>
           <button role="tab" aria-selected={onlyErrors} className={onlyErrors ? "is-active" : undefined} onClick={() => setOnlyErrors(true)}>
-            Nur mit Fehlern
-          </button>
+            {t("Nur mit Fehlern")}</button>
         </div>
-        <span className="dc-muted">Es werden die letzten 500 Ausführungen aufbewahrt.</span>
+        <span className="dc-muted">{t("Es werden die letzten 500 Ausführungen aufbewahrt.")}</span>
         <Button variant="ghost" size="sm" icon={<Trash2 />} onClick={() => setConfirm(true)}>
-          Verlauf leeren
-        </Button>
+          {t("Verlauf leeren")}</Button>
       </div>
 
       <ul className="dc-cmd-runs">
@@ -69,15 +67,14 @@ export function RunHistory() {
                 <span className="dc-cmd-run__meta">{formatDateTime(r.startedAt)}</span>
                 <span className="dc-cmd-run__meta">{duration(r)}</span>
                 <span className="dc-cmd-run__meta">
-                  {r.stepsOk} / {r.stepsTotal} Schritte
-                </span>
+                  {t("{stepsOk} / {stepsTotal} Schritte", { stepsOk: r.stepsOk, stepsTotal: r.stepsTotal })}</span>
                 {expandable ? <ChevronDown className="dc-cmd-run__chev" /> : <span className="dc-cmd-run__chev" />}
               </button>
               {isOpen && (
                 <ul className="dc-cmd-run__errors">
                   {r.errors.map((e, i) => (
                     <li key={i}>
-                      <b>{e.step > 0 ? `Schritt ${e.step}: ${e.label}` : e.label}</b>
+                      <b>{e.step > 0 ? t("Schritt {step}: {label}", { step: e.step, label: e.label }) : e.label}</b>
                       <span>{e.message}</span>
                     </li>
                   ))}
@@ -90,9 +87,9 @@ export function RunHistory() {
 
       <ConfirmDialog
         open={confirm}
-        title="Verlauf leeren?"
-        message="Alle abgeschlossenen Einträge werden gelöscht. Deine Aktionen bleiben erhalten."
-        confirmLabel="Leeren"
+        title={t("Verlauf leeren?")}
+        message={t("Alle abgeschlossenen Einträge werden gelöscht. Deine Aktionen bleiben erhalten.")}
+        confirmLabel={t("Leeren")}
         onConfirm={async () => {
           await clearRuns();
           setConfirm(false);

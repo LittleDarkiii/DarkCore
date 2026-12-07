@@ -9,6 +9,7 @@ import { toast } from "../../lib/store/toasts";
 import type { LauncherInfo } from "../../lib/types";
 import { ScanGamesDialog } from "../games/ScanGamesDialog";
 import "./launchers.css";
+import { t } from "../../lib/i18n";
 
 /** Kurzzeichen statt Marken-Logos (keine geschützten Grafiken). */
 const MONOGRAM: Record<string, string> = {
@@ -42,8 +43,8 @@ export function LaunchersPage() {
   useEffect(() => {
     void load();
     // Status („läuft“) alle 10 s aktualisieren, solange die Seite offen und sichtbar ist
-    const t = window.setInterval(() => !document.hidden && void load(), 10_000);
-    return () => window.clearInterval(t);
+    const item = window.setInterval(() => !document.hidden && void load(), 10_000);
+    return () => window.clearInterval(item);
   }, [load]);
 
   const installed = launchers?.filter((l) => l.installed) ?? [];
@@ -52,23 +53,21 @@ export function LaunchersPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Bibliothek"
-        title="Launcher"
-        description="Deine Gaming-Launcher an einem Ort. DARKCORE erkennt sie automatisch."
+        eyebrow={t("Bibliothek")}
+        title={t("Launcher")}
+        description={t("Deine Gaming-Launcher an einem Ort. DARKCORE erkennt sie automatisch.")}
         actions={
           <>
             <Button variant="secondary" icon={<RefreshCw className={loading ? "dc-spin" : undefined} />} onClick={() => void load()}>
-              Aktualisieren
-            </Button>
+              {t("Aktualisieren")}</Button>
             <Button icon={<Radar />} onClick={() => setScanning(true)} disabled={!isTauri()}>
-              Spiele suchen
-            </Button>
+              {t("Spiele suchen")}</Button>
           </>
         }
       />
 
       {!isTauri() ? (
-        <EmptyState icon={<Rocket />} title="Nur in der App verfügbar" />
+        <EmptyState icon={<Rocket />} title={t("Nur in der App verfügbar")} />
       ) : !launchers ? null : (
         <>
           <div className="dc-launchers">
@@ -78,7 +77,7 @@ export function LaunchersPage() {
           </div>
           {missing.length > 0 && (
             <>
-              <h2 className="dc-launchers__heading">Nicht gefunden</h2>
+              <h2 className="dc-launchers__heading">{t("Nicht gefunden")}</h2>
               <div className="dc-launchers dc-launchers--missing">
                 {missing.map((l) => (
                   <LauncherCard key={l.id} launcher={l} onChanged={load} />
@@ -106,9 +105,9 @@ function LauncherCard({ launcher: l, onChanged }: { launcher: LauncherInfo; onCh
 
   async function choosePath() {
     const path = await openDialog({
-      title: `${l.name}: Programmdatei wählen`,
+      title: t("{name}: Programmdatei wählen", { name: l.name }),
       multiple: false,
-      filters: [{ name: "Programme", extensions: ["exe"] }],
+      filters: [{ name: t("Programme"), extensions: ["exe"] }],
     });
     if (typeof path !== "string") return;
     await run(() => api.setLauncherPath(l.id, path), "Pfad gespeichert");
@@ -122,7 +121,7 @@ function LauncherCard({ launcher: l, onChanged }: { launcher: LauncherInfo; onCh
         <div className="dc-launcher__title">
           <h3>{l.name}</h3>
           <span className={l.running ? "dc-launcher__state is-on" : "dc-launcher__state"}>
-            {!l.installed ? "Nicht installiert" : l.running ? "Läuft" : "Bereit"}
+            {!l.installed ? t("Nicht installiert") : l.running ? t("Läuft") : t("Bereit")}
             {l.custom && " · eigener Pfad"}
           </span>
         </div>
@@ -135,19 +134,19 @@ function LauncherCard({ launcher: l, onChanged }: { launcher: LauncherInfo; onCh
       <div className="dc-launcher__actions">
         {l.installed ? (
           <>
-            <Button size="sm" icon={<Play />} onClick={() => void run(() => api.launchLauncher(l.id), `${l.name} wird gestartet`)}>
-              {l.running ? "Öffnen" : "Starten"}
+            <Button size="sm" icon={<Play />} onClick={() => void run(() => api.launchLauncher(l.id), t("{name} wird gestartet", { name: l.name }))}>
+              {l.running ? t("Öffnen") : t("Starten")}
             </Button>
-            <button className="dc-iconbtn" title="Ordner öffnen" onClick={() => void run(() => api.openLauncherFolder(l.id))}>
+            <button className="dc-iconbtn" title={t("Ordner öffnen")} onClick={() => void run(() => api.openLauncherFolder(l.id))}>
               <FolderOpen />
             </button>
-            <button className="dc-iconbtn" title="Anderen Pfad wählen" onClick={() => void choosePath()}>
+            <button className="dc-iconbtn" title={t("Anderen Pfad wählen")} onClick={() => void choosePath()}>
               <Settings2 />
             </button>
             {l.custom && (
               <button
                 className="dc-iconbtn"
-                title="Wieder automatisch erkennen"
+                title={t("Wieder automatisch erkennen")}
                 onClick={() => void run(() => api.setLauncherPath(l.id, null)).then(onChanged)}
               >
                 <Undo2 />
@@ -156,8 +155,7 @@ function LauncherCard({ launcher: l, onChanged }: { launcher: LauncherInfo; onCh
           </>
         ) : (
           <Button size="sm" variant="secondary" icon={<Settings2 />} onClick={() => void choosePath()}>
-            Pfad festlegen
-          </Button>
+            {t("Pfad festlegen")}</Button>
         )}
       </div>
     </article>

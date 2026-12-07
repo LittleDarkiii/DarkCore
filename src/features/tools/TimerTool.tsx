@@ -6,6 +6,7 @@ import { isTauri } from "../../lib/api";
 import { formatClock } from "../../lib/format";
 import { useNow } from "../../lib/hooks/useNow";
 import { swElapsed, useTimers } from "../../lib/store/timers";
+import { t } from "../../lib/i18n";
 
 const PRESETS = [5, 10, 15, 30, 45, 60];
 
@@ -23,29 +24,27 @@ export function TimerTool() {
   const now = useNow(mode === "stopwatch" && stopwatch.running ? 50 : 1000);
 
   return (
-    <Card title="Gaming-Timer" icon={<Timer />} className="dc-tools__timer">
+    <Card title={t("Gaming-Timer")} icon={<Timer />} className="dc-tools__timer">
       <div className="dc-segmented">
         <button className={mode === "timer" ? "is-active" : undefined} onClick={() => setMode("timer")}>
-          Countdown
-        </button>
+          {t("Countdown")}</button>
         <button className={mode === "stopwatch" ? "is-active" : undefined} onClick={() => setMode("stopwatch")}>
-          Stoppuhr
-        </button>
+          {t("Stoppuhr")}</button>
       </div>
 
       {mode === "timer" ? (
         <div className="dc-timer">
           {timers.length > 0 && (
             <ul className="dc-timer__list">
-              {timers.map((t) => {
-                const left = (new Date(t.endsAt).getTime() - now.getTime()) / 1000;
-                const pct = Math.max(0, Math.min(100, (left / t.durationSecs) * 100));
+              {timers.map((item) => {
+                const left = (new Date(item.endsAt).getTime() - now.getTime()) / 1000;
+                const pct = Math.max(0, Math.min(100, (left / item.durationSecs) * 100));
                 return (
-                  <li key={t.id}>
+                  <li key={item.id}>
                     <div className="dc-timer__row">
-                      <span className="dc-timer__label">{t.label}</span>
+                      <span className="dc-timer__label">{item.label}</span>
                       <span className="dc-timer__left">{formatClock(Math.max(0, left))}</span>
-                      <button className="dc-iconbtn" title="Abbrechen" onClick={() => void cancel(t.id)}>
+                      <button className="dc-iconbtn" title={t("Abbrechen")} onClick={() => void cancel(item.id)}>
                         <X />
                       </button>
                     </div>
@@ -73,11 +72,11 @@ export function TimerTool() {
               max={1440}
               value={minutes}
               onChange={(e) => setMinutes(Math.max(1, Math.min(1440, Number(e.target.value) || 1)))}
-              aria-label="Minuten"
+              aria-label={t("Minuten")}
             />
             <input
               className="dc-input"
-              placeholder="Bezeichnung (z. B. Pause, Essen)"
+              placeholder={t("Bezeichnung (z. B. Pause, Essen)")}
               maxLength={60}
               value={label}
               onChange={(e) => setLabel(e.target.value)}
@@ -91,9 +90,8 @@ export function TimerTool() {
               setLabel("");
             }}
           >
-            Timer starten
-          </Button>
-          <p className="dc-tools__hint">Du bekommst eine Windows-Benachrichtigung – auch wenn DARKCORE minimiert ist.</p>
+            {t("Timer starten")}</Button>
+          <p className="dc-tools__hint">{t("Du bekommst eine Windows-Benachrichtigung – auch wenn DARKCORE minimiert ist.")}</p>
         </div>
       ) : (
         <div className="dc-stopwatch">
@@ -103,17 +101,15 @@ export function TimerTool() {
               {stopwatch.running ? "Pause" : "Start"}
             </Button>
             <Button variant="secondary" icon={<Flag />} onClick={swLap} disabled={!stopwatch.running}>
-              Runde
-            </Button>
+              {t("Runde")}</Button>
             <Button variant="ghost" icon={<RotateCcw />} onClick={swReset}>
-              Zurücksetzen
-            </Button>
+              {t("Zurücksetzen")}</Button>
           </div>
           {stopwatch.laps.length > 0 && (
             <ol className="dc-stopwatch__laps">
               {stopwatch.laps.map((l, i) => (
                 <li key={i}>
-                  <span>Runde {stopwatch.laps.length - i}</span>
+                  <span>{t("Runde {value}", { value: stopwatch.laps.length - i })}</span>
                   <b>{formatSw(l)}</b>
                 </li>
               ))}

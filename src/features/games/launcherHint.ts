@@ -1,5 +1,6 @@
 // Spiele, die über einen Launcher starten, der sich dabei selbst öffnet (Riot Client, Epic Games Launcher).
 import type { Game } from "../../lib/types";
+import { t } from "../../lib/i18n";
 
 export interface LauncherHint {
   launcher: string;
@@ -18,6 +19,6 @@ export function launcherHint(game: Pick<Game, "name" | "source" | "exePath">): L
   if (!launcher) return null;
   return {
     launcher,
-    text: `${game.name} startet über den ${launcher} – DARKCORE öffnet ihn für dich. Startet das Spiel nicht von selbst, dort auf „Spielen“ klicken. Die Spielzeit erfasst DARKCORE trotzdem automatisch.`,
+    text: t("{name} startet über den {launcher} – DARKCORE öffnet ihn für dich. Startet das Spiel nicht von selbst, dort auf „Spielen“ klicken. Die Spielzeit erfasst DARKCORE trotzdem automatisch.", { name: game.name, launcher }),
   };
 }

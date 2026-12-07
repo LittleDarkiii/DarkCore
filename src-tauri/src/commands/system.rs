@@ -64,7 +64,7 @@ pub async fn export_backup(app: AppHandle, file_name: String, target: String) ->
         let src = backup::path_of(&app.state::<AppPaths>(), &file_name)?;
         let target = Path::new(&target);
         if !target.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip")) {
-            return Err(AppError::Invalid("Das Ziel muss eine .zip-Datei sein".into()));
+            return Err(AppError::Invalid(tr!("Das Ziel muss eine .zip-Datei sein", "The target must be a .zip file").into()));
         }
         std::fs::copy(src, target)?;
         Ok(())
@@ -88,7 +88,7 @@ pub async fn restore_backup(app: AppHandle, source: String) -> AppResult<Manifes
         let zip = if source.contains(['\\', '/']) {
             let p = Path::new(&source).to_path_buf();
             if !p.is_file() || !p.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip")) {
-                return Err(AppError::Invalid("Bitte eine .zip-Datei auswählen".into()));
+                return Err(AppError::Invalid(tr!("Bitte eine .zip-Datei auswählen", "Please choose a .zip file").into()));
             }
             p
         } else {
@@ -98,7 +98,7 @@ pub async fn restore_backup(app: AppHandle, source: String) -> AppResult<Manifes
         let manifest = backup::read_manifest(&zip)?;
         if manifest.schema_version > db::migrations::latest() {
             return Err(AppError::Invalid(
-                "Dieses Backup stammt aus einer neueren DARKCORE-Version. Bitte zuerst DARKCORE aktualisieren.".into(),
+                tr!("Dieses Backup stammt aus einer neueren DARKCORE-Version. Bitte zuerst DARKCORE aktualisieren.", "This backup comes from a newer DARKCORE version. Please update DARKCORE first.").into(),
             ));
         }
         backup::create(&db, &paths, "safety", &version(&app))?;
@@ -214,7 +214,7 @@ pub fn get_autostart(app: AppHandle) -> AppResult<bool> {
 pub fn set_autostart(app: AppHandle, enabled: bool) -> AppResult<bool> {
     let mgr = app.autolaunch();
     let result = if enabled { mgr.enable() } else { mgr.disable() };
-    result.map_err(|e| AppError::Internal(format!("Autostart konnte nicht geändert werden: {e}")))?;
+    result.map_err(|e| AppError::Internal(trf!("Autostart konnte nicht geändert werden: {e}", "Autostart couldn't be changed: {e}")))?;
     mgr.is_enabled().map_err(|e| AppError::Internal(e.to_string()))
 }
 
@@ -223,7 +223,7 @@ pub fn test_notification(app: AppHandle) -> AppResult<()> {
     app.notification()
         .builder()
         .title("DARKCORE")
-        .body("Benachrichtigungen funktionieren.")
+        .body(tr!("Benachrichtigungen funktionieren.", "Notifications are working."))
         .show()
         .map_err(|e| AppError::Internal(e.to_string()))?;
     crate::sound::play_configured(&app);

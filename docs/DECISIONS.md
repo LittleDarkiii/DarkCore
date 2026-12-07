@@ -515,6 +515,20 @@ aus. Jetzt stehen in jedem Zeitraum Säulen und Heatmap nebeneinander (`listenBa
 Monate ab der ersten Musik (`music_stats.monthly`). Das Säulendiagramm kürzt Beschriftungen bei Platzmangel selbst
 („Mo“ → „M“, danach nur jede n-te), damit sich nichts überlappt.
 
+### D-073 · Mehrsprachigkeit: Deutsch und Englisch (1.10.0)
+- **Oberfläche:** Der deutsche Text im Code ist zugleich der Schlüssel (`t("Spiel hinzufügen")`), Englisch steht in
+  `src/locales/en.json`. Fehlt eine Übersetzung, bleibt der deutsche Text. Platzhalter `{name}`, Einzahl/Mehrzahl mit
+  `tp(n, "{n} Spiel", "{n} Spiele")`, Sätze mit Hervorhebungen mit `tj("Klicke auf <b>{x}</b>")` (nur einfache Tags,
+  kein HTML aus Übersetzungen). Ein Test prüft, dass jeder Text eine Übersetzung hat und Platzhalter/Tags erhalten bleiben.
+- **Sprache:** Einstellung `ui.language` (Windows-Sprache, Deutsch, Englisch), Standard ist die Windows-Sprache;
+  unbekannte Sprachen → Englisch. Sie steht vor dem Laden der Einstellungen fest (Spiegel in localStorage), ein Wechsel
+  lädt die Oberfläche neu, damit auch Datums- und Zahlenformate (`LOCALE`) passen.
+  Bei Englisch mit nicht-englischem Windows gilt `en-GB` (Tag zuerst, 24 Stunden), sonst die englische Windows-Region.
+- **Mitteilungsverlauf:** Gespeicherte Mitteilungen bleiben in der Sprache, in der sie entstanden sind.
+- **Backend:** Fehlermeldungen und Windows-Mitteilungen über `tr!("de", "en")` / `trf!(…)`. Die Oberfläche legt die
+  tatsächliche Sprache in `ui.language.resolved` ab; das Backend liest sie beim Start und bei jeder Änderung.
+- **Rechner:** Ergebnis wird ohne Tausendertrennzeichen weiterverwendet, Dezimaltaste je Sprache („,“ bzw. „.“).
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

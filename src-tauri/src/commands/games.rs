@@ -136,7 +136,7 @@ pub fn open_game_folder(db: State<'_, Database>, id: i64) -> AppResult<()> {
     } else if let Some(parent) = Path::new(&game.exe_path).parent().filter(|p| p.is_dir()) {
         parent.to_path_buf()
     } else {
-        return Err(AppError::NotFound("Installationsordner".into()));
+        return Err(AppError::NotFound(tr!("Installationsordner", "Install folder").into()));
     };
     launcher::open_folder(&folder)
 }
@@ -161,10 +161,10 @@ pub(crate) fn copy_into_covers(paths: &AppPaths, src: &Path) -> AppResult<CoverR
         .and_then(|e| e.to_str())
         .map(|e| e.to_ascii_lowercase())
         .filter(|e| COVER_EXTENSIONS.contains(&e.as_str()))
-        .ok_or_else(|| AppError::Invalid("Erlaubte Bildformate: PNG, JPG, WEBP, GIF".into()))?;
+        .ok_or_else(|| AppError::Invalid(tr!("Erlaubte Bildformate: PNG, JPG, WEBP, GIF", "Allowed image formats: PNG, JPG, WEBP, GIF").into()))?;
     let meta = std::fs::metadata(src)?;
     if meta.len() > COVER_MAX_BYTES {
-        return Err(AppError::Invalid("Das Bild ist größer als 15 MB".into()));
+        return Err(AppError::Invalid(tr!("Das Bild ist größer als 15 MB", "The image is larger than 15 MB").into()));
     }
     let file = format!("{}.{ext}", uuid::Uuid::new_v4());
     let dest = paths.covers_dir.join(&file);
@@ -311,7 +311,7 @@ pub async fn fetch_cover(
                 let (bytes, ext) = covers::download_image(&url)?;
                 write_into_covers(&paths, &bytes, ext)
             }
-            _ => Err(AppError::Invalid("Unbekannte Cover-Quelle".into())),
+            _ => Err(AppError::Invalid(tr!("Unbekannte Cover-Quelle", "Unknown cover source").into())),
         }
     })
     .await

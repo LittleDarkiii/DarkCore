@@ -5,6 +5,7 @@ import { useNow } from "../../lib/hooks/useNow";
 import { useGames } from "../../lib/store/games";
 import { useTracker } from "../../lib/store/tracker";
 import { GameCover } from "../games/GameCover";
+import { t } from "../../lib/i18n";
 
 export function RunningNow() {
   const running = useTracker((s) => s.status.running);
@@ -22,9 +23,8 @@ export function RunningNow() {
             <GameCover name={game?.name ?? "?"} coverPath={game?.coverPath ?? null} className="dc-running__cover" />
             <div className="dc-running__text">
               <span className="dc-running__label">
-                <Radio /> Läuft gerade
-              </span>
-              <b>{game?.name ?? "Spiel"}</b>
+                <Radio /> {t("Läuft gerade")}</span>
+              <b>{game?.name ?? t("Spiel")}</b>
             </div>
             <span className="dc-running__clock">{formatClock(secs)}</span>
           </div>
