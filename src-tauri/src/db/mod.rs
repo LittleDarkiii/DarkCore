@@ -3,6 +3,7 @@
 pub mod games;
 pub mod layouts;
 pub mod migrations;
+pub mod music;
 pub mod notes;
 pub mod perf;
 pub mod projects;

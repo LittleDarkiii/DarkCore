@@ -7,6 +7,7 @@ pub mod fonts;
 pub mod games;
 pub mod launchers;
 pub mod modules;
+pub mod music;
 pub mod monitor;
 pub mod performance;
 pub mod projects;

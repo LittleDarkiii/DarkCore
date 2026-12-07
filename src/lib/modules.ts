@@ -2,7 +2,7 @@
 // Der Zustand steht in den Einstellungen („module.<id>“ = "1"). Fehlt er, ist das Modul AUS.
 // Geschaltet wird nur über `setModuleEnabled` – das Backend startet/stoppt dabei die Hintergrund-Dienste.
 import type { LucideIcon } from "lucide-react";
-import { Radar, Workflow } from "lucide-react";
+import { Headphones, Radar, Workflow } from "lucide-react";
 import { api, isTauri } from "./api";
 import { useSettings } from "./store/settings";
 import type { ModuleId, Settings } from "./types";
@@ -42,6 +42,18 @@ export const MODULES: ModuleInfo[] = [
       "Grenzwerte selbst festlegen",
     ],
     background: "Nutzt die vorhandenen Messwerte des PC Monitors (alle 5 Sekunden).",
+  },
+  {
+    id: "music",
+    name: "Musik",
+    tagline: "Spotify-Hörzeit, Lieblingssongs und Künstler",
+    icon: Headphones,
+    features: [
+      "Hörzeit pro Tag, Woche, Monat und Jahr",
+      "Meistgehörte Songs und Künstler",
+      "„Läuft gerade“-Widget und Musik beim Zocken im Spielprofil",
+    ],
+    background: "Liest alle 5 Sekunden, was die Spotify-App für Windows abspielt – ohne Spotify-Konto, nichts verlässt deinen PC.",
   },
 ];
 

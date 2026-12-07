@@ -362,7 +362,32 @@ export interface AutoCoverReport {
 
 // ── Module (COMMAND, Systemwächter) ─────────────────────────
 
-export type ModuleId = "command" | "watchdog";
+export type ModuleId = "command" | "watchdog" | "music";
+
+// ── Modul Musik ─────────────────────────────────────────────
+
+export interface NowPlaying {
+  title: string;
+  artist: string;
+  album: string;
+  playing: boolean;
+  positionSecs: number | null;
+  durationSecs: number | null;
+  listenedSecs: number;
+  /** Album-Cover (Dateiname im Cover-Ordner) */
+  art: string | null;
+}
+
+export interface MusicStats {
+  from: string;
+  to: string;
+  totalSecs: number;
+  plays: number;
+  uniqueTracks: number;
+  topTracks: { title: string; artist: string; album: string; plays: number; secs: number; art: string | null }[];
+  topArtists: { artist: string; plays: number; secs: number }[];
+  daily: { start: string; secs: number }[];
+}
 
 export interface ModuleState {
   id: ModuleId;

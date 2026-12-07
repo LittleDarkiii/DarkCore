@@ -406,15 +406,26 @@ pub async fn auto_fill_covers(app: AppHandle) -> AppResult<AutoCoverReport> {
 pub fn cleanup_orphan_covers(db: &Database, paths: &AppPaths) -> AppResult<usize> {
     // Zuerst Spiele bereinigen, deren Cover-Datei fehlt (sonst bleibt ein kaputtes Bild stehen).
     let _ = repo::clear_missing_covers(db, |f| paths.covers_dir.join(f).is_file());
-    let used: std::collections::HashSet<String> = repo::used_cover_files(db)?.into_iter().collect();
+    let mut used: std::collections::HashSet<String> = repo::used_cover_files(db)?.into_iter().collect();
+    // Eigenes Dashboard-Hintergrundbild („dash.bg“ = „file:<name>“) liegt ebenfalls im Cover-Ordner
+    if let Some(bg) = crate::db::settings::get(db, "dash.bg").ok().flatten() {
+        if let Some(file) = bg.strip_prefix("file:") {
+            used.insert(file.to_string());
+        }
+    }
     let mut removed = 0;
     for entry in std::fs::read_dir(&paths.covers_dir)?.flatten() {
         let name = entry.file_name().to_string_lossy().to_string();
-        if entry.path().is_file() && !used.contains(&name) && std::fs::remove_file(entry.path()).is_ok() {
+        if entry.path().is_file() && !keep_cover_file(&name, &used) && std::fs::remove_file(entry.path()).is_ok() {
             removed += 1;
         }
     }
     Ok(removed)
+}
+
+/// Bleibt die Datei beim Aufräumen erhalten? Album-Cover und Künstlerbilder (Modul Musik) gehören keinem Spiel.
+pub fn keep_cover_file(name: &str, used: &std::collections::HashSet<String>) -> bool {
+    used.contains(name) || name.starts_with("music-") || name.starts_with("artist-")
 }
 
 /// Lädt für ein einzelnes (gerade hinzugefügtes) Spiel ohne Cover automatisch eines.
@@ -435,4 +446,27 @@ pub async fn auto_cover_game(app: AppHandle, id: i64) -> AppResult<Option<GameDt
         Ok(Some(to_dto(repo::get(&db, id)?, &paths)))
     })
     .await
+}
+
+#[cfg(test)]
+mod cleanup_tests {
+    use super::*;
+
+    #[test]
+    fn keeps_dashboard_background_and_music_images() {
+        let base = std::env::temp_dir().join(format!("dc-cleanup-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let paths = AppPaths::new(base.clone()).unwrap();
+        let db = Database::open_in_memory().unwrap();
+        for f in ["alt.png", "hintergrund.png", "music-abc.jpg", "artist-def.jpg"] {
+            std::fs::write(paths.covers_dir.join(f), b"x").unwrap();
+        }
+        crate::db::settings::set(&db, "dash.bg", "file:hintergrund.png").unwrap();
+        assert_eq!(cleanup_orphan_covers(&db, &paths).unwrap(), 1, "nur das verwaiste Bild wird gelöscht");
+        assert!(!paths.covers_dir.join("alt.png").exists());
+        for f in ["hintergrund.png", "music-abc.jpg", "artist-def.jpg"] {
+            assert!(paths.covers_dir.join(f).exists(), "{f} muss bleiben");
+        }
+        let _ = std::fs::remove_dir_all(base);
+    }
 }

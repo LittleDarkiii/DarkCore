@@ -77,6 +77,7 @@ pub fn run() {
             // Ereignis-Leitung und Mitteilungen zuerst – Tracker und Timer melden dorthin.
             app.manage(events::EventBus::default());
             app.manage(notify::Notifier::default());
+            app.manage(modules::music::MusicNow::default());
 
             // Tägliches automatisches Backup – etwas verzögert, damit der Start schnell bleibt.
             let handle = app.handle().clone();
@@ -152,6 +153,9 @@ pub fn run() {
             commands::projects::resource_delete,
             commands::projects::resource_open,
             commands::watchdog::watchdog_get_rules,
+            commands::music::music_now,
+            commands::music::music_stats,
+            commands::music::music_artist_images,
             commands::watchdog::watchdog_set_rules,
             commands::watchdog::list_notifications,
             commands::watchdog::clear_notifications,

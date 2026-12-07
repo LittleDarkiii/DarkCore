@@ -1,4 +1,4 @@
-//! Zuschaltbare Module (COMMAND, Systemwächter).
+//! Zuschaltbare Module (COMMAND, Systemwächter, Musik).
 //!
 //! - Der Zustand jedes Moduls steht in den Einstellungen (`module.<id>` = "1" / "0").
 //!   Fehlt der Eintrag, ist das Modul **aus** – auch bei Nutzern, die DARKCORE schon lange verwenden.
@@ -7,6 +7,7 @@
 //! - Ein- und Ausschalten wirkt sofort, ohne Neustart.
 
 pub mod command;
+pub mod music;
 pub mod watchdog;
 
 use crate::db::{self, Database};
@@ -21,15 +22,17 @@ use tauri::{AppHandle, Manager};
 pub enum ModuleId {
     Command,
     Watchdog,
+    Music,
 }
 
 impl ModuleId {
-    pub const ALL: [ModuleId; 2] = [ModuleId::Command, ModuleId::Watchdog];
+    pub const ALL: [ModuleId; 3] = [ModuleId::Command, ModuleId::Watchdog, ModuleId::Music];
 
     pub fn key(self) -> &'static str {
         match self {
             ModuleId::Command => "command",
             ModuleId::Watchdog => "watchdog",
+            ModuleId::Music => "music",
         }
     }
 
@@ -62,6 +65,8 @@ fn start_service(app: &AppHandle, id: ModuleId) -> Option<Box<dyn ModuleService>
         ModuleId::Command => command::triggers::TriggerService::start(app.clone()).map(|s| Box::new(s) as Box<dyn ModuleService>),
         // Bekommt die Messwerte des PC Monitors und warnt bei Grenzwerten
         ModuleId::Watchdog => watchdog::WatchdogService::start(app.clone()).map(|s| Box::new(s) as Box<dyn ModuleService>),
+        // Liest alle 5 s, was in Spotify läuft, und speichert gehörte Songs
+        ModuleId::Music => music::MusicService::start(app.clone()).map(|s| Box::new(s) as Box<dyn ModuleService>),
     }
 }
 

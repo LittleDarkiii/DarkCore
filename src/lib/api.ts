@@ -53,6 +53,8 @@ import type {
   CustomFont,
   KillReport,
   Breakdown,
+  MusicStats,
+  NowPlaying,
 } from "./types";
 
 /** true, wenn die Seite innerhalb der DARKCORE-App läuft (nicht im normalen Browser). */
@@ -153,6 +155,9 @@ export const api = {
   // Spielzeit & Statistiken
   getStats: (gameId?: number) => invoke<Stats>("get_stats", { gameId: gameId ?? null }),
   statsBreakdown: (from: string, to: string) => invoke<Breakdown>("stats_breakdown", { from, to }),
+  musicNow: () => invoke<NowPlaying | null>("music_now"),
+  musicStats: (from: string, to: string, gameId?: number) => invoke<MusicStats>("music_stats", { from, to, gameId: gameId ?? null }),
+  musicArtistImages: (artists: string[]) => invoke<{ artist: string; image: string | null }[]>("music_artist_images", { artists }),
   listSessions: (gameId?: number, limit = 50, offset = 0) =>
     invoke<PlaySession[]>("list_sessions", { gameId: gameId ?? null, limit, offset }),
   addManualSession: (gameId: number, startedAt: string, durationMinutes: number, note: string) =>

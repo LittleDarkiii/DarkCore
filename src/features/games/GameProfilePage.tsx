@@ -5,6 +5,7 @@ import { launcherHint } from "./launcherHint";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { GameAutomationsCard } from "../command/GameAutomationsCard";
 import { GameProjectsCard } from "../projects/GameProjectsCard";
+import { GameMusicCard } from "../music/GameMusicCard";
 import { useModuleEnabled } from "../../lib/modules";
 import {
   AlertTriangle,
@@ -73,6 +74,7 @@ function Profile({ game }: { game: Game }) {
   const runningSince = useRunningSince(game.id);
   const untrackable = useTracker((s) => s.status.untrackable.includes(game.id));
   const commandOn = useModuleEnabled("command");
+  const musicOn = useModuleEnabled("music");
 
   async function openFolder() {
     try {
@@ -196,6 +198,7 @@ function Profile({ game }: { game: Game }) {
         <SettingsCard gameId={game.id} />
         <GameProjectsCard game={game} />
         {commandOn && <GameAutomationsCard game={game} untrackable={untrackable} />}
+        {musicOn && <GameMusicCard game={game} />}
 
         <Card
           title="Statistiken"

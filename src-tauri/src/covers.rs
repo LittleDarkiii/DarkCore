@@ -546,3 +546,73 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 }
+
+// ── Künstlerbilder (Modul Musik) ────────────────────────────
+
+/// Profilbild eines Künstlers von Deezer (öffentliche Schnittstelle, ohne Konto und Schlüssel).
+/// Nur ein Treffer mit (fast) gleichem Namen zählt; Deezers Platzhalterbild wird ignoriert.
+pub fn deezer_artist_image(artist: &str) -> AppResult<Option<Vec<u8>>> {
+    let json: serde_json::Value = agent()
+        .get("https://api.deezer.com/search/artist")
+        .query("q", artist)
+        .query("limit", "5")
+        .call()
+        .map_err(network_error)?
+        .into_json()
+        .map_err(|e| AppError::Network(e.to_string()))?;
+    let Some(url) = pick_deezer_artist(&json, artist) else { return Ok(None) };
+    let mut bytes = Vec::new();
+    agent()
+        .get(&url)
+        .call()
+        .map_err(network_error)?
+        .into_reader()
+        .take(5_000_000)
+        .read_to_end(&mut bytes)
+        .map_err(|e| AppError::Network(e.to_string()))?;
+    Ok((bytes.starts_with(&[0xFF, 0xD8]) || bytes.starts_with(&[0x89, b'P', b'N', b'G'])).then_some(bytes))
+}
+
+/// Passenden Künstler aus der Deezer-Antwort wählen (Name ohne Satzzeichen vergleichen).
+pub fn pick_deezer_artist(json: &serde_json::Value, artist: &str) -> Option<String> {
+    let norm = |s: &str| s.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect::<String>();
+    let wanted = norm(artist);
+    json.get("data")?.as_array()?.iter().find_map(|a| {
+        let name = a.get("name")?.as_str()?;
+        let url = a.get("picture_medium")?.as_str()?;
+        // Platzhalter ohne Bild: „/images/artist//…“
+        (norm(name) == wanted && !url.contains("/artist//") && url.starts_with("https://")).then(|| url.to_string())
+    })
+}
+
+#[cfg(test)]
+mod deezer_tests {
+    use super::pick_deezer_artist;
+
+    #[test]
+    fn picks_only_a_matching_artist_with_a_real_picture() {
+        let json: serde_json::Value = serde_json::from_str(
+            r#"{"data":[
+                {"name":"Bring Me the Horizon","picture_medium":"https://cdn-images.dzcdn.net/images/artist/d159/250x250.jpg"},
+                {"name":"Sleep Token","picture_medium":"https://cdn-images.dzcdn.net/images/artist/530a/250x250.jpg"},
+                {"name":"Leer","picture_medium":"https://cdn-images.dzcdn.net/images/artist//250x250.jpg"}]}"#,
+        )
+        .unwrap();
+        assert_eq!(pick_deezer_artist(&json, "sleep token").as_deref(), Some("https://cdn-images.dzcdn.net/images/artist/530a/250x250.jpg"));
+        assert_eq!(pick_deezer_artist(&json, "Leer"), None, "Platzhalter ohne Bild");
+        assert_eq!(pick_deezer_artist(&json, "Jutes"), None, "kein passender Name");
+    }
+}
+
+#[cfg(test)]
+mod deezer_live {
+    /// Echt laden: `cargo test live_deezer -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn live_deezer() {
+        for a in ["Sleep Token", "Jutes", "VINTA", "Gibtsnichtxyz123"] {
+            let r = super::deezer_artist_image(a);
+            println!("{a}: {:?}", r.map(|o| o.map(|b| b.len())));
+        }
+    }
+}

@@ -7,6 +7,8 @@ import { RandomGameWidget } from "./RandomGameWidget";
 import { StorageWidget } from "./StorageWidget";
 import { TopGamesWidget } from "./TopGamesWidget";
 import { WatchdogWidget } from "./WatchdogWidget";
+import { NowPlayingWidget } from "./NowPlayingWidget";
+import { Headphones } from "lucide-react";
 import { ProjectsWidget } from "./ProjectsWidget";
 import { isModuleEnabled } from "../../../lib/modules";
 import type { ModuleId, Settings } from "../../../lib/types";
@@ -246,6 +248,17 @@ export const WIDGETS: WidgetDefinition[] = [
     defaultEnabled: false,
     component: WatchdogWidget,
     module: "watchdog",
+  },
+  {
+    id: "now-playing",
+    title: "Läuft gerade",
+    description: "Aktueller Spotify-Song und heutige Hörzeit",
+    icon: <Headphones />,
+    defaultSpan: 4,
+    allowedSpans: [3, 4, 6],
+    defaultEnabled: false,
+    component: NowPlayingWidget,
+    module: "music",
   },
 ];
 

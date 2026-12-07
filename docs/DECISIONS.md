@@ -438,6 +438,33 @@ dann scrollt der Bereich selbst. Ein Klick daneben schaltet zurück. Beim ersten
 „Zum Scrollen hineinklicken“. Seiten-Scroller (normales Verhalten): Hauptbereich, Dialoginhalt, Seitenleiste.
 Strg + Mausrad (Zoom) bleibt unberührt. Gilt automatisch auch für künftige Bereiche.
 
+### D-067 · Modul Musik: Spotify lokal über die Windows-Medienanzeige (1.8.0)
+Gewünscht: Hörzeit und meistgehörte Songs je Tag/Woche/Monat. Geprüfte Wege:
+1. **Windows-Medienanzeige (gewählt):** Die Spotify-Desktop-App meldet Titel, Künstler, Album, Status, Position und
+   Länge an `GlobalSystemMediaTransportControlsSessionManager` (WinRT, `windows`-Crate 0.62, war über Tauri schon im
+   Projekt). Kein Spotify-Konto, kein Internet, nichts verlässt den PC. Grenze: nur Musik auf diesem PC, während
+   DARKCORE läuft.
+2. Spotify Web API: verworfen – liefert nur die letzten 50 Songs; Freigabe für viele Nutzer praktisch nicht möglich.
+3. Spotify-Datenexport (erweiterter Verlauf) einlesen: mögliche spätere Ergänzung.
+
+Umsetzung: zuschaltbares Modul `music` (anfangs aus). Dienst liest alle 5 s (`modules/music`), zählt nur
+Abspielzeit (Lücken > 15 s, z. B. Standby, werden gekappt), speichert einen Song ab 30 s (kurze Songs: halbe Länge),
+erkennt Wiederholungen am Positionssprung, ignoriert Werbung und andere Apps. Läuft ein Spiel, wird es mitgespeichert
+(„Musik beim Zocken“ im Spielprofil). Tabelle `music_plays` (Migration 011). Auswertung `music_stats(from, to, game)`
+in lokaler Zeit wie die Spielzeit: Hörzeit, Songs, verschiedene Songs, Top 10 Songs und Künstler (mehrere Künstler
+„A, B“ zählen einzeln), Tageswerte bis 31 Tage. Seite „Musik“, Widget „Läuft gerade“.
+
+### D-068 · Musik: Album-Cover lokal, Künstlerbilder von Deezer (1.8.0)
+- Album-Cover kommt lokal aus der Windows-Medienanzeige (`Thumbnail` der Spotify-Sitzung, PNG/JPEG), einmal je
+  Künstler + Album als `music-<hash>` im Cover-Ordner; Spalte `music_plays.art` (Migration 012).
+- Künstlerbilder gibt es lokal nicht. Quelle: öffentliche Deezer-Schnittstelle (`api.deezer.com/search/artist`, ohne
+  Konto/Schlüssel). Nur ein Treffer mit gleichem Namen zählt, Platzhalterbilder werden ignoriert. Gespeichert als
+  `artist-<hash>`, Ergebnis in `music_artists` zwischengespeichert; „kein Bild“ wird 7 Tage gemerkt, ein
+  Verbindungsfehler gar nicht. Höchstens 12 Abfragen je Aufruf. Abschaltbar (`music.artistImages`), in der
+  Datenschutzerklärung genannt. Verworfen: Spotify Web API (Konto/Freigabe nötig).
+- Fehler gefunden und behoben: Das Aufräumen verwaister Cover beim Start löschte auch das eigene
+  Dashboard-Hintergrundbild aus 1.7.0 (`dash.bg = file:…`). Es und alle `music-`/`artist-`-Bilder bleiben jetzt erhalten.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

@@ -729,7 +729,7 @@ dependencies = [
 
 [[package]]
 name = "darkcore"
-version = "1.7.0"
+version = "1.8.0"
 dependencies = [
  "chrono",
  "nvml-wrapper",
@@ -750,6 +750,7 @@ dependencies = [
  "ureq",
  "uuid",
  "webview2-com",
+ "windows",
  "windows-core",
  "windows-sys 0.61.2",
  "winreg",
