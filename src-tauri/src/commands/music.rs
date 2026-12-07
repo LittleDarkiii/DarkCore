@@ -25,6 +25,32 @@ fn parse(s: &str) -> AppResult<NaiveDate> {
     NaiveDate::parse_from_str(s.trim(), "%Y-%m-%d").map_err(|_| AppError::Invalid(format!("Ungültiges Datum: {s}")))
 }
 
+/// Spotify steuern: `prev`, `toggle` oder `next`. Danach liest der Musik-Dienst sofort neu.
+#[tauri::command]
+pub async fn music_control(action: String) -> AppResult<()> {
+    if !matches!(action.as_str(), "prev" | "toggle" | "next") {
+        return Err(AppError::Invalid("Unbekannte Aktion".into()));
+    }
+    tauri::async_runtime::spawn_blocking(move || crate::modules::music::control(&action))
+        .await
+        .map_err(|e| AppError::Invalid(e.to_string()))?
+        .map_err(AppError::Invalid)?;
+    crate::modules::music::POKE.store(true, std::sync::atomic::Ordering::Relaxed);
+    Ok(())
+}
+
+/// Tage am Stück mit Musik (aktuell, längste) und Tage mit Musik insgesamt.
+#[tauri::command]
+pub fn music_streak(db: State<'_, Database>) -> AppResult<music::Streak> {
+    music::streak(&db, chrono::Local::now().date_naive())
+}
+
+/// Zuletzt gehörte Songs (neueste zuerst), mit Weiterblättern und Suche.
+#[tauri::command]
+pub fn music_recent(db: State<'_, Database>, limit: i64, before_id: Option<i64>, query: String) -> AppResult<Vec<music::RecentPlay>> {
+    music::recent(&db, limit, before_id, &query)
+}
+
 /// Was läuft gerade in Spotify? (None = nichts oder Modul aus)
 #[tauri::command]
 pub fn music_now(now: State<'_, MusicNow>) -> Option<NowPlaying> {

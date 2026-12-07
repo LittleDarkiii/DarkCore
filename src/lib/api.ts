@@ -55,6 +55,10 @@ import type {
   Breakdown,
   MusicStats,
   NowPlaying,
+  Milestone,
+  ProjectLabel,
+  MusicStreak,
+  RecentPlay,
 } from "./types";
 
 /** true, wenn die Seite innerhalb der DARKCORE-App läuft (nicht im normalen Browser). */
@@ -107,6 +111,15 @@ export const api = {
   projectSetNotes: (id: number, notes: string) => invoke<void>("project_set_notes", { id, notes }),
   projectDelete: (id: number) => invoke<void>("project_delete", { id }),
   projectOpen: (id: number) => invoke<number>("project_open", { id }),
+  projectSetArchived: (id: number, archived: boolean) => invoke<Project>("project_set_archived", { id, archived }),
+  milestoneCreate: (projectId: number, input: { title: string; dueDate: string | null; done?: boolean }) =>
+    invoke<Milestone>("milestone_create", { projectId, input }),
+  milestoneUpdate: (id: number, input: { title: string; dueDate: string | null; done: boolean }) =>
+    invoke<Milestone>("milestone_update", { id, input }),
+  milestoneDelete: (id: number) => invoke<void>("milestone_delete", { id }),
+  labelCreate: (projectId: number, input: { name: string; color: string }) => invoke<ProjectLabel>("label_create", { projectId, input }),
+  labelUpdate: (id: number, input: { name: string; color: string }) => invoke<ProjectLabel>("label_update", { id, input }),
+  labelDelete: (id: number) => invoke<void>("label_delete", { id }),
   taskCreate: (projectId: number, input: TaskInput) => invoke<ProjectTask>("task_create", { projectId, input }),
   taskUpdate: (id: number, input: TaskInput) => invoke<ProjectTask>("task_update", { id, input }),
   taskArrange: (projectId: number, status: TaskStatus, ids: number[]) =>
@@ -116,6 +129,7 @@ export const api = {
     invoke<ProjectResource>("resource_add", { projectId, input }),
   resourceDelete: (id: number) => invoke<void>("resource_delete", { id }),
   resourceOpen: (id: number) => invoke<void>("resource_open", { id }),
+  projectOpenLink: (url: string) => invoke<void>("project_open_link", { url }),
 
   // Systemwächter & Mitteilungsverlauf
   watchdogGetRules: () => invoke<WatchdogRules>("watchdog_get_rules"),
@@ -157,6 +171,9 @@ export const api = {
   statsBreakdown: (from: string, to: string) => invoke<Breakdown>("stats_breakdown", { from, to }),
   musicNow: () => invoke<NowPlaying | null>("music_now"),
   musicStats: (from: string, to: string, gameId?: number) => invoke<MusicStats>("music_stats", { from, to, gameId: gameId ?? null }),
+  musicControl: (action: "prev" | "toggle" | "next") => invoke<void>("music_control", { action }),
+  musicStreak: () => invoke<MusicStreak>("music_streak"),
+  musicRecent: (limit: number, beforeId: number | null, query: string) => invoke<RecentPlay[]>("music_recent", { limit, beforeId, query }),
   musicArtistImages: (artists: string[]) => invoke<{ artist: string; image: string | null }[]>("music_artist_images", { artists }),
   listSessions: (gameId?: number, limit = 50, offset = 0) =>
     invoke<PlaySession[]>("list_sessions", { gameId: gameId ?? null, limit, offset }),

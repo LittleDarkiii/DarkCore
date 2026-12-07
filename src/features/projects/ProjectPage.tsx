@@ -1,30 +1,60 @@
-// Project Manager: ein Projekt mit Aufgaben-Board, Notizen und Ressourcen (Ordner, Dateien, Links).
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+// Project Manager: ein Projekt mit Übersicht (Fortschritt, Deadline, Meilensteine), Aufgaben-Board,
+// Markdown-Notizen und Ressourcen (Ordner, Dateien, Links) – als Tabs.
+import { useCallback, useEffect, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
-import { ArrowLeft, ExternalLink, File, FolderOpen, Globe, KanbanSquare, Link2, NotebookPen, Pencil, Plus, Trash2, X } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  ArrowLeft,
+  ArrowRight,
+  CalendarClock,
+  ExternalLink,
+  File,
+  FolderOpen,
+  Globe,
+  KanbanSquare,
+  LayoutDashboard,
+  Link2,
+  NotebookPen,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+} from "lucide-react";
 import { Button, Card, ConfirmDialog, EmptyState } from "../../components/ui";
 import { api, isTauri } from "../../lib/api";
 import { errorText } from "../../lib/format";
 import { useGames } from "../../lib/store/games";
 import { useProjects } from "../../lib/store/projects";
 import { toast } from "../../lib/store/toasts";
-import type { ProjectDetail, ProjectResource, ResourceKind } from "../../lib/types";
-import { KIND_INFO } from "./meta";
+import type { ProjectDetail, ProjectResource, ProjectTask, ResourceKind } from "../../lib/types";
+import { COLUMN_INFO, dueState, dueText, KIND_INFO } from "./meta";
+import { MilestonesCard } from "./MilestonesCard";
+import { progressOf } from "./overview";
 import { ProjectDialog } from "./ProjectDialog";
+import { DeadlineChip } from "./ProjectsPage";
+import { ProjectNotes } from "./ProjectNotes";
 import { StatusBadge } from "./StatusBadge";
 import { TaskBoard } from "./TaskBoard";
 import "./projects.css";
 
+type Tab = "overview" | "tasks" | "notes" | "files";
+const TABS: Tab[] = ["overview", "tasks", "notes", "files"];
+
 export function ProjectPage() {
   const id = Number(useParams().id);
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
   const games = useGames((s) => s.games);
   const reloadList = useProjects((s) => s.load);
   const [data, setData] = useState<ProjectDetail | null>(null);
   const [missing, setMissing] = useState(false);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  const tab: Tab = TABS.includes(params.get("tab") as Tab) ? (params.get("tab") as Tab) : "overview";
+  const setTab = (t: Tab) => setParams(t === "overview" ? {} : { tab: t }, { replace: true });
 
   const load = useCallback(async () => {
     if (!isTauri()) return;
@@ -53,10 +83,18 @@ export function ProjectPage() {
     );
   }
   if (!data) return null;
-  const { project: p, tasks, resources } = data;
+  const { project: p, tasks, resources, milestones, labels } = data;
   const Kind = KIND_INFO[p.kind].icon;
   const linkedGames = games.filter((g) => p.gameIds.includes(g.id));
   const openable = resources.some((r) => r.kind !== "file");
+  const count = (s: ProjectTask["status"]) => tasks.filter((t) => t.status === s).length;
+  const pct = progressOf({
+    tasksTodo: count("todo"),
+    tasksDoing: count("doing"),
+    tasksDone: count("done"),
+    milestonesTotal: milestones.length,
+    milestonesDone: milestones.filter((m) => m.done).length,
+  });
 
   const openAll = async () => {
     try {
@@ -66,12 +104,43 @@ export function ProjectPage() {
       toast.error(errorText(e));
     }
   };
+  const setArchived = async (archived: boolean) => {
+    try {
+      const project = await api.projectSetArchived(p.id, archived);
+      setData({ ...data, project });
+      void reloadList();
+      toast.success(archived ? "Projekt archiviert" : "Projekt wiederhergestellt");
+    } catch (e) {
+      toast.error(errorText(e));
+    }
+  };
+  const tasksChanged = (t: ProjectTask[]) => {
+    setData((d) => (d ? { ...d, tasks: t } : d));
+    void reloadList();
+  };
+
+  const tabInfo: { id: Tab; label: string; icon: typeof KanbanSquare; badge?: number }[] = [
+    { id: "overview", label: "Übersicht", icon: LayoutDashboard },
+    { id: "tasks", label: "Aufgaben", icon: KanbanSquare, badge: tasks.length - count("done") },
+    { id: "notes", label: "Notizen", icon: NotebookPen },
+    { id: "files", label: "Dateien & Links", icon: Link2, badge: resources.length },
+  ];
 
   return (
-    <div className={`dc-prj-page is-st-${p.status}`} style={{ ["--prj" as string]: p.color }}>
+    <div className={`dc-prj-page is-st-${p.status}${p.archived ? " is-archived" : ""}`} style={{ ["--prj" as string]: p.color }}>
       <Link to="/projects" className="dc-prj-back">
         <ArrowLeft /> Alle Projekte
       </Link>
+
+      {p.archived && (
+        <div className="dc-prj-archived" role="status">
+          <Archive aria-hidden />
+          <span>Dieses Projekt ist archiviert und erscheint nur noch im Archiv der Projektliste.</span>
+          <Button size="sm" variant="secondary" icon={<ArchiveRestore />} onClick={() => void setArchived(false)}>
+            Wiederherstellen
+          </Button>
+        </div>
+      )}
 
       <header className="dc-prj-hero">
         <span className="dc-prj-hero__icon">
@@ -81,9 +150,20 @@ export function ProjectPage() {
           <span className="dc-prj-hero__meta">
             <span className="dc-eyebrow">{KIND_INFO[p.kind].label}</span>
             <StatusBadge status={p.status} />
+            {p.deadline && <DeadlineChip day={p.deadline} done={p.status === "done"} />}
           </span>
           <h1>{p.name}</h1>
           {p.description && <p>{p.description}</p>}
+          <div className="dc-prj-hero__progress" aria-label={`Fortschritt ${pct} %`}>
+            <span className="dc-prj-hero__bar">
+              <i style={{ width: `${pct}%` }} />
+            </span>
+            <b>{pct} %</b>
+            <small>
+              {tasks.length > 0 ? `${count("done")} von ${tasks.length} Aufgaben erledigt` : milestones.length > 0 ? "nach Meilensteinen" : "noch keine Aufgaben"}
+              {milestones.length > 0 && ` · ${milestones.filter((m) => m.done).length}/${milestones.length} Meilensteine`}
+            </small>
+          </div>
           {linkedGames.length > 0 && (
             <div className="dc-prj-hero__games">
               {linkedGames.map((g) => (
@@ -103,27 +183,49 @@ export function ProjectPage() {
           <Button variant="secondary" icon={<Pencil />} onClick={() => setEditing(true)}>
             Bearbeiten
           </Button>
+          {!p.archived && (
+            <button className="dc-iconbtn" title="Archivieren – bleibt erhalten, verschwindet aber aus den Listen" onClick={() => void setArchived(true)}>
+              <Archive />
+            </button>
+          )}
           <button className="dc-iconbtn" title="Projekt löschen" onClick={() => setDeleting(true)}>
             <Trash2 />
           </button>
         </div>
       </header>
 
-      <Card title="Aufgaben" icon={<KanbanSquare />} className="dc-prj-boardcard">
-        <TaskBoard
-          projectId={p.id}
-          tasks={tasks}
-          onChange={(t) => {
-            setData({ ...data, tasks: t });
-            void reloadList();
-          }}
-        />
-      </Card>
+      <nav className="dc-prj-tabs" role="tablist" aria-label="Bereiche">
+        {tabInfo.map((t) => (
+          <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "is-active" : undefined} onClick={() => setTab(t.id)}>
+            <t.icon aria-hidden />
+            {t.label}
+            {t.badge ? <span className="dc-prj-tabs__badge">{t.badge}</span> : null}
+          </button>
+        ))}
+      </nav>
 
-      <div className="dc-prj-cols">
-        <ProjectNotes projectId={p.id} initial={p.notes} />
-        <ResourcesCard projectId={p.id} resources={resources} onChange={(r) => setData({ ...data, resources: r })} />
-      </div>
+      {tab === "overview" && (
+        <div className="dc-prj-cols">
+          <MilestonesCard projectId={p.id} milestones={milestones} onChange={(m) => {
+            setData({ ...data, milestones: m });
+            void reloadList();
+          }} />
+          <NextUpCard tasks={tasks} onOpenTasks={() => setTab("tasks")} />
+        </div>
+      )}
+      {tab === "tasks" && (
+        <Card title="Aufgaben" icon={<KanbanSquare />} className="dc-prj-boardcard">
+          <TaskBoard
+            projectId={p.id}
+            tasks={tasks}
+            labels={labels}
+            onChange={tasksChanged}
+            onLabelsChange={(l) => setData((d) => (d ? { ...d, labels: l } : d))}
+          />
+        </Card>
+      )}
+      {tab === "notes" && <ProjectNotes projectId={p.id} initial={p.notes} />}
+      {tab === "files" && <ResourcesCard projectId={p.id} resources={resources} onChange={(r) => setData({ ...data, resources: r })} />}
 
       <ProjectDialog
         open={editing}
@@ -137,7 +239,7 @@ export function ProjectPage() {
       <ConfirmDialog
         open={deleting}
         title="Projekt löschen?"
-        message={`„${p.name}“ wird mit allen Aufgaben, Notizen und Einträgen gelöscht. Deine Dateien und Ordner bleiben unangetastet.`}
+        message={`„${p.name}“ wird mit allen Aufgaben, Meilensteinen, Notizen und Einträgen gelöscht. Deine Dateien und Ordner bleiben unangetastet. Tipp: Archivieren behält alles.`}
         onConfirm={async () => {
           try {
             await api.projectDelete(p.id);
@@ -155,52 +257,42 @@ export function ProjectPage() {
   );
 }
 
-// ── Notizen (speichern automatisch) ───────────────────────────
+// ── Als Nächstes: laufende und bald fällige Aufgaben ─────────
 
-function ProjectNotes({ projectId, initial }: { projectId: number; initial: string }) {
-  const [text, setText] = useState(initial);
-  const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const timer = useRef<number | undefined>(undefined);
-  const latest = useRef(text);
-  latest.current = text;
-
-  // Beim Verlassen noch nicht gespeicherte Änderungen sichern
-  useEffect(() => {
-    return () => {
-      if (timer.current) {
-        window.clearTimeout(timer.current);
-        void api.projectSetNotes(projectId, latest.current).catch(() => undefined);
-      }
-    };
-  }, [projectId]);
-
-  const onChange = (value: string) => {
-    setText(value);
-    setStatus("idle");
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(async () => {
-      timer.current = undefined;
-      setStatus("saving");
-      try {
-        await api.projectSetNotes(projectId, value);
-        setStatus("saved");
-      } catch (e) {
-        setStatus("error");
-        toast.error(errorText(e));
-      }
-    }, 700);
-  };
-
-  const label = { idle: "", saving: "Speichert …", saved: "Gespeichert", error: "Fehler beim Speichern" }[status];
+function NextUpCard({ tasks, onOpenTasks }: { tasks: ProjectTask[]; onOpenTasks: () => void }) {
+  const open = tasks.filter((t) => t.status !== "done");
+  const rank = (t: ProjectTask) => (t.status === "doing" ? 0 : 1);
+  const next = [...open]
+    .sort((a, b) => rank(a) - rank(b) || (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999") || a.position - b.position)
+    .slice(0, 6);
   return (
-    <Card title="Notizen" icon={<NotebookPen />} action={<span className="dc-savestate">{label}</span>}>
-      <textarea
-        className="dc-input dc-notes dc-prj-notes"
-        placeholder="Ideen, Abläufe, Versionshinweise … (wird automatisch gespeichert)"
-        value={text}
-        maxLength={50000}
-        onChange={(e) => onChange(e.target.value)}
-      />
+    <Card
+      title="Als Nächstes"
+      icon={<CalendarClock />}
+      action={
+        <button className="dc-linkbtn" onClick={onOpenTasks}>
+          Zum Board <ArrowRight />
+        </button>
+      }
+    >
+      {next.length === 0 ? (
+        <p className="dc-muted">{tasks.length ? "Alles erledigt – stark!" : "Noch keine Aufgaben. Lege sie im Tab „Aufgaben“ an."}</p>
+      ) : (
+        <ul className="dc-prj-next">
+          {next.map((t) => {
+            const Icon = COLUMN_INFO[t.status].icon;
+            const state = t.dueDate ? dueState(t.dueDate) : null;
+            return (
+              <li key={t.id} className={`is-col-${t.status}`}>
+                <Icon aria-hidden />
+                <span>{t.title}</span>
+                {t.dueDate && <small className={`dc-task__due is-${state}`}>{dueText(t.dueDate)}</small>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {open.length > next.length && <p className="dc-prj-next__more">+ {open.length - next.length} weitere offene Aufgaben</p>}
     </Card>
   );
 }

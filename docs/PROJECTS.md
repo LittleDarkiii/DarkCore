@@ -18,7 +18,18 @@ Fester Bereich **„Projekte“** im Menü unter „Werkzeuge“, für Mods, Vid
     überfällig rot.
   - Verschieben per Ziehen & Ablegen oder mit den Pfeilen auf der Karte.
   - Jede Aufgabe kann eine Priorität und ein Fälligkeitsdatum haben. Überfällige Aufgaben sind rot markiert, bald fällige gelb.
-- **Notizen:** werden automatisch gespeichert.
+- **Ab 1.9.0:**
+  - **Übersicht:** Suche, Sortierung (zuletzt bearbeitet, Name, Deadline, Fortschritt), Karten oder Liste,
+    Fortschritt in Prozent, Deadline-Etikett (gelb ab 7 Tagen, rot wenn überschritten).
+  - **Archiv:** Projekte archivieren statt löschen; sie stehen dann nur im Filter „Archiv“ und lassen sich
+    wiederherstellen.
+  - **Projektseite mit Tabs:** Übersicht (Meilensteine, „Als Nächstes“), Aufgaben, Notizen, Dateien & Links;
+    oben Fortschrittsbalken und Deadline mit Countdown.
+  - **Meilensteine** mit optionalem Datum, abhakbar.
+  - **Aufgaben:** Checklisten (Teilschritte, auf der Karte z. B. 2/5), farbige Labels je Projekt, Filter nach
+    Priorität, Fälligkeit und Label.
+- **Notizen:** werden automatisch gespeichert. Ab 1.9.0 mit Markdown (Überschriften, fett/kursiv, Listen,
+  Checkboxen zum Abhaken, Code, Zitate, Links) – umschaltbar zwischen Bearbeiten und Vorschau.
 - **Ordner, Dateien und Links:**
   - Ein Klick öffnet den Eintrag.
   - „Projekt öffnen“ öffnet alle Ordner und Links auf einmal (höchstens 10).
@@ -34,6 +45,8 @@ Fester Bereich **„Projekte“** im Menü unter „Werkzeuge“, für Mods, Vid
 | Teil | Datei |
 |---|---|
 | Datenbank (Migration 010) | `prj_projects`, `prj_project_games`, `prj_tasks`, `prj_resources` |
+| Datenbank (Migration 013) | `deadline`, `archived`, `prj_milestones`, `prj_labels`, `prj_task_labels`, `prj_checklist` (`db/project_extras.rs`) |
+| Logik ohne Oberfläche (getestet) | `overview.ts`, `taskfilter.ts`, `markdown.ts` |
 | Modell, Prüfung, Abfragen | `src-tauri/src/db/projects.rs` |
 | Commands, Öffnen von Ressourcen | `src-tauri/src/commands/projects.rs` |
 | Oberfläche | `src/features/projects/`, `ProjectsWidget.tsx`, `GameProjectsCard.tsx` |
@@ -48,3 +61,7 @@ Fester Bereich **„Projekte“** im Menü unter „Werkzeuge“, für Mods, Vid
 3. Einen Ordner und einen Link hinzufügen und „Projekt öffnen“ klicken. Ordner und Link müssen sich öffnen.
 4. Eine `.exe` als Datei hinzufügen und anklicken. Sie darf nur im Explorer markiert werden, nicht starten.
 5. COMMAND: Schritt „Projekt öffnen“ in einer Aktion ausführen. Danach muss das Löschen des Projekts mit einem Hinweis gesperrt sein.
+6. (1.9.0) Deadline setzen, Meilensteine anlegen und abhaken: Fortschritt und Countdown stimmen.
+7. (1.9.0) Labels anlegen, einer Aufgabe zuweisen, Checkliste füllen; danach nach Label filtern.
+8. (1.9.0) Notizen mit `# Titel`, `- [ ] Punkt` und einem Link schreiben, Vorschau öffnen, Punkt abhaken, neu starten.
+9. (1.9.0) Projekt archivieren: es verschwindet aus „Aktiv“ und dem Dashboard-Widget, steht im Archiv, Wiederherstellen klappt.

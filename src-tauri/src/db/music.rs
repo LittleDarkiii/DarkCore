@@ -5,10 +5,10 @@
 use super::Database;
 use crate::db::sessions::{iso, parse_iso};
 use crate::error::AppResult;
-use chrono::{DateTime, Duration, NaiveDate, TimeZone, Utc};
+use chrono::{DateTime, Datelike, Duration, NaiveDate, TimeZone, Timelike, Utc};
 use rusqlite::params;
 use serde::Serialize;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlayRow {
@@ -57,6 +57,16 @@ pub struct ArtistStat {
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
+pub struct AlbumStat {
+    pub album: String,
+    pub artist: String,
+    pub plays: usize,
+    pub secs: i64,
+    pub art: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
 pub struct DayBucket {
     pub start: String,
     pub secs: i64,
@@ -72,8 +82,11 @@ pub struct MusicStats {
     pub unique_tracks: usize,
     pub top_tracks: Vec<TrackStat>,
     pub top_artists: Vec<ArtistStat>,
+    pub top_albums: Vec<AlbumStat>,
     /// Hörzeit je Tag (nur für Zeiträume bis 31 Tage)
     pub daily: Vec<DayBucket>,
+    /// Hörzeit nach Wochentag (0 = Montag) und Stunde (0–23, Beginn des Songs, lokale Zeit)
+    pub hours: Vec<Vec<i64>>,
 }
 
 const TOP: usize = 10;
@@ -105,16 +118,34 @@ pub fn rows_between(db: &Database, from: DateTime<Utc>, to: DateTime<Utc>, game_
 pub fn aggregate<Tz: TimeZone>(rows: &[PlayRow], tz: &Tz, from: NaiveDate, to: NaiveDate) -> MusicStats {
     let mut tracks: HashMap<(String, String), TrackStat> = HashMap::new();
     let mut artists: HashMap<String, ArtistStat> = HashMap::new();
+    let mut albums: HashMap<(String, String), AlbumStat> = HashMap::new();
     let mut per_day: BTreeMap<NaiveDate, i64> = BTreeMap::new();
+    let mut hours = vec![vec![0i64; 24]; 7];
     let (mut total, mut plays) = (0, 0);
     for r in rows {
-        let day = r.started_at.with_timezone(tz).date_naive();
+        let local = r.started_at.with_timezone(tz);
+        let day = local.date_naive();
         if day < from || day > to {
             continue;
         }
         total += r.listened_secs;
         plays += 1;
         *per_day.entry(day).or_default() += r.listened_secs;
+        hours[local.weekday().num_days_from_monday() as usize][local.hour() as usize] += r.listened_secs;
+        if !r.album.trim().is_empty() {
+            let a = albums.entry((r.album.to_lowercase(), r.artist.to_lowercase())).or_insert_with(|| AlbumStat {
+                album: r.album.clone(),
+                artist: r.artist.clone(),
+                plays: 0,
+                secs: 0,
+                art: None,
+            });
+            a.plays += 1;
+            a.secs += r.listened_secs;
+            if r.art.is_some() {
+                a.art = r.art.clone();
+            }
+        }
         let t = tracks.entry((r.title.to_lowercase(), r.artist.to_lowercase())).or_insert_with(|| TrackStat {
             title: r.title.clone(),
             artist: r.artist.clone(),
@@ -146,6 +177,9 @@ pub fn aggregate<Tz: TimeZone>(rows: &[PlayRow], tz: &Tz, from: NaiveDate, to: N
     let mut top_artists: Vec<ArtistStat> = artists.into_values().collect();
     top_artists.sort_by(|a, b| b.secs.cmp(&a.secs).then(b.plays.cmp(&a.plays)).then(a.artist.cmp(&b.artist)));
     top_artists.truncate(TOP);
+    let mut top_albums: Vec<AlbumStat> = albums.into_values().collect();
+    top_albums.sort_by(|a, b| b.secs.cmp(&a.secs).then(b.plays.cmp(&a.plays)).then(a.album.cmp(&b.album)));
+    top_albums.truncate(TOP);
     let days = (to - from).num_days();
     let daily = if (0..=31).contains(&days) {
         (0..=days)
@@ -165,8 +199,96 @@ pub fn aggregate<Tz: TimeZone>(rows: &[PlayRow], tz: &Tz, from: NaiveDate, to: N
         unique_tracks,
         top_tracks,
         top_artists,
+        top_albums,
         daily,
+        hours,
     }
+}
+
+// ── Serien (Tage am Stück mit Musik) ─────────────────────────
+
+#[derive(Debug, Clone, Serialize, PartialEq, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct Streak {
+    /// Tage am Stück bis heute (zählt auch, wenn heute noch nichts lief, aber gestern)
+    pub current: i64,
+    pub longest: i64,
+    /// Tage mit Musik insgesamt
+    pub days: i64,
+}
+
+pub fn streaks(days: &BTreeSet<NaiveDate>, today: NaiveDate) -> Streak {
+    let (mut longest, mut run, mut prev): (i64, i64, Option<NaiveDate>) = (0, 0, None);
+    for d in days {
+        run = if prev.is_some_and(|p| *d - p == Duration::days(1)) { run + 1 } else { 1 };
+        longest = longest.max(run);
+        prev = Some(*d);
+    }
+    let mut current = 0;
+    let mut d = if days.contains(&today) { today } else { today - Duration::days(1) };
+    while days.contains(&d) {
+        current += 1;
+        d -= Duration::days(1);
+    }
+    Streak { current, longest, days: days.len() as i64 }
+}
+
+/// Serien über alle gespeicherten Songs (lokale Tage).
+pub fn streak(db: &Database, today: NaiveDate) -> AppResult<Streak> {
+    let starts: Vec<String> = db.with(|c| {
+        let mut stmt = c.prepare("SELECT started_at FROM music_plays")?;
+        let rows = stmt.query_map([], |r| r.get(0))?;
+        rows.collect()
+    })?;
+    let days: BTreeSet<NaiveDate> =
+        starts.iter().filter_map(|s| parse_iso(s)).map(|t| t.with_timezone(&chrono::Local).date_naive()).collect();
+    Ok(streaks(&days, today))
+}
+
+// ── Verlauf „Zuletzt gehört“ ────────────────────────────────
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct RecentPlay {
+    pub id: i64,
+    pub title: String,
+    pub artist: String,
+    pub album: String,
+    pub started_at: String,
+    pub listened_secs: i64,
+    pub art: Option<String>,
+    /// Spiel, das dabei lief
+    pub game: Option<String>,
+}
+
+pub const RECENT_MAX: i64 = 200;
+
+/// Neueste zuerst. `before_id` = weiterblättern, `query` sucht in Titel, Künstler und Album.
+pub fn recent(db: &Database, limit: i64, before_id: Option<i64>, query: &str) -> AppResult<Vec<RecentPlay>> {
+    let q = query.trim();
+    let like = format!("%{}%", q.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_"));
+    db.with(|c| {
+        let mut stmt = c.prepare(
+            "SELECT m.id, m.title, m.artist, m.album, m.started_at, m.listened_secs, m.art, g.name
+             FROM music_plays m LEFT JOIN games g ON g.id = m.game_id
+             WHERE (?1 IS NULL OR m.id < ?1)
+               AND (?2 = '' OR m.title LIKE ?3 ESCAPE '\\' OR m.artist LIKE ?3 ESCAPE '\\' OR m.album LIKE ?3 ESCAPE '\\')
+             ORDER BY m.started_at DESC, m.id DESC LIMIT ?4",
+        )?;
+        let rows = stmt.query_map(params![before_id, q, like, limit.clamp(1, RECENT_MAX)], |r| {
+            Ok(RecentPlay {
+                id: r.get(0)?,
+                title: r.get(1)?,
+                artist: r.get(2)?,
+                album: r.get(3)?,
+                started_at: r.get(4)?,
+                listened_secs: r.get(5)?,
+                art: r.get(6)?,
+                game: r.get(7)?,
+            })
+        })?;
+        rows.collect()
+    })
 }
 
 /// Auswertung für einen Zeitraum in lokaler Zeit (Puffer von einem Tag für Zeitzonen).
@@ -279,6 +401,54 @@ mod tests {
         store_artist(&db, "Unbekannt", None, now).unwrap();
         assert_eq!(cached_artist(&db, "Unbekannt", now + Duration::days(3)).unwrap(), Some(None));
         assert_eq!(cached_artist(&db, "Unbekannt", now + Duration::days(8)).unwrap(), None, "nach 7 Tagen neu suchen");
+    }
+
+    #[test]
+    fn albums_and_hours_heatmap() {
+        let tz = FixedOffset::east_opt(3600).unwrap();
+        let mut a = row("Emergence", "Sleep Token", "2026-12-07T19:30:00+01:00", 300, None); // Montag 19 Uhr
+        a.art = Some("music-a.jpg".into());
+        let b = row("Vore", "Sleep Token", "2026-12-07T19:50:00+01:00", 200, None);
+        let mut c = row("Ohne", "X", "2026-12-08T08:00:00+01:00", 50, None); // Dienstag 8 Uhr, ohne Album
+        c.album = String::new();
+        let from = NaiveDate::from_ymd_opt(2026, 12, 7).unwrap();
+        let s = aggregate(&[a, b, c], &tz, from, from + Duration::days(1));
+        assert_eq!(s.top_albums.len(), 1, "Songs ohne Album zählen nicht als Album");
+        assert_eq!((s.top_albums[0].plays, s.top_albums[0].secs), (2, 500));
+        assert_eq!(s.top_albums[0].art.as_deref(), Some("music-a.jpg"));
+        assert_eq!(s.hours.len(), 7);
+        assert_eq!(s.hours[0][19], 500);
+        assert_eq!(s.hours[1][8], 50);
+        assert_eq!(s.hours.iter().flatten().sum::<i64>(), s.total_secs);
+    }
+
+    #[test]
+    fn streaks_count_consecutive_days() {
+        let d = |n: u32| NaiveDate::from_ymd_opt(2026, 12, n).unwrap();
+        let days: BTreeSet<NaiveDate> = [1, 2, 3, 5, 6, 7].into_iter().map(d).collect();
+        assert_eq!(streaks(&days, d(7)), Streak { current: 3, longest: 3, days: 6 });
+        assert_eq!(streaks(&days, d(8)).current, 3, "heute noch nichts gehört – Serie läuft noch");
+        assert_eq!(streaks(&days, d(9)).current, 0);
+        let days: BTreeSet<NaiveDate> = [1, 2, 3, 4, 6].into_iter().map(d).collect();
+        assert_eq!(streaks(&days, d(6)), Streak { current: 1, longest: 4, days: 5 });
+        assert_eq!(streaks(&BTreeSet::new(), d(6)), Streak::default());
+    }
+
+    #[test]
+    fn recent_plays_with_paging_search_and_game() {
+        let db = Database::open_in_memory().unwrap();
+        db.with(|c| c.execute("INSERT INTO games (id, name) VALUES (1, 'VALORANT')", [])).unwrap();
+        insert(&db, &row("Emergence", "Sleep Token", "2026-12-07T18:00:00Z", 380, Some(1))).unwrap();
+        insert(&db, &row("Vore", "Sleep Token", "2026-12-07T19:00:00Z", 300, None)).unwrap();
+        insert(&db, &row("100%_Echt", "Z", "2026-12-07T20:00:00Z", 60, None)).unwrap();
+        let all = recent(&db, 50, None, "").unwrap();
+        assert_eq!(all.iter().map(|p| p.title.as_str()).collect::<Vec<_>>(), ["100%_Echt", "Vore", "Emergence"]);
+        assert_eq!(all[2].game.as_deref(), Some("VALORANT"));
+        let page = recent(&db, 1, Some(all[0].id), "").unwrap();
+        assert_eq!(page[0].title, "Vore");
+        assert_eq!(recent(&db, 50, None, "sleep").unwrap().len(), 2);
+        assert_eq!(recent(&db, 50, None, "%").unwrap().len(), 1, "% wird wörtlich gesucht");
+        assert_eq!(recent(&db, 50, None, "_").unwrap().len(), 1);
     }
 
     #[test]

@@ -465,6 +465,49 @@ in lokaler Zeit wie die Spielzeit: Hörzeit, Songs, verschiedene Songs, Top 10 S
 - Fehler gefunden und behoben: Das Aufräumen verwaister Cover beim Start löschte auch das eigene
   Dashboard-Hintergrundbild aus 1.7.0 (`dash.bg = file:…`). Es und alle `music-`/`artist-`-Bilder bleiben jetzt erhalten.
 
+### D-069 · Projekte v2: Übersicht, Projektseite, Labels, Checklisten, Markdown (1.9.0)
+- **Datenbank (Migration 013):** `prj_projects` bekommt `deadline` und `archived`; neue Tabellen `prj_milestones`,
+  `prj_labels` (je Projekt, Name ohne Groß-/Kleinschreibung eindeutig, Farbe `#RRGGBB`), `prj_task_labels`,
+  `prj_checklist`. Alles hängt per `ON DELETE CASCADE` am Projekt bzw. an der Aufgabe. Grenzen: 30 Meilensteine,
+  20 Labels, 30 Checklistenpunkte. `TaskInput.labels/checklist` weglassen = unverändert (ältere Aufrufe wie COMMAND
+  und Schnellanlage bleiben gültig). Labels anderer Projekte werden abgelehnt (`project_extras.rs`).
+- **Archiv statt nur Löschen:** Archivierte Projekte bleiben vollständig erhalten, erscheinen aber nur im Filter
+  „Archiv“ – nicht in den anderen Filtern, im Dashboard-Widget oder im Spielprofil. Wiederherstellen jederzeit.
+- **Übersicht:** Suche (Name, Beschreibung), Sortierung (zuletzt bearbeitet, Name, Deadline, Fortschritt) und
+  Karten-/Listenansicht; Sortierung und Ansicht werden gespeichert (`projects.sort`, `projects.view`).
+  Fortschritt = erledigte Aufgaben, ohne Aufgaben die erreichten Meilensteine (`overview.ts`, getestet).
+- **Projektseite** mit Tabs Übersicht / Aufgaben / Notizen / Dateien & Links (Tab steht in der Adresse `?tab=`),
+  großer Fortschrittsbalken und Deadline mit Countdown (gelb ab 7 Tagen, rot wenn überschritten).
+- **Aufgaben:** Filterleiste (Priorität, Fälligkeit, Label, `taskfilter.ts`, getestet); neue Aufgaben übernehmen
+  einen aktiven Label-/Prioritätsfilter, damit sie nicht sofort unsichtbar sind. Labels zeigen Farbe als Punkt, der
+  Text bleibt in Textfarbe (lesbar bei jeder Farbe).
+- **Notizen in Markdown:** eigener kleiner Parser (`markdown.ts`) statt einer Bibliothek; React rendert nur Text,
+  kein `innerHTML` – HTML in Notizen bleibt sichtbarer Text. Links nur `http(s)`, geöffnet über den neuen Befehl
+  `project_open_link` (prüft das Schema erneut). Checkboxen der Vorschau ändern direkt den Text.
+  In der Vorschau gefunden und behoben: Zitate (`>`) liefen in eine Endlosschleife (Test ergänzt).
+
+### D-070 · Hintergrundbild in allen Bereichen (1.9.0)
+Das Dashboard-Hintergrundbild wird jetzt im App-Rahmen (`AppShell`) gezeichnet statt nur auf dem Dashboard. Schalter
+„In allen Bereichen zeigen“ (`dash.bg.everywhere`, Standard an). Karten, Kacheln und Projektkarten werden bei aktivem
+Bild leicht durchsichtig mit Unschärfe, damit Text lesbar bleibt.
+
+### D-071 · Musik-Tab v2: Steuerung, Highlights, Lieblingszeiten, Verlauf (1.9.0)
+- **Steuerung:** Zurück / Abspielen-Pause / Weiter über dieselbe Windows-Medienanzeige
+  (`TrySkipPreviousAsync`, `TryTogglePlayPauseAsync`, `TrySkipNextAsync`) – nur an die Spotify-Sitzung, ohne
+  Internet. Danach liest der Musik-Dienst sofort neu (`POKE`, 450 ms Wartezeit, bis Spotify den neuen Song meldet).
+  Im Dashboard-Widget ist deshalb nicht mehr die ganze Karte ein Link (sonst würden die Knöpfe die Seite wechseln).
+- **Genauere Position:** Spotify meldet die Position nur bei Start/Pause/Spulen. Mit `LastUpdatedTime` wird die echte
+  Position berechnet; die Oberfläche zählt sie zwischen den Messungen sekundengenau weiter (`sampledAt`).
+- **Akzentfarbe aus dem Cover:** berechnet im Browser aus einem 24×24-Abbild (`accentFromPixels`, getestet). Dafür
+  liefert der Cover-Kanal `Access-Control-Allow-Origin: *` (nur Bilddateien aus dem Cover-Ordner). Ältere
+  zwischengespeicherte Antworten ohne den Kopf umgeht ein eigener Abruf mit `?c=1`.
+- **Auswertung:** `music_stats` liefert zusätzlich Top-Alben (Songs ohne Album zählen nicht) und Hörzeit nach
+  Wochentag × Stunde (Beginn des Songs, lokale Zeit) für die Heatmap. Vergleich mit dem gleich langen Zeitraum davor
+  (Vorwoche bis zum selben Wochentag usw., `previousRange`). Hör-Serie (`music_streak`): Tage am Stück, zählt weiter,
+  wenn heute noch nichts lief, aber gestern.
+- **Verlauf:** `music_recent` (neueste zuerst, 60 je Seite, Suche in Titel/Künstler/Album mit wörtlichem `%`/`_`),
+  nach Tagen gruppiert, mit dem Spiel, das dabei lief.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

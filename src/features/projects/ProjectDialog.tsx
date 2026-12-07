@@ -27,6 +27,7 @@ export function ProjectDialog({ open, project, presetGameId, onClose, onSaved }:
   const [color, setColor] = useState(PROJECT_COLORS[0]);
   const [description, setDescription] = useState("");
   const [gameIds, setGameIds] = useState<number[]>([]);
+  const [deadline, setDeadline] = useState("");
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -38,6 +39,7 @@ export function ProjectDialog({ open, project, presetGameId, onClose, onSaved }:
     setColor(project?.color ?? PROJECT_COLORS[0]);
     setDescription(project?.description ?? "");
     setGameIds(project?.gameIds ?? (presetGameId ? [presetGameId] : []));
+    setDeadline(project?.deadline ?? "");
     setQuery("");
   }, [open, project, presetGameId]);
 
@@ -53,7 +55,7 @@ export function ProjectDialog({ open, project, presetGameId, onClose, onSaved }:
   async function submit() {
     setBusy(true);
     try {
-      const input = { name, kind, status, color, description, gameIds };
+      const input = { name, kind, status, color, description, gameIds, deadline: deadline || null };
       const saved = project ? await api.projectUpdate(project.id, input) : await api.projectCreate(input);
       toast.success(project ? "Projekt gespeichert" : "Projekt angelegt");
       onSaved(saved);
@@ -106,6 +108,16 @@ export function ProjectDialog({ open, project, presetGameId, onClose, onSaved }:
                 </button>
               );
             })}
+          </div>
+        </Field>
+        <Field label="Deadline" hint="Optional – bis wann soll das Projekt fertig sein?">
+          <div className="dc-prj-deadlinefield">
+            <input className="dc-input" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+            {deadline && (
+              <Button variant="ghost" size="sm" onClick={() => setDeadline("")}>
+                Entfernen
+              </Button>
+            )}
           </div>
         </Field>
         <Field label="Farbe">

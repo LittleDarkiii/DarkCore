@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, isTauri } from "../../../lib/api";
 import { formatPlaytime } from "../../../lib/format";
-import { NowPlayingCard } from "../../music/MusicPage";
+import { NowPlayingCard } from "../../music/NowPlaying";
 import { musicRange } from "../../music/range";
 import { useMusicNow } from "../../music/useMusicNow";
 import "../../music/music.css";
@@ -23,9 +23,15 @@ export function NowPlayingWidget() {
   }, [key]);
 
   return (
-    <Link to="/music" className="dc-nowwidget" title="Zur Musik-Übersicht">
+    // kein Link um alles herum – sonst würden die Steuerknöpfe die Seite wechseln
+    <div className="dc-nowwidget">
       <NowPlayingCard now={now} compact />
-      {today != null && <span className="dc-nowwidget__today">Heute gehört: {formatPlaytime(today)}</span>}
-    </Link>
+      <span className="dc-nowwidget__foot">
+        {today != null && <span className="dc-nowwidget__today">Heute gehört: {formatPlaytime(today)}</span>}
+        <Link to="/music" className="dc-nowwidget__link">
+          Zur Musik →
+        </Link>
+      </span>
+    </div>
   );
 }

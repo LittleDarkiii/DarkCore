@@ -79,6 +79,12 @@ export function DashboardLookCard() {
 
         <section>
           <h4 className="dc-fonts__title">Hintergrundbild</h4>
+          <Toggle
+            checked={look.everywhere}
+            onChange={(v) => save(LOOK_KEYS.bgEverywhere, v ? "1" : "0")}
+            label="In allen Bereichen zeigen (sonst nur auf dem Dashboard)"
+            disabled={look.background.kind === "none"}
+          />
           <div className="dc-dashlook__bgrow">
             <Button variant="secondary" icon={<ImageUp />} onClick={() => void pickImage()} disabled={!isTauri()}>
               Eigenes Bild wählen

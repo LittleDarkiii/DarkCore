@@ -478,8 +478,15 @@ button.dc-quick__tile {
   z-index: 1;
 }
 .dc-main.has-dashbg .dc-hero,
-.dc-main.has-dashbg .dc-widget .dc-card {
-  background: color-mix(in srgb, var(--dc-bg-card) 78%, transparent);
+.dc-main.has-dashbg .dc-card,
+.dc-main.has-dashbg .dc-tile,
+.dc-main.has-dashbg .dc-prj-card,
+.dc-main.has-dashbg .dc-prj-row,
+.dc-main.has-dashbg .dc-prj-hero,
+.dc-main.has-dashbg .dc-gamecard__info,
+.dc-main.has-dashbg .dc-music-hl,
+.dc-main.has-dashbg .dc-nowplaying {
+  background: color-mix(in srgb, var(--dc-bg-card) 80%, transparent);
   backdrop-filter: blur(8px);
 }
 

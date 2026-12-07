@@ -26,6 +26,9 @@ pub const MIN_LISTEN_SECS: f64 = 30.0;
 /// Längere Lücken (z. B. Standby) zählen nicht als Hörzeit
 const MAX_GAP_SECS: f64 = 15.0;
 
+/// „Sofort neu lesen“ – z. B. nach Weiter/Zurück aus DARKCORE, damit der neue Song gleich erscheint.
+pub static POKE: AtomicBool = AtomicBool::new(false);
+
 /// Was die Medienanzeige gerade meldet.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Sample {
@@ -51,6 +54,8 @@ pub struct NowPlaying {
     /// So lange läuft der Song schon (gehört, ohne Pausen)
     pub listened_secs: f64,
     pub art: Option<String>,
+    /// Zeitpunkt der Messung (UTC, ISO) – damit die Oberfläche die Position flüssig weiterzählen kann
+    pub sampled_at: String,
 }
 
 struct Current {
@@ -135,6 +140,7 @@ impl PlayTracker {
             duration_secs: c.sample.duration_secs,
             listened_secs: c.listened,
             art: c.sample.art.clone(),
+            sampled_at: crate::db::sessions::iso(c.last_tick),
         })
     }
 }
@@ -170,8 +176,13 @@ pub fn read_spotify() -> Option<Sample> {
         // Zeitangaben in 100-ns-Schritten
         let timeline = session.GetTimelineProperties().ok();
         let secs = |d: windows::Foundation::TimeSpan| d.Duration as f64 / 10_000_000.0;
-        let position_secs = timeline.as_ref().and_then(|t| t.Position().ok()).map(secs);
         let duration_secs = timeline.as_ref().and_then(|t| t.EndTime().ok()).map(secs).filter(|d| *d > 0.0);
+        // Spotify meldet die Position nur bei Änderungen (Start, Pause, Spulen) – mit dem Zeitpunkt der
+        // Meldung lässt sich die echte Position berechnen.
+        let position_secs = timeline.as_ref().and_then(|t| t.Position().ok()).map(secs).map(|pos| {
+            let updated = timeline.as_ref().and_then(|t| t.LastUpdatedTime().ok()).map(|d| d.UniversalTime);
+            corrected_position(pos, updated, playing, duration_secs, Utc::now())
+        });
         return Some(Sample { title, artist, album, playing, position_secs, duration_secs, art: None });
     }
     None
@@ -180,6 +191,50 @@ pub fn read_spotify() -> Option<Sample> {
 #[cfg(not(windows))]
 pub fn read_spotify() -> Option<Sample> {
     None
+}
+
+/// Windows-Zeit (100-ns-Schritte seit 1601) → UTC
+fn from_filetime(ticks: i64) -> Option<DateTime<Utc>> {
+    const UNIX_OFFSET: i64 = 116_444_736_000_000_000;
+    let since_unix = ticks.checked_sub(UNIX_OFFSET)?;
+    DateTime::from_timestamp(since_unix.div_euclid(10_000_000), (since_unix.rem_euclid(10_000_000) * 100) as u32)
+}
+
+/// Position jetzt = gemeldete Position + Zeit seit der Meldung (nur beim Abspielen, höchstens bis Songende).
+pub fn corrected_position(pos: f64, updated: Option<i64>, playing: bool, duration: Option<f64>, now: DateTime<Utc>) -> f64 {
+    let Some(at) = updated.filter(|_| playing).and_then(from_filetime) else { return pos };
+    let elapsed = (now - at).num_milliseconds() as f64 / 1000.0;
+    if !(0.0..=3600.0).contains(&elapsed) {
+        return pos;
+    }
+    let p = pos + elapsed;
+    duration.map_or(p, |d| p.min(d))
+}
+
+/// Steuerung aus DARKCORE: „prev“, „toggle“ oder „next“ an die Spotify-App schicken.
+#[cfg(windows)]
+pub fn control(action: &str) -> Result<(), String> {
+    use windows::Media::Control::GlobalSystemMediaTransportControlsSessionManager as Manager;
+    let manager = Manager::RequestAsync().and_then(|m| m.join()).map_err(|e| e.to_string())?;
+    for session in manager.GetSessions().map_err(|e| e.to_string())? {
+        let app = session.SourceAppUserModelId().map(|s| s.to_string()).unwrap_or_default();
+        if !app.to_lowercase().contains("spotify") {
+            continue;
+        }
+        let op = match action {
+            "prev" => session.TrySkipPreviousAsync(),
+            "next" => session.TrySkipNextAsync(),
+            _ => session.TryTogglePlayPauseAsync(),
+        };
+        let ok = op.and_then(|o| o.join()).map_err(|e| e.to_string())?;
+        return if ok { Ok(()) } else { Err("Spotify hat den Befehl abgelehnt".into()) };
+    }
+    Err("Spotify läuft gerade nicht".into())
+}
+
+#[cfg(not(windows))]
+pub fn control(_action: &str) -> Result<(), String> {
+    Err("Nur unter Windows verfügbar".into())
 }
 
 /// Album-Cover der Spotify-Sitzung als Bytes (PNG/JPEG) – nur bei Songwechsel abgefragt.
@@ -281,6 +336,11 @@ impl MusicService {
                         if flag.load(Ordering::Relaxed) {
                             break;
                         }
+                        if POKE.swap(false, Ordering::Relaxed) {
+                            // Spotify braucht einen Moment, bis der neue Song gemeldet wird
+                            std::thread::sleep(Duration::from_millis(450));
+                            break;
+                        }
                         std::thread::sleep(Duration::from_millis(250));
                     }
                 }
@@ -344,6 +404,18 @@ mod tests {
         assert_eq!(row.game_id, Some(7));
         assert_eq!(row.started_at, at(0));
         assert_eq!(row.art.as_deref(), Some("music-x.jpg"));
+    }
+
+    #[test]
+    fn position_is_corrected_by_the_time_since_the_last_update() {
+        let now = t0();
+        // Windows-Zeit für now − 12 s
+        let ticks = (now.timestamp() - 12) * 10_000_000 + 116_444_736_000_000_000;
+        assert!((corrected_position(30.0, Some(ticks), true, Some(200.0), now) - 42.0).abs() < 0.01);
+        assert_eq!(corrected_position(30.0, Some(ticks), false, Some(200.0), now), 30.0, "pausiert: unverändert");
+        assert_eq!(corrected_position(195.0, Some(ticks), true, Some(200.0), now), 200.0, "nie über das Songende");
+        assert_eq!(corrected_position(30.0, None, true, None, now), 30.0);
+        assert_eq!(corrected_position(30.0, Some(0), true, None, now), 30.0, "unsinnige Zeit wird ignoriert");
     }
 
     #[test]

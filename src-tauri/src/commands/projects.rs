@@ -1,5 +1,6 @@
 //! Commands des Gaming Project Managers.
 
+use crate::db::project_extras::{self as extras, Label, LabelInput, Milestone, MilestoneInput};
 use crate::db::projects::{self, Project, ProjectInput, ProjectSummary, Resource, ResourceInput, Task, TaskInput};
 use crate::db::Database;
 use crate::error::{AppError, AppResult};
@@ -27,10 +28,53 @@ pub struct ProjectDetail {
     pub project: Project,
     pub tasks: Vec<Task>,
     pub resources: Vec<Resource>,
+    pub milestones: Vec<Milestone>,
+    pub labels: Vec<Label>,
 }
 
 fn detail(db: &Database, id: i64) -> AppResult<ProjectDetail> {
-    Ok(ProjectDetail { project: projects::get(db, id)?, tasks: projects::tasks(db, id)?, resources: projects::resources(db, id)? })
+    Ok(ProjectDetail {
+        project: projects::get(db, id)?,
+        tasks: projects::tasks(db, id)?,
+        resources: projects::resources(db, id)?,
+        milestones: extras::milestones(db, id)?,
+        labels: extras::labels(db, id)?,
+    })
+}
+
+#[tauri::command]
+pub fn project_set_archived(db: State<'_, Database>, id: i64, archived: bool) -> AppResult<Project> {
+    projects::set_archived(&db, id, archived)
+}
+
+#[tauri::command]
+pub fn milestone_create(db: State<'_, Database>, project_id: i64, input: MilestoneInput) -> AppResult<Milestone> {
+    extras::create_milestone(&db, project_id, input)
+}
+
+#[tauri::command]
+pub fn milestone_update(db: State<'_, Database>, id: i64, input: MilestoneInput) -> AppResult<Milestone> {
+    extras::update_milestone(&db, id, input)
+}
+
+#[tauri::command]
+pub fn milestone_delete(db: State<'_, Database>, id: i64) -> AppResult<()> {
+    extras::delete_milestone(&db, id)
+}
+
+#[tauri::command]
+pub fn label_create(db: State<'_, Database>, project_id: i64, input: LabelInput) -> AppResult<Label> {
+    extras::create_label(&db, project_id, input)
+}
+
+#[tauri::command]
+pub fn label_update(db: State<'_, Database>, id: i64, input: LabelInput) -> AppResult<Label> {
+    extras::update_label(&db, id, input)
+}
+
+#[tauri::command]
+pub fn label_delete(db: State<'_, Database>, id: i64) -> AppResult<()> {
+    extras::delete_label(&db, id)
 }
 
 #[tauri::command]
@@ -125,6 +169,16 @@ pub fn open_resource(r: &Resource) -> AppResult<()> {
             }
         }
     }
+}
+
+/// Link aus den Projektnotizen öffnen (nur http/https).
+#[tauri::command]
+pub fn project_open_link(url: String) -> AppResult<()> {
+    let u = url.trim();
+    if !(u.starts_with("https://") || u.starts_with("http://")) {
+        return Err(AppError::Invalid("In Notizen lassen sich nur Web-Links öffnen".into()));
+    }
+    launcher::open_url(u)
 }
 
 #[tauri::command]

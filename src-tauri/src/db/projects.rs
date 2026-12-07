@@ -1,5 +1,6 @@
 //! Gaming Project Manager: Projekte, verknüpfte Spiele, Aufgaben und Ressourcen.
 
+use super::project_extras::{self as extras, CheckInput, CheckItem};
 use super::shortcuts::is_allowed_url;
 use super::Database;
 use crate::error::{AppError, AppResult};
@@ -69,6 +70,10 @@ pub struct Project {
     pub game_ids: Vec<i64>,
     pub created_at: String,
     pub updated_at: String,
+    /// Projekt-Deadline (JJJJ-MM-TT)
+    pub deadline: Option<String>,
+    /// Im Archiv (fertige oder ruhende Projekte, aus der normalen Übersicht ausgeblendet)
+    pub archived: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -82,6 +87,8 @@ pub struct ProjectInput {
     pub description: String,
     #[serde(default)]
     pub game_ids: Vec<i64>,
+    #[serde(default)]
+    pub deadline: Option<String>,
 }
 
 /// Übersicht: Projekt + Zahlen für Karten und Widget.
@@ -98,6 +105,8 @@ pub struct ProjectSummary {
     /// Nächste fällige offene Aufgabe (Titel, Datum)
     pub next_due: Option<(String, String)>,
     pub resources: i64,
+    pub milestones_total: i64,
+    pub milestones_done: i64,
 }
 
 fn row_to_project(r: &Row) -> rusqlite::Result<Project> {
@@ -112,10 +121,12 @@ fn row_to_project(r: &Row) -> rusqlite::Result<Project> {
         game_ids: Vec::new(),
         created_at: r.get(7)?,
         updated_at: r.get(8)?,
+        deadline: r.get(9)?,
+        archived: r.get::<_, i64>(10)? != 0,
     })
 }
 
-const PROJECT_COLS: &str = "id, name, kind, status, color, description, notes, created_at, updated_at";
+const PROJECT_COLS: &str = "id, name, kind, status, color, description, notes, created_at, updated_at, deadline, archived";
 
 fn attach_games(db: &Database, mut p: Project) -> AppResult<Project> {
     p.game_ids = db.with(|c| {
@@ -171,6 +182,7 @@ pub fn list(db: &Database, today: &str) -> AppResult<Vec<ProjectSummary>> {
                 )
                 .optional()
             })?;
+            let (milestones_total, milestones_done) = extras::milestone_counts(db, p.id)?;
             Ok(ProjectSummary {
                 project: p,
                 tasks_todo: todo,
@@ -179,6 +191,8 @@ pub fn list(db: &Database, today: &str) -> AppResult<Vec<ProjectSummary>> {
                 tasks_overdue: overdue,
                 next_due,
                 resources,
+                milestones_total,
+                milestones_done,
             })
         })
         .collect()
@@ -201,6 +215,10 @@ fn validate_project(db: &Database, input: ProjectInput) -> AppResult<ProjectInpu
         color: color(&input.color)?,
         description: text(&input.description, "Beschreibung", 0, 500)?,
         game_ids,
+        deadline: match input.deadline.as_deref().map(str::trim) {
+            None | Some("") => None,
+            Some(d) => Some(day(d)?),
+        },
     })
 }
 
@@ -217,8 +235,8 @@ pub fn create(db: &Database, input: ProjectInput) -> AppResult<Project> {
     let id = db.with(|c| {
         let tx = c.unchecked_transaction()?;
         tx.execute(
-            "INSERT INTO prj_projects (name, kind, status, color, description) VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![p.name, p.kind, p.status, p.color, p.description],
+            "INSERT INTO prj_projects (name, kind, status, color, description, deadline) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![p.name, p.kind, p.status, p.color, p.description, p.deadline],
         )?;
         let id = tx.last_insert_rowid();
         set_games(&tx, id, &p.game_ids)?;
@@ -235,10 +253,11 @@ pub fn update(db: &Database, id: i64, input: ProjectInput) -> AppResult<Project>
         let tx = c.unchecked_transaction()?;
         tx.execute(
             &format!(
-                "UPDATE prj_projects SET name = ?2, kind = ?3, status = ?4, color = ?5, description = ?6, updated_at = {NOW}
+                "UPDATE prj_projects SET name = ?2, kind = ?3, status = ?4, color = ?5, description = ?6, deadline = ?7,
+                   updated_at = {NOW}
                  WHERE id = ?1"
             ),
-            params![id, p.name, p.kind, p.status, p.color, p.description],
+            params![id, p.name, p.kind, p.status, p.color, p.description, p.deadline],
         )?;
         set_games(&tx, id, &p.game_ids)?;
         tx.commit()
@@ -257,6 +276,17 @@ pub fn set_notes(db: &Database, id: i64, notes: &str) -> AppResult<()> {
         return Err(AppError::NotFound(format!("Projekt #{id}")));
     }
     Ok(())
+}
+
+/// Ins Archiv verschieben bzw. zurückholen.
+pub fn set_archived(db: &Database, id: i64, archived: bool) -> AppResult<Project> {
+    let n = db.with(|c| {
+        c.execute(&format!("UPDATE prj_projects SET archived = ?2, updated_at = {NOW} WHERE id = ?1"), params![id, archived as i64])
+    })?;
+    if n == 0 {
+        return Err(AppError::NotFound(format!("Projekt #{id}")));
+    }
+    get(db, id)
 }
 
 pub fn delete(db: &Database, id: i64) -> AppResult<()> {
@@ -287,6 +317,10 @@ pub struct Task {
     pub position: i64,
     pub created_at: String,
     pub completed_at: Option<String>,
+    /// IDs der Labels
+    pub labels: Vec<i64>,
+    /// Checkliste (Unteraufgaben)
+    pub checklist: Vec<CheckItem>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -299,6 +333,12 @@ pub struct TaskInput {
     pub priority: String,
     #[serde(default)]
     pub due_date: Option<String>,
+    /// `None` = unverändert lassen
+    #[serde(default)]
+    pub labels: Option<Vec<i64>>,
+    /// `None` = unverändert lassen
+    #[serde(default)]
+    pub checklist: Option<Vec<CheckInput>>,
 }
 
 fn row_to_task(r: &Row) -> rusqlite::Result<Task> {
@@ -313,27 +353,44 @@ fn row_to_task(r: &Row) -> rusqlite::Result<Task> {
         position: r.get(7)?,
         created_at: r.get(8)?,
         completed_at: r.get(9)?,
+        labels: Vec::new(),
+        checklist: Vec::new(),
     })
 }
 
 const TASK_COLS: &str = "id, project_id, title, details, status, priority, due_date, position, created_at, completed_at";
 
 pub fn tasks(db: &Database, project_id: i64) -> AppResult<Vec<Task>> {
-    db.with(|c| {
+    let mut list: Vec<Task> = db.with(|c| {
         let mut stmt =
             c.prepare(&format!("SELECT {TASK_COLS} FROM prj_tasks WHERE project_id = ?1 ORDER BY status, position, id"))?;
         let rows = stmt.query_map([project_id], row_to_task)?;
         rows.collect()
-    })
+    })?;
+    extras::attach(db, project_id, &mut list)?;
+    Ok(list)
 }
 
 fn get_task(db: &Database, id: i64) -> AppResult<Task> {
-    db.with(|c| c.query_row(&format!("SELECT {TASK_COLS} FROM prj_tasks WHERE id = ?1"), [id], row_to_task).optional())?
-        .ok_or_else(|| AppError::NotFound(format!("Aufgabe #{id}")))
+    let t = db
+        .with(|c| c.query_row(&format!("SELECT {TASK_COLS} FROM prj_tasks WHERE id = ?1"), [id], row_to_task).optional())?
+        .ok_or_else(|| AppError::NotFound(format!("Aufgabe #{id}")))?;
+    let mut one = [t];
+    extras::attach(db, one[0].project_id, &mut one)?;
+    let [t] = one;
+    Ok(t)
 }
 
-fn validate_task(input: TaskInput) -> AppResult<TaskInput> {
+fn validate_task(db: &Database, project_id: i64, input: TaskInput) -> AppResult<TaskInput> {
     Ok(TaskInput {
+        labels: match &input.labels {
+            Some(ids) => Some(extras::validate_labels(db, project_id, ids)?),
+            None => None,
+        },
+        checklist: match &input.checklist {
+            Some(items) => Some(extras::validate_checklist(items)?),
+            None => None,
+        },
         title: text(&input.title, "Aufgabe", 1, 200)?,
         details: text(&input.details, "Details", 0, 2000)?,
         status: one_of(&input.status, &TASK_STATUSES, "Spalte")?,
@@ -347,7 +404,7 @@ fn validate_task(input: TaskInput) -> AppResult<TaskInput> {
 
 pub fn create_task(db: &Database, project_id: i64, input: TaskInput) -> AppResult<Task> {
     get(db, project_id)?;
-    let t = validate_task(input)?;
+    let t = validate_task(db, project_id, input)?;
     let count: i64 = db.with(|c| c.query_row("SELECT COUNT(*) FROM prj_tasks WHERE project_id = ?1", [project_id], |r| r.get(0)))?;
     if count >= MAX_TASKS {
         return Err(AppError::Invalid(format!("Höchstens {MAX_TASKS} Aufgaben pro Projekt")));
@@ -364,13 +421,14 @@ pub fn create_task(db: &Database, project_id: i64, input: TaskInput) -> AppResul
         )?;
         Ok(c.last_insert_rowid())
     })?;
+    extras::set_task_extras(db, id, t.labels.as_deref(), t.checklist.as_deref())?;
     touch(db, project_id)?;
     get_task(db, id)
 }
 
 pub fn update_task(db: &Database, id: i64, input: TaskInput) -> AppResult<Task> {
     let old = get_task(db, id)?;
-    let t = validate_task(input)?;
+    let t = validate_task(db, old.project_id, input)?;
     db.with(|c| {
         c.execute(
             &format!(
@@ -383,6 +441,7 @@ pub fn update_task(db: &Database, id: i64, input: TaskInput) -> AppResult<Task> 
             params![id, t.title, t.details, t.priority, t.due_date, t.status, old.project_id],
         )
     })?;
+    extras::set_task_extras(db, id, t.labels.as_deref(), t.checklist.as_deref())?;
     touch(db, old.project_id)?;
     get_task(db, id)
 }
@@ -518,6 +577,7 @@ mod tests {
             color: "#e04444".into(),
             description: String::new(),
             game_ids,
+            deadline: None,
         }
     }
 
@@ -528,6 +588,8 @@ mod tests {
             status: status.into(),
             priority: "normal".into(),
             due_date: due.map(String::from),
+            labels: None,
+            checklist: None,
         }
     }
 
@@ -601,5 +663,58 @@ mod tests {
             .unwrap();
         assert_eq!(f.label, "Skyrim");
         assert!(set_notes(&db, p.id, &"x".repeat(MAX_NOTES + 1)).is_err());
+    }
+
+    #[test]
+    fn deadline_archive_milestones_labels_and_checklists() {
+        use crate::db::project_extras::{
+            create_label, create_milestone, delete_label, milestones, update_milestone, LabelInput, MilestoneInput,
+        };
+        let db = Database::open_in_memory().unwrap();
+        let p = create(&db, ProjectInput { deadline: Some("2027-03-01".into()), ..input("Mod", vec![]) }).unwrap();
+        assert_eq!(p.deadline.as_deref(), Some("2027-03-01"));
+        assert!(!p.archived);
+        assert!(set_archived(&db, p.id, true).unwrap().archived);
+        assert!(create(&db, ProjectInput { deadline: Some("morgen".into()), ..input("X", vec![]) }).is_err());
+
+        // Meilensteine: sortiert nach Datum, Zähler in der Übersicht
+        create_milestone(&db, p.id, MilestoneInput { title: "Beta".into(), due_date: Some("2027-02-01".into()), done: false }).unwrap();
+        let alpha = create_milestone(&db, p.id, MilestoneInput { title: "Alpha".into(), due_date: Some("2027-01-01".into()), done: false }).unwrap();
+        update_milestone(&db, alpha.id, MilestoneInput { title: "Alpha".into(), due_date: Some("2027-01-01".into()), done: true }).unwrap();
+        assert_eq!(milestones(&db, p.id).unwrap().iter().map(|m| m.title.as_str()).collect::<Vec<_>>(), vec!["Alpha", "Beta"]);
+        let s = &list(&db, "2026-12-07").unwrap()[0];
+        assert_eq!((s.milestones_total, s.milestones_done), (2, 1));
+
+        // Labels: pro Projekt eindeutig
+        let bug = create_label(&db, p.id, LabelInput { name: "Bug".into(), color: "#e04444".into() }).unwrap();
+        assert!(create_label(&db, p.id, LabelInput { name: "bug".into(), color: "#000000".into() }).is_err());
+        let other = create(&db, input("Anderes", vec![])).unwrap();
+        let foreign = create_label(&db, other.id, LabelInput { name: "Fremd".into(), color: "#000000".into() }).unwrap();
+
+        // Aufgabe mit Labels und Checkliste
+        let mut t = task("Texturen", "todo", None);
+        t.labels = Some(vec![bug.id, bug.id]);
+        t.checklist = Some(vec![
+            CheckInput { text: "Holz".into(), done: true },
+            CheckInput { text: "  ".into(), done: false },
+            CheckInput { text: "Stein".into(), done: false },
+        ]);
+        let created = create_task(&db, p.id, t).unwrap();
+        assert_eq!(created.labels, vec![bug.id]);
+        assert_eq!(created.checklist.iter().map(|c| (c.text.as_str(), c.done)).collect::<Vec<_>>(), vec![("Holz", true), ("Stein", false)]);
+        // Fremdes Label → abgelehnt
+        let mut bad = task("X", "todo", None);
+        bad.labels = Some(vec![foreign.id]);
+        assert!(create_task(&db, p.id, bad).is_err());
+        // Ohne Angaben bleiben Labels und Checkliste beim Bearbeiten erhalten
+        let kept = update_task(&db, created.id, task("Texturen 2", "doing", None)).unwrap();
+        assert_eq!((kept.labels.len(), kept.checklist.len()), (1, 2));
+        assert_eq!(tasks(&db, p.id).unwrap()[0].checklist.len(), 2);
+        // Label löschen → verschwindet von der Aufgabe
+        delete_label(&db, bug.id).unwrap();
+        assert!(tasks(&db, p.id).unwrap()[0].labels.is_empty());
+        // Projekt löschen → alles weg
+        delete(&db, p.id).unwrap();
+        assert!(milestones(&db, p.id).unwrap().is_empty());
     }
 }

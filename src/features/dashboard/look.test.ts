@@ -13,7 +13,9 @@ describe("Dashboard-Aussehen", () => {
       background: { kind: "none" },
       dim: 55,
       blur: 0,
+      everywhere: true,
     });
+    expect(readLook({ "dash.bg.everywhere": "0" }).everywhere).toBe(false);
   });
 
   it("liest Einstellungen und begrenzt Werte", () => {

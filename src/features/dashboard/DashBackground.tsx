@@ -1,17 +1,24 @@
-// Hintergrundbild des Dashboards (eigenes Bild oder Cover eines Spiels), mit Abdunkeln und Unschärfe.
-// Liegt im Scrollbereich ganz oben, bleibt beim Scrollen stehen und liegt hinter dem Seiteninhalt.
+// Hintergrundbild (eigenes Bild oder Cover eines Spiels), mit Abdunkeln und Unschärfe – auf dem Dashboard
+// oder in allen Bereichen. Liegt im Scrollbereich ganz oben, bleibt beim Scrollen stehen, hinter dem Inhalt.
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useLocation } from "react-router-dom";
 import { coverUrl } from "../../lib/api";
 import { useGames } from "../../lib/store/games";
-import type { DashboardLook } from "./look";
+import { useSettings } from "../../lib/store/settings";
+import { readLook } from "./look";
+import "./dashboard.css";
 
-export function DashBackground({ look }: { look: DashboardLook }) {
+export function DashBackground() {
+  const look = readLook(useSettings((s) => s.values));
+  const onDashboard = useLocation().pathname === "/";
   const games = useGames((s) => s.games);
   const [host, setHost] = useState<HTMLElement | null>(null);
 
   const bg = look.background;
-  const file = bg.kind === "file" ? bg.file : bg.kind === "game" ? (games.find((g) => g.id === bg.gameId)?.coverPath ?? null) : null;
+  const wanted = look.everywhere || onDashboard;
+  const cover = bg.kind === "file" ? bg.file : bg.kind === "game" ? (games.find((g) => g.id === bg.gameId)?.coverPath ?? null) : null;
+  const file = wanted ? cover : null;
 
   // Platz ganz oben im Scrollbereich (.dc-main) anlegen – nur solange ein Bild gewählt ist
   useEffect(() => {

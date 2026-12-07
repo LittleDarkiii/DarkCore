@@ -39,6 +39,8 @@ pub fn respond(covers_dir: &Path, uri_path: &str) -> Response<Vec<u8>> {
             .header(header::CONTENT_TYPE, mime)
             // Dateinamen sind eindeutig (UUID) → Inhalt ändert sich nie, darf zwischengespeichert werden.
             .header(header::CACHE_CONTROL, "max-age=31536000, immutable")
+            // Die Oberfläche darf die Pixel lesen (Akzentfarbe aus dem Album-Cover). Es sind nur Bilder.
+            .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
             .body(bytes)
             .unwrap_or_else(|_| status(StatusCode::INTERNAL_SERVER_ERROR)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => status(StatusCode::NOT_FOUND),
@@ -72,6 +74,7 @@ mod tests {
         assert_eq!(ok.status(), StatusCode::OK);
         assert_eq!(ok.body(), b"PNG");
         assert_eq!(ok.headers()[header::CONTENT_TYPE], "image/png");
+        assert_eq!(ok.headers()[header::ACCESS_CONTROL_ALLOW_ORIGIN], "*");
         assert_eq!(respond(&dir, "/fehlt.png").status(), StatusCode::NOT_FOUND);
         assert_eq!(respond(&dir, "/../secret.png").status(), StatusCode::BAD_REQUEST);
         let _ = std::fs::remove_dir_all(&dir);

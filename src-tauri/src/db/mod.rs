@@ -6,6 +6,7 @@ pub mod migrations;
 pub mod music;
 pub mod notes;
 pub mod perf;
+pub mod project_extras;
 pub mod projects;
 pub mod sessions;
 pub mod settings;

@@ -1,0 +1,115 @@
+// Musik: Auswertungen für die Anzeige (Vergleich, Lieblingszeit, Live-Position, Verlauf, Cover-Farbe) – testbar.
+import type { NowPlaying, RecentPlay } from "../../lib/types";
+import { dayKey } from "../statistics/range";
+import type { MusicRange } from "./range";
+
+/** Gleich langer Zeitraum davor (bis zum selben Tag), für „+18 % zur Vorwoche“. `all` hat keinen. */
+export function previousRange(range: MusicRange, now = new Date()): { from: string; to: string; label: string } | null {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (range === "today") {
+    d.setDate(d.getDate() - 1);
+    return { from: dayKey(d), to: dayKey(d), label: "gestern" };
+  }
+  if (range === "week") {
+    const end = new Date(d);
+    end.setDate(end.getDate() - 7);
+    const start = new Date(end);
+    start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+    return { from: dayKey(start), to: dayKey(end), label: "Vorwoche" };
+  }
+  if (range === "month") {
+    const start = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+    const last = new Date(d.getFullYear(), d.getMonth(), 0).getDate();
+    const end = new Date(d.getFullYear(), d.getMonth() - 1, Math.min(d.getDate(), last));
+    return { from: dayKey(start), to: dayKey(end), label: "Vormonat" };
+  }
+  if (range === "year") {
+    const start = new Date(d.getFullYear() - 1, 0, 1);
+    const end = new Date(d.getFullYear() - 1, d.getMonth(), d.getDate());
+    // 29. Februar → 28. Februar
+    if (end.getMonth() !== d.getMonth()) end.setDate(0);
+    return { from: dayKey(start), to: dayKey(end), label: "Vorjahr" };
+  }
+  return null;
+}
+
+/** Veränderung in Prozent (gerundet). Ohne Vergleichswert: null. */
+export function change(current: number, previous: number): number | null {
+  if (previous <= 0) return null;
+  return Math.round(((current - previous) / previous) * 100);
+}
+
+export const WEEKDAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+const WEEKDAYS_LONG = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+
+/** Wann hörst du am meisten? Stunde und Wochentag mit der meisten Hörzeit. */
+export function favoriteTimes(hours: number[][]): { hour: number; day: number; text: string } | null {
+  const byHour = Array.from({ length: 24 }, (_, h) => hours.reduce((s, row) => s + (row[h] ?? 0), 0));
+  const byDay = hours.map((row) => row.reduce((s, v) => s + v, 0));
+  const hour = byHour.indexOf(Math.max(...byHour));
+  const day = byDay.indexOf(Math.max(...byDay));
+  if (byHour[hour] <= 0) return null;
+  return { hour, day, text: `Am meisten hörst du ${daypart(hour)} zwischen ${hour} und ${hour + 1} Uhr, am liebsten ${WEEKDAYS_LONG[day]}s.` };
+}
+
+export function daypart(hour: number): string {
+  if (hour < 5) return "nachts";
+  if (hour < 11) return "morgens";
+  if (hour < 14) return "mittags";
+  if (hour < 18) return "nachmittags";
+  if (hour < 22) return "abends";
+  return "nachts";
+}
+
+/** Aktuelle Position: gemessene Position + Zeit seit der Messung (nur beim Abspielen, nie über das Songende). */
+export function livePosition(now: Pick<NowPlaying, "positionSecs" | "durationSecs" | "playing" | "sampledAt">, nowMs = Date.now()): number | null {
+  if (now.positionSecs == null) return null;
+  if (!now.playing) return now.positionSecs;
+  const at = Date.parse(now.sampledAt);
+  const elapsed = Number.isFinite(at) ? Math.min(Math.max(0, (nowMs - at) / 1000), 60) : 0;
+  const p = now.positionSecs + elapsed;
+  return now.durationSecs ? Math.min(p, now.durationSecs) : p;
+}
+
+/** Verlauf nach lokalen Tagen gruppieren (Reihenfolge bleibt: neueste zuerst). */
+export function groupByDay(plays: RecentPlay[]): { day: string; plays: RecentPlay[] }[] {
+  const out: { day: string; plays: RecentPlay[] }[] = [];
+  for (const p of plays) {
+    const day = dayKey(new Date(p.startedAt));
+    const last = out[out.length - 1];
+    if (last?.day === day) last.plays.push(p);
+    else out.push({ day, plays: [p] });
+  }
+  return out;
+}
+
+/** Akzentfarbe aus Bildpunkten (RGBA): kräftige Pixel zählen stärker; zu dunkle Farben werden aufgehellt. */
+export function accentFromPixels(data: ArrayLike<number>): string | null {
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  let w = 0;
+  for (let i = 0; i + 3 < data.length; i += 4) {
+    if (data[i + 3] < 128) continue;
+    const [pr, pg, pb] = [data[i], data[i + 1], data[i + 2]];
+    const max = Math.max(pr, pg, pb);
+    const min = Math.min(pr, pg, pb);
+    const sat = max === 0 ? 0 : (max - min) / max;
+    if (max < 40) continue; // fast schwarz
+    const weight = 0.15 + sat * sat * 4;
+    r += pr * weight;
+    g += pg * weight;
+    b += pb * weight;
+    w += weight;
+  }
+  if (w === 0) return null;
+  let [cr, cg, cb] = [r / w, g / w, b / w];
+  // Auf dunklem Hintergrund sichtbar halten: hellsten Kanal auf mindestens 170 anheben
+  const max = Math.max(cr, cg, cb);
+  if (max < 170 && max > 0) {
+    const f = 170 / max;
+    [cr, cg, cb] = [cr * f, cg * f, cb * f];
+  }
+  const hex = (v: number) => Math.round(Math.min(255, v)).toString(16).padStart(2, "0");
+  return `#${hex(cr)}${hex(cg)}${hex(cb)}`;
+}

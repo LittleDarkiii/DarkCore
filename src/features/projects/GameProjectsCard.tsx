@@ -18,7 +18,7 @@ export function GameProjectsCard({ game }: { game: Game }) {
 
   useEffect(() => {
     if (!isTauri()) return setItems([]);
-    api.projectsForGame(game.id).then(setItems).catch(() => setItems([]));
+    api.projectsForGame(game.id).then((l) => setItems(l.filter((p) => !p.archived))).catch(() => setItems([]));
   }, [game.id]);
 
   return (

@@ -376,6 +376,25 @@ export interface NowPlaying {
   listenedSecs: number;
   /** Album-Cover (Dateiname im Cover-Ordner) */
   art: string | null;
+  /** Zeitpunkt der Messung (UTC, ISO) */
+  sampledAt: string;
+}
+
+export interface MusicStreak {
+  current: number;
+  longest: number;
+  days: number;
+}
+
+export interface RecentPlay {
+  id: number;
+  title: string;
+  artist: string;
+  album: string;
+  startedAt: string;
+  listenedSecs: number;
+  art: string | null;
+  game: string | null;
 }
 
 export interface MusicStats {
@@ -386,7 +405,10 @@ export interface MusicStats {
   uniqueTracks: number;
   topTracks: { title: string; artist: string; album: string; plays: number; secs: number; art: string | null }[];
   topArtists: { artist: string; plays: number; secs: number }[];
+  topAlbums: { album: string; artist: string; plays: number; secs: number; art: string | null }[];
   daily: { start: string; secs: number }[];
+  /** Hörzeit [Wochentag 0 = Mo][Stunde 0–23] */
+  hours: number[][];
 }
 
 export interface ModuleState {
@@ -559,6 +581,10 @@ export interface Project {
   gameIds: number[];
   createdAt: string;
   updatedAt: string;
+  /** Projekt-Deadline (JJJJ-MM-TT) */
+  deadline: string | null;
+  /** Im Archiv */
+  archived: boolean;
 }
 
 export interface ProjectInput {
@@ -568,6 +594,7 @@ export interface ProjectInput {
   color: string;
   description: string;
   gameIds: number[];
+  deadline: string | null;
 }
 
 export interface ProjectSummary extends Project {
@@ -578,6 +605,29 @@ export interface ProjectSummary extends Project {
   /** [Titel, Datum] der nächsten fälligen offenen Aufgabe */
   nextDue: [string, string] | null;
   resources: number;
+  milestonesTotal: number;
+  milestonesDone: number;
+}
+
+export interface CheckItem {
+  id: number;
+  text: string;
+  done: boolean;
+}
+
+export interface Milestone {
+  id: number;
+  projectId: number;
+  title: string;
+  dueDate: string | null;
+  done: boolean;
+}
+
+export interface ProjectLabel {
+  id: number;
+  projectId: number;
+  name: string;
+  color: string;
 }
 
 export interface ProjectTask {
@@ -591,6 +641,9 @@ export interface ProjectTask {
   position: number;
   createdAt: string;
   completedAt: string | null;
+  /** IDs der Labels */
+  labels: number[];
+  checklist: CheckItem[];
 }
 
 export interface TaskInput {
@@ -599,6 +652,10 @@ export interface TaskInput {
   status: TaskStatus;
   priority: TaskPriority;
   dueDate: string | null;
+  /** weglassen = unverändert */
+  labels?: number[];
+  /** weglassen = unverändert */
+  checklist?: { text: string; done: boolean }[];
 }
 
 export type ResourceKind = "folder" | "file" | "url";
@@ -615,4 +672,6 @@ export interface ProjectDetail {
   project: Project;
   tasks: ProjectTask[];
   resources: ProjectResource[];
+  milestones: Milestone[];
+  labels: ProjectLabel[];
 }

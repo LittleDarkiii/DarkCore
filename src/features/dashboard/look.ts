@@ -11,6 +11,7 @@ export const LOOK_KEYS = {
   bg: "dash.bg",
   bgDim: "dash.bg.dim",
   bgBlur: "dash.bg.blur",
+  bgEverywhere: "dash.bg.everywhere",
 } as const;
 
 export type GreetingMode = "auto" | "custom" | "off";
@@ -28,6 +29,8 @@ export interface DashboardLook {
   dim: number;
   /** Unschärfe 0–20 px */
   blur: number;
+  /** Hintergrund in allen Bereichen (nicht nur auf dem Dashboard) */
+  everywhere: boolean;
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -57,6 +60,7 @@ export function readLook(values: Settings): DashboardLook {
     background: parseBackground(values[LOOK_KEYS.bg]),
     dim: num(values[LOOK_KEYS.bgDim], 55, 0, 90),
     blur: num(values[LOOK_KEYS.bgBlur], 0, 0, 20),
+    everywhere: values[LOOK_KEYS.bgEverywhere] !== "0",
   };
 }
 

@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { installScrollGuard } from "../../lib/scrollGuard";
+import { DashBackground } from "../../features/dashboard/DashBackground";
 import { useSettings } from "../../lib/store/settings";
 import { ErrorBoundary, Toaster } from "../ui";
 import { Sidebar } from "./Sidebar";
@@ -36,6 +37,7 @@ export function AppShell() {
             </div>
           )}
           <UpdateBanner />
+          <DashBackground />
           {/* key = Pfad → bei jedem Seitenwechsel spielt die Einblend-Animation erneut. */}
           <div key={location.pathname} className="dc-page">
             <ErrorBoundary>

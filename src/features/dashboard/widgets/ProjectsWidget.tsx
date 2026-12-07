@@ -18,7 +18,7 @@ export function ProjectsWidget({ options }: WidgetProps) {
     void load();
   }, [load]);
 
-  const active = projects.filter((p) => p.status === "active");
+  const active = projects.filter((p) => p.status === "active" && !p.archived);
   if (!loaded) return null;
   if (active.length === 0) {
     return (
