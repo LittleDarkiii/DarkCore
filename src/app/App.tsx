@@ -1,6 +1,7 @@
 // Einstiegspunkt der Oberfläche: lädt Grunddaten und verdrahtet alle Seiten.
 // HashRouter = Adressen wie "#/games". Funktioniert in installierten Tauri-Apps am zuverlässigsten.
 import { useEffect, useRef, type ComponentType } from "react";
+import { Analytics } from "@vercel/analytics/react";
 import { api, isTauri } from "../lib/api";
 import { toast } from "../lib/store/toasts";
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
@@ -169,24 +170,27 @@ export function App() {
   if (!loaded) return null;
 
   return (
-    <HashRouter>
-      <Routes>
-        <Route element={<AppShell />}>
-          {navItems.map((item) => {
-            const Page = PAGES[item.id];
-            return (
-              <Route
-                key={item.id}
-                path={item.path}
-                element={Page ? <Page /> : <ComingSoonPage item={item} />}
-              />
-            );
-          })}
-          <Route path="/games/:id" element={<GameProfilePage />} />
-          <Route path="/projects/:id" element={<ProjectPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Route>
-      </Routes>
-    </HashRouter>
+    <>
+      <HashRouter>
+        <Routes>
+          <Route element={<AppShell />}>
+            {navItems.map((item) => {
+              const Page = PAGES[item.id];
+              return (
+                <Route
+                  key={item.id}
+                  path={item.path}
+                  element={Page ? <Page /> : <ComingSoonPage item={item} />}
+                />
+              );
+            })}
+            <Route path="/games/:id" element={<GameProfilePage />} />
+            <Route path="/projects/:id" element={<ProjectPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
+      </HashRouter>
+      <Analytics />
+    </>
   );
 }
