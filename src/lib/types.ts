@@ -677,3 +677,16 @@ export interface ProjectDetail {
   milestones: Milestone[];
   labels: ProjectLabel[];
 }
+
+// ── Feedback ──
+export type FeedbackCategory = "feature" | "bug" | "other";
+
+export interface FeedbackInput {
+  category: FeedbackCategory;
+  message: string;
+  contact: string;
+  /** Unsichtbares Formularfeld (Spam-Schutz) */
+  website: string;
+  /** Wie lange das Formular offen war (Spam-Schutz) */
+  elapsedMs: number;
+}

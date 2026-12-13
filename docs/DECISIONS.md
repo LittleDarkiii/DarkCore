@@ -529,6 +529,20 @@ Monate ab der ersten Musik (`music_stats.monthly`). Das Säulendiagramm kürzt B
   tatsächliche Sprache in `ui.language.resolved` ab; das Backend liest sie beim Start und bei jeder Änderung.
 - **Rechner:** Ergebnis wird ohne Tausendertrennzeichen weiterverwendet, Dezimaltaste je Sprache („,“ bzw. „.“).
 
+### D-074 · Feedback aus der App über die Website
+- **Wo:** *Einstellungen → Feedback* (`FeedbackCard`). Kategorien Feature-Wunsch, Fehlerbericht, Sonstiges; Text 10–2000 Zeichen;
+  optionale Kontaktangabe (höchstens 120 Zeichen) für Rückfragen.
+- **Weg:** Das Rust-Backend (`commands/feedback.rs`, `send_feedback`) schickt die Nachricht per HTTPS an
+  `https://darkcore-website.vercel.app/api/feedback`. Die Oberfläche selbst braucht dafür keinen Netzwerkzugriff.
+  Die Website stellt sie per E-Mail über Resend zu (`RESEND_API_KEY`, `FEEDBACK_TO`, optional `FEEDBACK_FROM` bei Vercel)
+  und speichert nichts. Ohne Einrichtung antwortet sie mit 503, die App meldet „nicht verfügbar“.
+- **Datensparsam:** Nur Kategorie, Text, Kontakt, DARKCORE-Version und Sprache – keine Systemdaten, keine Spiele, keine Kennung.
+  Gesendet wird nur auf Klick.
+- **Spam-Schutz:** Honigtopf-Feld, Mindest-Ausfüllzeit 3 s, höchstens 3 Links, 8 KB, 5 Nachrichten pro Stunde je Absender
+  (gekürzter IP-Hash nur im Arbeitsspeicher), in der App 60 s Abstand. Spam erhält dieselbe Antwort wie Erfolg.
+- **Kein Analytics in der App:** Vercel Web Analytics gibt es nur auf der Website. Ein automatisch erzeugter PR, der
+  `@vercel/analytics` in die Desktop-App einbauen wollte (PR #1), wurde geschlossen.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

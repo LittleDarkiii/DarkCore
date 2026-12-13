@@ -2,6 +2,7 @@
 // Vorteil: Ändert sich ein Command, muss nur diese Datei angepasst werden.
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import type {
+  FeedbackInput,
   ActiveRun,
   AppInfo,
   CommandAction,
@@ -172,6 +173,8 @@ export const api = {
   musicNow: () => invoke<NowPlaying | null>("music_now"),
   musicStats: (from: string, to: string, gameId?: number) => invoke<MusicStats>("music_stats", { from, to, gameId: gameId ?? null }),
   musicControl: (action: "prev" | "toggle" | "next") => invoke<void>("music_control", { action }),
+  /** Feedback an die Website schicken (nur auf Klick, siehe FeedbackCard) */
+  sendFeedback: (input: FeedbackInput) => invoke<void>("send_feedback", { input }),
   musicStreak: () => invoke<MusicStreak>("music_streak"),
   musicRecent: (limit: number, beforeId: number | null, query: string) => invoke<RecentPlay[]>("music_recent", { limit, beforeId, query }),
   musicArtistImages: (artists: string[]) => invoke<{ artist: string; image: string | null }[]>("music_artist_images", { artists }),

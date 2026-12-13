@@ -168,6 +168,7 @@ pub fn run() {
             commands::projects::resource_open,
             commands::projects::project_open_link,
             commands::watchdog::watchdog_get_rules,
+            commands::feedback::send_feedback,
             commands::music::music_now,
             commands::music::music_stats,
             commands::music::music_artist_images,

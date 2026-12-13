@@ -6,6 +6,7 @@ import { CoverSourcesCard } from "./CoverSourcesCard";
 import { ModulesCard } from "./ModulesCard";
 import { NotificationHistory } from "./NotificationHistory";
 import "../watchdog/watchdog.css";
+import { FeedbackCard } from "./FeedbackCard";
 import { DatabaseCard, GeneralCard, StartupCard } from "./SystemCards";
 import { TrackingCard } from "./TrackingCard";
 import { UpdateCard } from "./UpdateCard";
@@ -19,6 +20,7 @@ const SECTIONS = [
   { id: "set-data", label: t("Spielzeit & Cover") },
   { id: "set-backup", label: t("Datensicherung") },
   { id: "set-system", label: t("Datenbank & Updates") },
+  { id: "set-feedback", label: t("Feedback") },
 ];
 
 export function SettingsPage() {
@@ -53,6 +55,8 @@ export function SettingsPage() {
         <div id="set-system" className="dc-settings__anchor" />
         <DatabaseCard />
         <UpdateCard />
+        <div id="set-feedback" className="dc-settings__anchor" />
+        <FeedbackCard className="dc-settings__wide" />
       </div>
     </>
   );
