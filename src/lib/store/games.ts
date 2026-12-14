@@ -22,6 +22,8 @@ interface GamesState {
   setNotes: (id: number, notes: string) => Promise<void>;
   /** Backlog-Status und Fortschritt (null = aus dem Backlog nehmen) */
   setBacklog: (id: number, status: BacklogStatus | null, progress: number | null) => Promise<void>;
+  /** Spielzeit-Erfassung für ein Spiel; optional bisherige Spielzeit löschen. Gibt gelöschte Sitzungen zurück. */
+  setTracking: (id: number, track: boolean, deleteSessions?: boolean) => Promise<number>;
   launch: (id: number) => Promise<void>;
 }
 
@@ -105,6 +107,20 @@ export const useGames = create<GamesState>((set, get) => {
       } catch (e) {
         upsert(game);
         toast.error(errorText(e));
+      }
+    },
+
+    setTracking: async (id, track, deleteSessions = false) => {
+      const game = get().games.find((g) => g.id === id);
+      if (!game) return 0;
+      upsert({ ...game, track });
+      try {
+        // Statistiken danach in der Oberfläche neu laden (useTracker.bump), sonst Kreisverweis der Speicher
+        return await api.setGameTracking(id, track, deleteSessions);
+      } catch (e) {
+        upsert(game);
+        toast.error(errorText(e));
+        return 0;
       }
     },
 

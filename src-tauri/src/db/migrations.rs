@@ -19,6 +19,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("migrations/012_music_art.sql"),
     include_str!("migrations/013_projects_v2.sql"),
     include_str!("migrations/014_backlog.sql"),
+    include_str!("migrations/015_game_tracking.sql"),
 ];
 
 /// Neueste Schema-Version, die diese App-Version kennt.

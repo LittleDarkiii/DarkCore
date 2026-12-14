@@ -7,6 +7,7 @@ import { GameAutomationsCard } from "../command/GameAutomationsCard";
 import { GameProjectsCard } from "../projects/GameProjectsCard";
 import { GameMusicCard } from "../music/GameMusicCard";
 import { BacklogControls } from "./BacklogControls";
+import { TrackingSwitch } from "./TrackingSwitch";
 import { useModuleEnabled } from "../../lib/modules";
 import {
   AlertTriangle,
@@ -184,10 +185,18 @@ function Profile({ game }: { game: Game }) {
             <dt>{t("Spielzeit")}</dt>
             <dd>{stats ? formatPlaytime(stats.totalSecs) : "—"}</dd>
             <dt>{t("Spielzeit-Erfassung")}</dt>
-            <dd className={untrackable ? "dc-warn-text" : undefined}>
-              {untrackable ? t("Nicht möglich – Installationsordner oder Prozessname fehlt") : t("Automatisch")}
+            <dd className={game.track && untrackable ? "dc-warn-text" : undefined}>
+              {!game.track
+                ? t("Ausgeschaltet")
+                : untrackable
+                  ? t("Nicht möglich – Installationsordner oder Prozessname fehlt")
+                  : t("Automatisch")}
             </dd>
           </dl>
+          <div className="dc-profile__track">
+            <TrackingSwitch game={game} totalSecs={stats?.totalSecs ?? 0} />
+            {!game.track && <p className="dc-text-secondary">{t("Für Programme, die keine Spiele sind (z. B. Wallpaper Engine). Starten kannst du sie trotzdem aus DARKCORE.")}</p>}
+          </div>
         </Card>
 
         <Card title={t("Backlog")} icon={<ListTodo />} className="dc-profile-grid__wide">

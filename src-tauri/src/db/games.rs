@@ -33,6 +33,10 @@ pub struct Game {
     /// Fortschritt in Prozent (selbst eingetragen)
     pub progress: Option<i64>,
     pub backlog_updated_at: Option<String>,
+    /// Spielzeit automatisch erfassen? (false = z. B. Wallpaper Engine, das kein Spiel ist)
+    pub track: bool,
+    /// ID beim Launcher (z. B. Steam-App-ID), falls importiert
+    pub external_id: Option<String>,
 }
 
 /// Was das Formular „Spiel hinzufügen/bearbeiten“ schickt.
@@ -133,7 +137,7 @@ fn normalize(mut input: GameInput) -> AppResult<GameInput> {
 
 const SELECT_GAME: &str = "SELECT id, name, description, cover_file, exe_path, launch_args, install_path,
     source, favorite, notes, created_at, updated_at, last_played_at, process_name,
-    backlog_status, progress, backlog_updated_at FROM games";
+    backlog_status, progress, backlog_updated_at, track, external_id FROM games";
 
 fn row_to_game(r: &Row) -> rusqlite::Result<Game> {
     Ok(Game {
@@ -155,6 +159,8 @@ fn row_to_game(r: &Row) -> rusqlite::Result<Game> {
         backlog_status: r.get(14)?,
         progress: r.get(15)?,
         backlog_updated_at: r.get(16)?,
+        track: r.get(17)?,
+        external_id: r.get(18)?,
     })
 }
 
@@ -368,6 +374,12 @@ pub fn set_backlog(db: &Database, id: i64, status: Option<&str>, progress: Optio
             params![status, progress, id],
         )
     })?;
+    expect_changed(n, id)
+}
+
+/// Spielzeit-Erfassung für ein Spiel ein-/ausschalten.
+pub fn set_track(db: &Database, id: i64, track: bool) -> AppResult<()> {
+    let n = db.with(|c| c.execute("UPDATE games SET track = ?1 WHERE id = ?2", params![track, id]))?;
     expect_changed(n, id)
 }
 
@@ -604,5 +616,16 @@ mod tests {
         set_backlog(&db, id, None, Some(50)).unwrap();
         let g = get(&db, id).unwrap();
         assert_eq!((g.backlog_status, g.progress), (None, None));
+    }
+
+    #[test]
+    fn tracking_is_on_by_default_and_can_be_switched_off() {
+        let db = Database::open_in_memory().unwrap();
+        let id = create(&db, input("Wallpaper Engine", &[])).unwrap();
+        assert!(get(&db, id).unwrap().track);
+        set_track(&db, id, false).unwrap();
+        assert!(!get(&db, id).unwrap().track);
+        assert!(!list(&db).unwrap()[0].track);
+        assert!(matches!(set_track(&db, 999, true), Err(AppError::NotFound(_))));
     }
 }

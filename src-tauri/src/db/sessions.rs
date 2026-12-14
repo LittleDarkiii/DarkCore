@@ -157,6 +157,12 @@ pub fn delete(db: &Database, id: i64) -> AppResult<()> {
     Ok(())
 }
 
+/// Alle Sitzungen eines Spiels löschen (z. B. nach versehentlicher Erfassung eines Programms).
+/// Gibt die Anzahl der gelöschten Sitzungen zurück.
+pub fn delete_for_game(db: &Database, game_id: i64) -> AppResult<usize> {
+    db.with(|c| c.execute("DELETE FROM play_sessions WHERE game_id = ?1", [game_id]))
+}
+
 // ── Lesen ────────────────────────────────────────────────────
 
 /// Sitzungsverlauf, neueste zuerst.
@@ -229,6 +235,19 @@ mod tests {
         start_tracked(&db, done, t("2026-11-20T18:00:00Z")).unwrap();
         assert_eq!(games::get(&db, planned).unwrap().backlog_status.as_deref(), Some("playing"));
         assert_eq!(games::get(&db, done).unwrap().backlog_status.as_deref(), Some("completed"));
+    }
+
+    #[test]
+    fn deletes_all_sessions_of_one_game() {
+        let db = Database::open_in_memory().unwrap();
+        let (a, b) = (game(&db), game(&db));
+        let now = t("2026-11-20T20:00:00Z");
+        add_manual(&db, a, t("2026-11-20T10:00:00Z"), 3600, "", now).unwrap();
+        add_manual(&db, a, t("2026-11-19T10:00:00Z"), 3600, "", now).unwrap();
+        add_manual(&db, b, t("2026-11-20T12:00:00Z"), 3600, "", now).unwrap();
+        assert_eq!(delete_for_game(&db, a).unwrap(), 2);
+        assert!(list(&db, Some(a), 10, 0).unwrap().is_empty());
+        assert_eq!(list(&db, Some(b), 10, 0).unwrap().len(), 1);
     }
 
     #[test]

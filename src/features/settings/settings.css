@@ -680,3 +680,19 @@
   font-size: var(--dc-text-sm);
   color: var(--dc-text-secondary);
 }
+
+/* Spielzeit-Erfassung: ausgenommene Spiele */
+.dc-tracking__excluded ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-2);
+  margin: var(--dc-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.dc-tracking__excluded li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dc-space-3);
+}

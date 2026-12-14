@@ -36,6 +36,10 @@ export interface Game {
   /** Fortschritt in Prozent (selbst eingetragen) */
   progress: number | null;
   backlogUpdatedAt: string | null;
+  /** Spielzeit automatisch erfassen? (aus = z. B. Wallpaper Engine) */
+  track: boolean;
+  /** ID beim Launcher (z. B. Steam-App-ID), falls importiert */
+  externalId: string | null;
 }
 
 export type BacklogStatus = "planned" | "playing" | "completed" | "dropped";

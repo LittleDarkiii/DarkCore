@@ -148,9 +148,11 @@ fn run(app: AppHandle, shared: Arc<Shared>) {
         let enabled = db::settings::get(&db, SETTING_ENABLED).ok().flatten().as_deref() != Some("0");
         let now = Utc::now();
 
+        // Spiele mit abgeschalteter Erfassung (z. B. Wallpaper Engine) gar nicht erst suchen
         let targets: Vec<GameTarget> = db::games::list(&db)
             .unwrap_or_default()
             .into_iter()
+            .filter(|g| g.track)
             .map(|g| GameTarget {
                 id: g.id,
                 exe_path: g.exe_path,

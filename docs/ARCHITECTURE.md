@@ -1,6 +1,6 @@
 # DARKCORE – Technische Architektur
 
-> Stand: Version 1.11.0 (Dezember 2026) · Dieses Dokument beschreibt, **wie** DARKCORE aufgebaut ist und **warum**.
+> Stand: Version 1.11.1 (Dezember 2026) · Dieses Dokument beschreibt, **wie** DARKCORE aufgebaut ist und **warum**.
 > Einzelentscheidungen mit Begründung stehen in [DECISIONS.md](DECISIONS.md).
 
 ---
@@ -120,7 +120,7 @@ DarkCore/
 │     ├─ i18n.rs             Sprache für Mitteilungen und Fehlermeldungen (tr!/trf!)
 │     ├─ error.rs            Einheitlicher Fehlertyp (Meldung in der aktiven Sprache)
 │     ├─ commands/           Ein Modul pro Bereich (games, stats, music, projects, feedback …)
-│     ├─ db/                 Verbindung, migrations/001–014, Repositories
+│     ├─ db/                 Verbindung, migrations/001–015, Repositories
 │     ├─ monitor/            Messung (sampler, gpu, temperature, processes) + Verlauf (recorder)
 │     ├─ tracker/            Spielzeit-Erkennung
 │     ├─ modules/            command/ (Engine, Auslöser), watchdog/, music/
@@ -141,13 +141,13 @@ DarkCore/
 
 ## 4. Datenmodell (SQLite)
 
-Migrationen `001`–`014` (`src-tauri/src/db/migrations/`) legen die Tabellen an; bestehende Daten bleiben bei Updates erhalten.
+Migrationen `001`–`015` (`src-tauri/src/db/migrations/`) legen die Tabellen an; bestehende Daten bleiben bei Updates erhalten.
 
 | Tabelle | Inhalt |
 |---|---|
 | `meta` | Schema-Version |
 | `settings` | Schlüssel/Wert-Einstellungen (Name, Sprache, Design, Module, Dashboard-Layout …) |
-| `games`, `categories`, `game_categories`, `game_settings` | Bibliothek inkl. Backlog-Status und Fortschritt, Kategorien (n:m), persönliche Einstellungen je Spiel |
+| `games`, `categories`, `game_categories`, `game_settings` | Bibliothek inkl. Backlog-Status, Fortschritt und Erfassung an/aus, Kategorien (n:m), persönliche Einstellungen je Spiel |
 | `play_sessions` | Spielzeit: Start, Ende, Dauer, Quelle (`tracked`/`manual`), Notiz |
 | `perf_samples`, `perf_hourly` | Hardware-Verlauf: Minutenwerte 30 Tage, danach Stundenwerte 365 Tage (D-049) |
 | `notes`, `shortcuts` | Notizblock, eigene Schnellzugriffe |

@@ -155,6 +155,8 @@ export const api = {
   deleteGame: (id: number) => invoke<void>("delete_game", { id }),
   setGameFavorite: (id: number, favorite: boolean) => invoke<void>("set_game_favorite", { id, favorite }),
   setGameNotes: (id: number, notes: string) => invoke<void>("set_game_notes", { id, notes }),
+  setGameTracking: (id: number, track: boolean, deleteSessions: boolean) =>
+    invoke<number>("set_game_tracking", { id, track, deleteSessions }),
   setGameBacklog: (id: number, status: BacklogStatus | null, progress: number | null) =>
     invoke<void>("set_game_backlog", { id, status, progress }),
   getGameSettings: (id: number) => invoke<GameSetting[]>("get_game_settings", { id }),

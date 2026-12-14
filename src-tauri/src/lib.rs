@@ -191,6 +191,7 @@ pub fn run() {
             commands::games::set_game_favorite,
             commands::games::set_game_notes,
             commands::games::set_game_backlog,
+            commands::games::set_game_tracking,
             commands::games::get_game_settings,
             commands::games::set_game_settings,
             commands::games::launch_game,

@@ -28,6 +28,7 @@ import { ManualSessionDialog } from "./ManualSessionDialog";
 import { PlaytimeChart } from "./PlaytimeChart";
 import { RunningNow } from "./RunningNow";
 import { GoalsCard } from "./GoalsCard";
+import { SuspectHint } from "./SuspectHint";
 import "./statistics.css";
 import { t, tj, tp } from "../../lib/i18n";
 
@@ -106,6 +107,7 @@ function TrackingInfo() {
 function StatsContent({ stats }: { stats: Stats }) {
   return (
     <div className="dc-stats">
+      <SuspectHint stats={stats} />
       <div className="dc-stats__tiles">
         <Tile label={t("Gesamt")} value={formatPlaytime(stats.totalSecs)} sub={t("{sessionCount} Sitzungen an {daysPlayed} Tagen", { sessionCount: stats.sessionCount, daysPlayed: stats.daysPlayed })} />
         <Tile label={t("Heute")} value={formatPlaytime(stats.todaySecs)} />

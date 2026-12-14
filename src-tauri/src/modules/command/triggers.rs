@@ -139,6 +139,8 @@ mod tests {
             backlog_status: None,
             progress: None,
             backlog_updated_at: None,
+            track: true,
+            external_id: None,
         }
     }
 

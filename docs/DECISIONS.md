@@ -578,6 +578,17 @@ Monate ab der ersten Musik (`music_stats.monthly`). Das Säulendiagramm kürzt B
   Pfad; der Name aus der Bibliothek (importiertes Steam-Spiel oder am Startpfad erkannt), sonst aus Steams appmanifest.
 - **Bewusst weggelassen:** Savegame-Backup – Speicherorte sind je Spiel verschieden, das Risiko für echte Spielstände zu hoch.
 
+### D-078 · Spielzeit-Erfassung pro Spiel abschaltbar (1.11.1)
+- **Problem:** Programme, die über Steam laufen, aber keine Spiele sind (z. B. Wallpaper Engine), liefen den ganzen Tag
+  und machten die Statistik unbrauchbar (ein Nutzer hatte über 500 Stunden „Spielzeit“).
+- **Entscheidung:** Migration 015 (`games.track`, Standard 1). Jedes Spiel wird weiter von Anfang an erfasst; im Spielprofil
+  lässt sich die Erfassung je Spiel abschalten. Beim Abschalten fragt DARKCORE, ob die bisherige Zeit gelöscht werden soll
+  (`set_game_tracking`, `sessions::delete_for_game`). Der Tracker sucht nur Spiele mit `track = 1`.
+- **Hinweis statt Automatik:** Die Statistik zeigt verdächtige Einträge – bekannte Programme (Steam-App-ID oder Name,
+  `games/tracking.ts`) oder Ø-Sitzung ≥ 6 Std. bei ≥ 24 Std. gesamt. Abschalten entscheidet der Nutzer; „Ist ein Spiel“
+  blendet den Hinweis aus (`tracking.notSuspicious`). Ausgenommene Spiele stehen unter Einstellungen → Spielzeit-Erfassung.
+- Der Scanner importiert solche Programme weiterhin, damit man sie aus DARKCORE starten kann.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.
