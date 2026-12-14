@@ -25,3 +25,31 @@ pub fn app_info(app: tauri::AppHandle, db: State<'_, Database>) -> AppResult<App
         platform: format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
     })
 }
+
+// ── Fenster (Mini-Modus, Hauptfenster) ───────────────────────
+
+/// Mini-Modus ein/aus. Gibt zurück, ob er jetzt offen ist.
+/// Muss `async` sein: Ein synchroner Command liefe im Haupt-Thread, und das Erstellen eines Fensters würde
+/// unter Windows dann die ganze App blockieren.
+#[tauri::command]
+pub async fn mini_toggle(app: tauri::AppHandle) -> AppResult<bool> {
+    crate::app_window::toggle_mini(&app).map_err(|e| crate::error::AppError::Internal(e.to_string()))
+}
+
+#[tauri::command]
+pub async fn mini_close(app: tauri::AppHandle) {
+    crate::app_window::close_mini(&app);
+}
+
+/// Ist der Mini-Modus gerade offen?
+#[tauri::command]
+pub fn mini_is_open(app: tauri::AppHandle) -> bool {
+    use tauri::Manager;
+    app.get_webview_window(crate::app_window::MINI).is_some()
+}
+
+/// Hauptfenster nach vorn holen (z. B. aus dem Mini-Fenster)
+#[tauri::command]
+pub fn show_main_window(app: tauri::AppHandle) {
+    crate::app_window::show_main(&app);
+}

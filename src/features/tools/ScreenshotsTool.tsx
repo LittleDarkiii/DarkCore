@@ -1,12 +1,12 @@
 // Screenshot-Verwaltung: neueste Screenshots aus Windows, Xbox Game Bar, Steam und eigenen Ordnern.
 import { useCallback, useEffect, useState } from "react";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
-import { ChevronLeft, ChevronRight, ExternalLink, FolderOpen, FolderPlus, Image, RefreshCw, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, FolderOpen, FolderPlus, Gamepad2, Image, RefreshCw, X } from "lucide-react";
 import { Button, Card, EmptyState, Modal } from "../../components/ui";
 import { api, fileUrl, isTauri } from "../../lib/api";
 import { errorText, formatBytes, formatDateTime } from "../../lib/format";
 import { toast } from "../../lib/store/toasts";
-import type { Screenshot, ScreenshotSource } from "../../lib/types";
+import type { Screenshot, ScreenshotGame, ScreenshotSource } from "../../lib/types";
 import { t } from "../../lib/i18n";
 
 const PAGE = 48;
@@ -14,6 +14,8 @@ const PAGE = 48;
 export function ScreenshotsTool() {
   const [sources, setSources] = useState<ScreenshotSource[]>([]);
   const [filter, setFilter] = useState<string | null>(null);
+  const [app, setApp] = useState<number | null>(null);
+  const [games, setGames] = useState<ScreenshotGame[]>([]);
   const [shots, setShots] = useState<Screenshot[] | null>(null);
   const [limit, setLimit] = useState(PAGE);
   const [viewing, setViewing] = useState<number | null>(null);
@@ -21,17 +23,23 @@ export function ScreenshotsTool() {
   const load = useCallback(async () => {
     if (!isTauri()) return;
     try {
-      const [src, list] = await Promise.all([api.screenshotSources(), api.listScreenshots(filter ?? undefined, limit + 1)]);
+      const [src, list] = await Promise.all([api.screenshotSources(), api.listScreenshots(filter ?? undefined, limit + 1, app ?? undefined)]);
       setSources(src);
       setShots(list);
     } catch (e) {
       toast.error(errorText(e));
     }
-  }, [filter, limit]);
+  }, [filter, limit, app]);
+
+  // Steam-Spiele für den Spielfilter (nur beim Öffnen und Aktualisieren – der Ordner kann groß sein)
+  const loadGames = useCallback(() => {
+    if (isTauri()) api.screenshotGames().then(setGames).catch(() => setGames([]));
+  }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
+  useEffect(() => loadGames(), [loadGames]);
 
   async function addFolder() {
     const path = await openDialog({ title: t("Screenshot-Ordner hinzufügen"), directory: true, multiple: false });
@@ -63,7 +71,14 @@ export function ScreenshotsTool() {
       className="dc-tools__shots"
       action={
         <div className="dc-row-gap">
-          <button className="dc-iconbtn" title={t("Aktualisieren")} onClick={() => void load()}>
+          <button
+            className="dc-iconbtn"
+            title={t("Aktualisieren")}
+            onClick={() => {
+              void load();
+              loadGames();
+            }}
+          >
             <RefreshCw />
           </button>
           <Button size="sm" variant="secondary" icon={<FolderPlus />} onClick={() => void addFolder()} disabled={!isTauri()}>
@@ -72,7 +87,13 @@ export function ScreenshotsTool() {
       }
     >
       <div className="dc-shots__filters">
-        <button className={filter == null ? "dc-filterbtn is-on" : "dc-filterbtn"} onClick={() => setFilter(null)}>
+        <button
+          className={filter == null ? "dc-filterbtn is-on" : "dc-filterbtn"}
+          onClick={() => {
+            setFilter(null);
+            setLimit(PAGE);
+          }}
+        >
           {t("Alle")}</button>
         {sources.map((s) => (
           <span key={s.id} className="dc-shots__source">
@@ -82,6 +103,8 @@ export function ScreenshotsTool() {
               onClick={() => {
                 setFilter(s.id);
                 setLimit(PAGE);
+                // Spielfilter gibt es nur für Steam
+                if (s.kind !== "steam") setApp(null);
               }}
             >
               {s.name}
@@ -93,6 +116,27 @@ export function ScreenshotsTool() {
             )}
           </span>
         ))}
+        {games.length > 0 && (filter == null || sources.find((s) => s.id === filter)?.kind === "steam") && (
+          <label className="dc-shots__game" title={t("Nur Steam-Screenshots (F12) sind einem Spiel zugeordnet")}>
+            <Gamepad2 />
+            <select
+              className="dc-input"
+              value={app ?? ""}
+              aria-label={t("Spiel")}
+              onChange={(e) => {
+                setApp(e.target.value ? Number(e.target.value) : null);
+                setLimit(PAGE);
+              }}
+            >
+              <option value="">{t("Alle Spiele")}</option>
+              {games.map((g) => (
+                <option key={g.appId} value={g.appId}>
+                  {g.name} ({g.count})
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
 
       {shots && visible.length === 0 ? (

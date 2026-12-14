@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { GameAutomationsCard } from "../command/GameAutomationsCard";
 import { GameProjectsCard } from "../projects/GameProjectsCard";
 import { GameMusicCard } from "../music/GameMusicCard";
+import { BacklogControls } from "./BacklogControls";
 import { useModuleEnabled } from "../../lib/modules";
 import {
   AlertTriangle,
@@ -14,6 +15,7 @@ import {
   FileText,
   FolderOpen,
   Info,
+  ListTodo,
   NotebookPen,
   Pencil,
   Play,
@@ -186,6 +188,11 @@ function Profile({ game }: { game: Game }) {
               {untrackable ? t("Nicht möglich – Installationsordner oder Prozessname fehlt") : t("Automatisch")}
             </dd>
           </dl>
+        </Card>
+
+        <Card title={t("Backlog")} icon={<ListTodo />} className="dc-profile-grid__wide">
+          <BacklogControls game={game} />
+          {!game.backlogStatus && <p className="dc-text-secondary dc-backlogctl__hint">{t("Nicht im Backlog. Wähle einen Status, um Fortschritt zu verfolgen.")}</p>}
         </Card>
 
         <NotesCard game={game} />

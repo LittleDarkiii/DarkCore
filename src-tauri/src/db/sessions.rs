@@ -71,6 +71,12 @@ pub fn start_tracked(db: &Database, game_id: i64, started_at: DateTime<Utc>) -> 
              WHERE id = ?2 AND (last_played_at IS NULL OR last_played_at < ?1)",
             params![start, game_id],
         )?;
+        // Backlog: „Will ich spielen“ wird beim ersten Start automatisch zu „Angefangen“
+        tx.execute(
+            "UPDATE games SET backlog_status = 'playing', backlog_updated_at = ?1
+             WHERE id = ?2 AND backlog_status = 'planned'",
+            params![start, game_id],
+        )?;
         tx.commit()?;
         Ok(id)
     })
@@ -211,6 +217,18 @@ mod tests {
         assert_eq!(s.source, "tracked");
         assert_eq!(s.ended_at, "2026-11-20T19:00:00Z");
         assert_eq!(games::get(&db, g).unwrap().last_played_at.as_deref(), Some("2026-11-20T18:00:00Z"));
+    }
+
+    #[test]
+    fn starting_a_planned_game_moves_it_to_playing() {
+        let db = Database::open_in_memory().unwrap();
+        let (planned, done) = (game(&db), game(&db));
+        games::set_backlog(&db, planned, Some("planned"), None).unwrap();
+        games::set_backlog(&db, done, Some("completed"), None).unwrap();
+        start_tracked(&db, planned, t("2026-11-20T18:00:00Z")).unwrap();
+        start_tracked(&db, done, t("2026-11-20T18:00:00Z")).unwrap();
+        assert_eq!(games::get(&db, planned).unwrap().backlog_status.as_deref(), Some("playing"));
+        assert_eq!(games::get(&db, done).unwrap().backlog_status.as_deref(), Some("completed"));
     }
 
     #[test]

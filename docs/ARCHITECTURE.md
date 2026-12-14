@@ -1,6 +1,6 @@
 # DARKCORE – Technische Architektur
 
-> Stand: Version 1.10.0 (Dezember 2026) · Dieses Dokument beschreibt, **wie** DARKCORE aufgebaut ist und **warum**.
+> Stand: Version 1.11.0 (Dezember 2026) · Dieses Dokument beschreibt, **wie** DARKCORE aufgebaut ist und **warum**.
 > Einzelentscheidungen mit Begründung stehen in [DECISIONS.md](DECISIONS.md).
 
 ---
@@ -86,7 +86,7 @@ DarkCore/
 ├─ docs/                     Architektur, Entscheidungen, Roadmap, Release, Testbericht, COMMAND, Projekte
 ├─ scripts/release.ps1       Bauen, signieren, latest.json erzeugen, Release veröffentlichen
 ├─ src/                      FRONTEND
-│  ├─ main.tsx               Einstiegspunkt
+│  ├─ main.tsx               Einstiegspunkt (Hauptfenster → App, Fenster „mini“ → MiniApp)
 │  ├─ app/                   App-Rahmen, Router, zentrale Navigationsliste (navigation.ts)
 │  ├─ components/
 │  │  ├─ ui/                 Designsystem (Button, Card, Field, Modal, Toggle, Toaster, ErrorBoundary …)
@@ -94,8 +94,8 @@ DarkCore/
 │  │  └─ charts/             SVG-Diagramme (Säulen, Linien, Anzeigen)
 │  ├─ features/              Ein Ordner pro Bereich
 │  │  ├─ dashboard/          Startseite, Widgets (widgets/registry.tsx), Hintergrundbild
-│  │  ├─ games/              My Games, Game Profile, Spiele-Scanner, Cover-Suche
-│  │  ├─ statistics/         Spielzeit-Auswertungen, Historie, Sitzungen
+│  │  ├─ games/              My Games, Backlog, Game Profile, Spiele-Scanner, Cover-Suche
+│  │  ├─ statistics/         Spielzeit-Auswertungen, Ziele & Serien, Historie, Sitzungen
 │  │  ├─ launchers/          Launcher-Übersicht
 │  │  ├─ monitor/            PC Monitor, Prozesse
 │  │  ├─ performance/        Hardware-Verläufe
@@ -105,7 +105,9 @@ DarkCore/
 │  │  ├─ watchdog/           Modul Systemwächter
 │  │  ├─ music/              Modul Musik
 │  │  ├─ customization/      Designs, Akzentfarben, Schriften, Widgets, Seitenleiste
-│  │  ├─ settings/           Einstellungen inkl. Backups, Updates, Feedback
+│  │  ├─ settings/           Einstellungen inkl. Hintergrund/Mini-Modus, Backups, Updates, Feedback
+│  │  ├─ mini/               Mini-Modus (eigenes kleines Fenster)
+│  │  ├─ palette/            Command Palette (Strg+K)
 │  │  └─ coming-soon/        Platzhalter für noch nicht gebaute Bereiche
 │  ├─ lib/                   api.ts, types.ts, i18n.ts, format.ts, theme.ts, fonts.ts, store/ (Zustand), hooks/
 │  ├─ locales/en.json        Englische Übersetzungen (Deutsch steht im Code)
@@ -118,7 +120,7 @@ DarkCore/
 │     ├─ i18n.rs             Sprache für Mitteilungen und Fehlermeldungen (tr!/trf!)
 │     ├─ error.rs            Einheitlicher Fehlertyp (Meldung in der aktiven Sprache)
 │     ├─ commands/           Ein Modul pro Bereich (games, stats, music, projects, feedback …)
-│     ├─ db/                 Verbindung, migrations/001–013, Repositories
+│     ├─ db/                 Verbindung, migrations/001–014, Repositories
 │     ├─ monitor/            Messung (sampler, gpu, temperature, processes) + Verlauf (recorder)
 │     ├─ tracker/            Spielzeit-Erkennung
 │     ├─ modules/            command/ (Engine, Auslöser), watchdog/, music/
@@ -126,6 +128,7 @@ DarkCore/
 │     ├─ covers.rs, cover_protocol.rs   Cover-Suche und Bild-Kanal dccover://
 │     ├─ launcher.rs, launchers.rs      Spiele/Launcher/Dateien starten, Launcher erkennen
 │     ├─ notify.rs, events.rs, timer.rs, sound.rs   Mitteilungen, interne Ereignisse, Timer, Töne
+│     ├─ app_window.rs       Tray-Symbol, Schließen = Hintergrund, Mini-Fenster
 │     ├─ backup.rs, power.rs, screenshots.rs, stats.rs, paths.rs
 ├─ website/                  Website (statisch, Deutsch + /en/) mit Vercel-Funktionen api/download, api/release, api/feedback
 └─ cover-service/            Eigener Cover-Dienst (Vercel) vor SteamGridDB, Schlüssel nur als Umgebungsvariable
@@ -138,13 +141,13 @@ DarkCore/
 
 ## 4. Datenmodell (SQLite)
 
-Migrationen `001`–`013` (`src-tauri/src/db/migrations/`) legen die Tabellen an; bestehende Daten bleiben bei Updates erhalten.
+Migrationen `001`–`014` (`src-tauri/src/db/migrations/`) legen die Tabellen an; bestehende Daten bleiben bei Updates erhalten.
 
 | Tabelle | Inhalt |
 |---|---|
 | `meta` | Schema-Version |
 | `settings` | Schlüssel/Wert-Einstellungen (Name, Sprache, Design, Module, Dashboard-Layout …) |
-| `games`, `categories`, `game_categories`, `game_settings` | Bibliothek, Kategorien (n:m), persönliche Einstellungen je Spiel |
+| `games`, `categories`, `game_categories`, `game_settings` | Bibliothek inkl. Backlog-Status und Fortschritt, Kategorien (n:m), persönliche Einstellungen je Spiel |
 | `play_sessions` | Spielzeit: Start, Ende, Dauer, Quelle (`tracked`/`manual`), Notiz |
 | `perf_samples`, `perf_hourly` | Hardware-Verlauf: Minutenwerte 30 Tage, danach Stundenwerte 365 Tage (D-049) |
 | `notes`, `shortcuts` | Notizblock, eigene Schnellzugriffe |
@@ -163,7 +166,9 @@ Spielzeit wird **nie** fest gespeichert, sondern immer aus `play_sessions` berec
 
 1. **Hardware-Abfrage nur bei Bedarf:** Live-Messung (1×/s) nur, wenn eine Seite oder ein Widget sie zeigt; sonst nur die
    Verlaufsaufzeichnung (1×/5 s, abschaltbar). Der Systemwächter nutzt dieselben Messwerte.
-2. **Energiesparmodus:** Minimiert wird die Oberfläche eingefroren (`power.rs`).
+2. **Energiesparmodus:** Minimiert oder in den Infobereich ausgeblendet wird die Oberfläche eingefroren (`power.rs`).
+   Das ✕ blendet nur aus (abschaltbar, D-075) – Erfassung und Verlauf laufen im Backend weiter.
+   Der Mini-Modus misst Hardware nur, wenn ein Hardware-Wert gewählt ist (D-076).
 3. **Spielzeit-Tracker** prüft die Prozessliste alle 15 Sekunden, nur auf Spiele aus der Bibliothek.
 4. **Module** laufen nur, wenn sie eingeschaltet sind (`ModuleManager`); Musik fragt alle 5 Sekunden ab.
 5. **Verläufe werden verdichtet** (Minuten- und Stundenwerte), damit die Datenbank klein bleibt.

@@ -3,6 +3,7 @@
 // Zuerst: tr!/trf! sind danach in allen Modulen verfügbar
 #[macro_use]
 mod i18n;
+mod app_window;
 mod backup;
 mod commands;
 mod cover_protocol;
@@ -32,11 +33,7 @@ pub fn run() {
     tauri::Builder::default()
         // Muss als erstes Plugin registriert werden: Ein zweiter Start öffnet nur das vorhandene Fenster.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.unminimize();
-                let _ = window.show();
-                let _ = window.set_focus();
-            }
+            app_window::show_main(app);
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
@@ -80,6 +77,8 @@ pub fn run() {
 
             app.manage(database);
             app.manage(paths);
+            // Symbol im Infobereich; Schließen blendet DARKCORE nur aus (abschaltbar)
+            app_window::install(app.handle())?;
             app.manage(commands::system::StartupInfo { restored });
             // Ereignis-Leitung und Mitteilungen zuerst – Tracker und Timer melden dorthin.
             app.manage(events::EventBus::default());
@@ -114,6 +113,10 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app::app_info,
+            commands::app::mini_toggle,
+            commands::app::mini_close,
+            commands::app::mini_is_open,
+            commands::app::show_main_window,
             commands::system::was_restored,
             commands::system::restart_app,
             commands::system::list_backups,
@@ -187,6 +190,7 @@ pub fn run() {
             commands::games::delete_game,
             commands::games::set_game_favorite,
             commands::games::set_game_notes,
+            commands::games::set_game_backlog,
             commands::games::get_game_settings,
             commands::games::set_game_settings,
             commands::games::launch_game,
@@ -249,6 +253,7 @@ pub fn run() {
             commands::tools::cancel_timer,
             commands::tools::screenshot_sources,
             commands::tools::list_screenshots,
+            commands::tools::screenshot_games,
             commands::tools::open_screenshot,
             commands::tools::reveal_screenshot,
             commands::tools::add_screenshot_folder,

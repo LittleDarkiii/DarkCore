@@ -5,7 +5,7 @@ use crate::db::shortcuts::{self, Shortcut, ShortcutInput};
 use crate::db::{self, Database};
 use crate::error::{AppError, AppResult};
 use crate::launcher;
-use crate::screenshots::{self, Screenshot, ScreenshotSource, SETTING_FOLDERS};
+use crate::screenshots::{self, Screenshot, ScreenshotGame, ScreenshotSource, SETTING_FOLDERS};
 use crate::timer::{TimerInfo, TimerService};
 use std::path::Path;
 use tauri::{AppHandle, Manager, State};
@@ -138,7 +138,12 @@ pub fn screenshot_sources(db: State<'_, Database>) -> Vec<ScreenshotSource> {
 }
 
 #[tauri::command]
-pub async fn list_screenshots(app: AppHandle, source_id: Option<String>, limit: Option<usize>) -> AppResult<Vec<Screenshot>> {
+pub async fn list_screenshots(
+    app: AppHandle,
+    source_id: Option<String>,
+    app_id: Option<u32>,
+    limit: Option<usize>,
+) -> AppResult<Vec<Screenshot>> {
     tauri::async_runtime::spawn_blocking(move || {
         let db = app.state::<Database>();
         let sources = all_sources(&db);
@@ -147,7 +152,33 @@ pub async fn list_screenshots(app: AppHandle, source_id: Option<String>, limit: 
         for s in &sources {
             let _ = scope.allow_directory(&s.path, true);
         }
-        Ok(screenshots::list(&sources, source_id.as_deref(), limit.unwrap_or(120).min(500)))
+        Ok(screenshots::list(&sources, source_id.as_deref(), app_id, limit.unwrap_or(120).min(500)))
+    })
+    .await
+    .map_err(|e| AppError::Internal(e.to_string()))?
+}
+
+/// Steam-Spiele mit Screenshots (für den Spielfilter). Namen aus der Bibliothek, sonst von Steam.
+#[tauri::command]
+pub async fn screenshot_games(app: AppHandle) -> AppResult<Vec<ScreenshotGame>> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let db = app.state::<Database>();
+        let sources = all_sources(&db);
+        // Spiele der Bibliothek mit Steam-ID (importiert oder am Startpfad erkannt)
+        let mut library: std::collections::HashMap<u32, (String, i64)> = std::collections::HashMap::new();
+        for g in db::games::list(&db)? {
+            let id = db::games::steam_id(&db, g.id)?
+                .and_then(|id| id.parse().ok())
+                .or_else(|| crate::covers::detect_steam_app_id(&g.exe_path));
+            if let Some(id) = id {
+                library.entry(id).or_insert((g.name, g.id));
+            }
+        }
+        let steam = crate::scanner::steam_app_names();
+        Ok(screenshots::steam_games(&sources, |id| match library.get(&id) {
+            Some((name, gid)) => (Some(name.clone()), Some(*gid)),
+            None => (steam.get(&id).cloned(), None),
+        }))
     })
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?

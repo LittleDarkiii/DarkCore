@@ -502,3 +502,19 @@
   .dc-notes { grid-template-columns: 1fr; }
   .dc-notes__list { border-right: none; padding-right: 0; max-height: 180px; }
 }
+.dc-shots__game {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dc-space-2);
+  margin-left: auto;
+  color: var(--dc-text-muted);
+}
+.dc-shots__game svg {
+  width: 16px;
+  height: 16px;
+}
+.dc-shots__game select {
+  height: 30px;
+  max-width: 260px;
+  font-size: var(--dc-text-sm);
+}

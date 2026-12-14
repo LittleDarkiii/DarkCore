@@ -520,3 +520,110 @@
 .dc-breakdown__cover .dc-cover--fallback span {
   font-size: 18px;
 }
+
+/* ── Ziele & Serien ──────────────────────────────────────── */
+.dc-goals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-4);
+}
+.dc-goals.is-compact {
+  gap: var(--dc-space-3);
+}
+.dc-goals__streak {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-3);
+}
+.dc-goals__streak > svg {
+  width: 28px;
+  height: 28px;
+  color: var(--dc-accent);
+  flex-shrink: 0;
+}
+.dc-goals__streak div {
+  display: flex;
+  flex-direction: column;
+}
+.dc-goals__streak b {
+  font-family: var(--dc-font-display);
+  font-size: var(--dc-text-lg);
+}
+.dc-goals__streak span {
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-muted);
+}
+.dc-goals__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--dc-space-3);
+  margin: 0;
+  font-size: var(--dc-text-sm);
+  color: var(--dc-text-secondary);
+}
+.dc-goal {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dc-goal__head,
+.dc-goal__foot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--dc-space-2);
+  font-size: var(--dc-text-sm);
+}
+.dc-goal__head span {
+  color: var(--dc-text-secondary);
+}
+.dc-goal__head small {
+  font-weight: 400;
+  color: var(--dc-text-muted);
+}
+.dc-goal__foot {
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-muted);
+}
+.dc-goal__bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--dc-bg-elevated);
+  overflow: hidden;
+}
+.dc-goal__bar span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--dc-accent);
+  transition: width var(--dc-dur) var(--dc-ease);
+}
+.dc-goal.is-met .dc-goal__bar span {
+  background: var(--dc-success);
+}
+.dc-goal.is-met .dc-goal__foot span:first-child {
+  color: var(--dc-success);
+}
+.dc-goal.is-over .dc-goal__bar span {
+  background: var(--dc-warning);
+}
+.dc-goal.is-over .dc-goal__foot span:first-child {
+  color: var(--dc-warning);
+}
+.dc-goals__edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-3);
+}
+.dc-goals__edit label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--dc-text-sm);
+  color: var(--dc-text-secondary);
+}
+.dc-goalswidget {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}

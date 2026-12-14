@@ -31,7 +31,14 @@ export interface Game {
   updatedAt: string;
   lastPlayedAt: string | null;
   categories: string[];
+  /** Backlog: null = nicht im Backlog */
+  backlogStatus: BacklogStatus | null;
+  /** Fortschritt in Prozent (selbst eingetragen) */
+  progress: number | null;
+  backlogUpdatedAt: string | null;
 }
+
+export type BacklogStatus = "planned" | "playing" | "completed" | "dropped";
 
 export interface GameInput {
   name: string;
@@ -210,6 +217,17 @@ export interface Screenshot {
   sourceId: string;
   modified: number;
   size: number;
+  /** Steam-Spiel des Screenshots (nur Steam-Ordner) */
+  appId: number | null;
+}
+
+/** Steam-Spiel mit Screenshots (Spielfilter) */
+export interface ScreenshotGame {
+  appId: number;
+  name: string;
+  gameId: number | null;
+  count: number;
+  newest: number;
 }
 
 // ── Performance Center ──

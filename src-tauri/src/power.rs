@@ -12,7 +12,6 @@
 //! Backend und sind davon nicht betroffen.
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
 use tauri::{WebviewWindow, WindowEvent};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2_19, ICoreWebView2_3, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
@@ -46,18 +45,24 @@ fn set_background(window: &WebviewWindow, background: bool) {
     });
 }
 
-/// Schaltet beim Minimieren/Wiederherstellen automatisch zwischen Energiespar- und Normalmodus um.
+/// Ist die Oberfläche gerade im Energiesparmodus?
+static IN_BACKGROUND: AtomicBool = AtomicBool::new(false);
+
+/// Energiesparmodus ein-/ausschalten (nur bei echtem Wechsel).
+pub fn set(window: &WebviewWindow, background: bool) {
+    if IN_BACKGROUND.swap(background, Ordering::Relaxed) != background {
+        set_background(window, background);
+    }
+}
+
+/// Schaltet beim Minimieren/Ausblenden (Tray) und Wiederherstellen automatisch um.
 pub fn install(window: WebviewWindow) {
-    let in_background = Arc::new(AtomicBool::new(false));
     let w = window.clone();
     window.on_window_event(move |event| {
         if !matches!(event, WindowEvent::Resized(_) | WindowEvent::Focused(_)) {
             return;
         }
-        let minimized = w.is_minimized().unwrap_or(false);
-        // Nur bei echtem Wechsel umschalten
-        if in_background.swap(minimized, Ordering::Relaxed) != minimized {
-            set_background(&w, minimized);
-        }
+        let hidden = w.is_minimized().unwrap_or(false) || !w.is_visible().unwrap_or(true);
+        set(&w, hidden);
     });
 }

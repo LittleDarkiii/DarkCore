@@ -10,11 +10,13 @@ import { FeedbackCard } from "./FeedbackCard";
 import { DatabaseCard, GeneralCard, StartupCard } from "./SystemCards";
 import { TrackingCard } from "./TrackingCard";
 import { UpdateCard } from "./UpdateCard";
+import { WindowCard } from "./WindowCard";
 import "./settings.css";
 import { t } from "../../lib/i18n";
 
 const SECTIONS = [
   { id: "set-general", label: t("Allgemein") },
+  { id: "set-window", label: t("Mini-Modus") },
   { id: "set-modules", label: t("Module") },
   { id: "set-notify", label: t("Mitteilungen") },
   { id: "set-data", label: t("Spielzeit & Cover") },
@@ -42,6 +44,8 @@ export function SettingsPage() {
         <div id="set-general" className="dc-settings__anchor" />
         <GeneralCard />
         <StartupCard />
+        <div id="set-window" className="dc-settings__anchor" />
+        <WindowCard className="dc-settings__wide" />
         <div id="set-modules" className="dc-settings__anchor" />
         <ModulesCard />
         <TemperatureCard />

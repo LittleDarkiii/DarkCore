@@ -1,0 +1,317 @@
+/* Mini-Modus: kleines Fenster immer im Vordergrund.
+   Das Fenster selbst ist durchsichtig; .dc-mini malt den Hintergrund mit der gewählten Deckkraft. */
+.dc-mini {
+  --dc-mini-alpha: 100%;
+  --dc-mini-fs: 13px;
+  --dc-mini-gap: 6px;
+  --dc-mini-pad: 10px;
+  --dc-mini-clock: 22px;
+  display: flex;
+  flex-direction: column;
+  background: color-mix(in srgb, var(--dc-bg-primary) var(--dc-mini-alpha), transparent);
+  border: 1px solid color-mix(in srgb, var(--dc-border-strong) var(--dc-mini-alpha), transparent);
+  font-size: var(--dc-mini-fs);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+.dc-mini.is-s {
+  --dc-mini-fs: 11.5px;
+  --dc-mini-gap: 4px;
+  --dc-mini-pad: 8px;
+  --dc-mini-clock: 18px;
+}
+.dc-mini.is-l {
+  --dc-mini-fs: 15px;
+  --dc-mini-gap: 8px;
+  --dc-mini-pad: 12px;
+  --dc-mini-clock: 28px;
+}
+
+/* Kopfleiste */
+.dc-mini__bar {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding-left: var(--dc-mini-pad);
+  background: color-mix(in srgb, var(--dc-bg-secondary) var(--dc-mini-alpha), transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--dc-border) var(--dc-mini-alpha), transparent);
+}
+.dc-mini__brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  height: 100%;
+  font-family: var(--dc-font-display);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  color: var(--dc-text-secondary);
+}
+.dc-mini__brand b {
+  color: var(--dc-accent);
+  font-weight: 700;
+}
+.dc-mini__lock {
+  width: 11px;
+  height: 11px;
+  color: var(--dc-text-muted);
+}
+.dc-mini__bar button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--dc-text-muted);
+  cursor: pointer;
+}
+.dc-mini__bar button:hover {
+  background: var(--dc-bg-elevated);
+  color: var(--dc-text-primary);
+}
+.dc-mini__bar button:last-child:hover {
+  background: var(--dc-accent);
+  color: var(--dc-on-accent);
+}
+.dc-mini__bar svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 1.8;
+}
+/* Ohne Kopfleiste: schmale Griffleiste zum Verschieben */
+.dc-mini__grip {
+  height: 8px;
+  cursor: move;
+  background: transparent;
+}
+.dc-mini__grip:hover {
+  background: color-mix(in srgb, var(--dc-accent) 35%, transparent);
+}
+
+/* Inhalt */
+.dc-mini__items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-mini-gap);
+  padding: var(--dc-mini-pad);
+}
+.dc-mini__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-mini-gap);
+}
+.dc-mini__empty {
+  margin: 0;
+  padding: var(--dc-mini-pad);
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-secondary);
+}
+
+.dc-mini__clock {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--dc-space-2);
+  padding-bottom: 4px;
+  border-bottom: 1px solid color-mix(in srgb, var(--dc-border) var(--dc-mini-alpha), transparent);
+}
+.dc-mini__time {
+  font-family: var(--dc-font-display);
+  font-size: var(--dc-mini-clock);
+  font-weight: 700;
+  line-height: 1.1;
+}
+.dc-mini__date {
+  font-size: 0.85em;
+  color: var(--dc-text-muted);
+}
+
+.dc-mini__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--dc-space-2);
+}
+.dc-mini__label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dc-text-secondary);
+}
+.dc-mini__value {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dc-mini__row.is-muted .dc-mini__value {
+  font-weight: 400;
+  color: var(--dc-text-muted);
+}
+.dc-mini__row.is-strong .dc-mini__label {
+  color: var(--dc-text-primary);
+}
+.dc-mini__row.is-strong .dc-mini__value {
+  color: var(--dc-accent);
+}
+.dc-mini__meter {
+  grid-column: 1 / -1;
+  display: block;
+  height: 3px;
+  margin-top: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--dc-bg-elevated) var(--dc-mini-alpha), transparent);
+  overflow: hidden;
+}
+.dc-mini__meter span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--dc-accent);
+  transition: width var(--dc-dur) var(--dc-ease);
+}
+.dc-mini__row.is-met .dc-mini__meter span {
+  background: var(--dc-success);
+}
+.dc-mini__row.is-over .dc-mini__meter span {
+  background: var(--dc-warning);
+}
+.dc-mini__icon {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+  color: var(--dc-accent);
+}
+
+/* Musik */
+.dc-mini__music {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px var(--dc-space-2);
+}
+.dc-mini__music .dc-mini__meter {
+  grid-column: 1 / -1;
+  margin-top: 0;
+}
+.dc-mini__musictext {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+.dc-mini__song,
+.dc-mini__artist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dc-mini__song {
+  font-weight: 600;
+}
+.dc-mini__artist {
+  font-size: 0.85em;
+  color: var(--dc-text-muted);
+}
+.dc-mini__controls {
+  display: flex;
+}
+.dc-mini__controls button,
+.dc-mini__x {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: var(--dc-radius-sm);
+  background: transparent;
+  color: var(--dc-text-secondary);
+  cursor: pointer;
+}
+.dc-mini__controls button:hover,
+.dc-mini__x:hover {
+  background: var(--dc-bg-elevated);
+  color: var(--dc-text-primary);
+}
+.dc-mini__controls svg,
+.dc-mini__x svg {
+  width: 14px;
+  height: 14px;
+}
+.dc-mini__x {
+  width: 18px;
+  height: 18px;
+}
+.dc-mini__x svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* Timer-Schnellstart */
+.dc-mini__chips {
+  display: flex;
+  gap: 4px;
+}
+.dc-mini__chips button {
+  min-width: 30px;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--dc-border-strong);
+  border-radius: var(--dc-radius-sm);
+  background: transparent;
+  color: var(--dc-text-secondary);
+  font: inherit;
+  font-size: 0.9em;
+  cursor: pointer;
+}
+.dc-mini__chips button:hover {
+  border-color: var(--dc-accent);
+  color: var(--dc-text-primary);
+}
+
+/* Knöpfe: Schnellstart und COMMAND */
+.dc-mini__buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.dc-mini__buttons button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 8px;
+  border: 1px solid color-mix(in srgb, var(--dc-border-strong) var(--dc-mini-alpha), transparent);
+  border-radius: var(--dc-radius-sm);
+  background: color-mix(in srgb, var(--dc-bg-card) var(--dc-mini-alpha), transparent);
+  color: var(--dc-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dc-mini__buttons button:hover:not(:disabled) {
+  border-color: var(--dc-accent);
+}
+.dc-mini__buttons button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.dc-mini__buttons button svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  color: var(--dc-accent);
+}
+.dc-mini__buttons button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

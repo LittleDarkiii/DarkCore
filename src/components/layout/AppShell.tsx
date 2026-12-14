@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { installScrollGuard } from "../../lib/scrollGuard";
 import { DashBackground } from "../../features/dashboard/DashBackground";
+import { CommandPalette } from "../../features/palette/CommandPalette";
 import { useSettings } from "../../lib/store/settings";
 import { ErrorBoundary, Toaster } from "../ui";
 import { Sidebar } from "./Sidebar";
@@ -48,6 +49,7 @@ export function AppShell() {
         </main>
       </div>
       <Toaster />
+      <CommandPalette />
     </div>
   );
 }

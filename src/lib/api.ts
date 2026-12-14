@@ -3,6 +3,8 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import type {
   FeedbackInput,
+  BacklogStatus,
+  ScreenshotGame,
   ActiveRun,
   AppInfo,
   CommandAction,
@@ -80,6 +82,11 @@ export const coverUrl = (path: string): string => convertFileSrc(path.split(/[\\
 export const api = {
   // App & Einstellungen
   appInfo: () => invoke<AppInfo>("app_info"),
+  // Fenster: Mini-Modus und Hauptfenster
+  miniToggle: () => invoke<boolean>("mini_toggle"),
+  miniClose: () => invoke<void>("mini_close"),
+  miniIsOpen: () => invoke<boolean>("mini_is_open"),
+  showMainWindow: () => invoke<void>("show_main_window"),
   getSettings: () => invoke<Settings>("get_settings"),
   setSetting: (key: string, value: string) => invoke<void>("set_setting", { key, value }),
 
@@ -148,6 +155,8 @@ export const api = {
   deleteGame: (id: number) => invoke<void>("delete_game", { id }),
   setGameFavorite: (id: number, favorite: boolean) => invoke<void>("set_game_favorite", { id, favorite }),
   setGameNotes: (id: number, notes: string) => invoke<void>("set_game_notes", { id, notes }),
+  setGameBacklog: (id: number, status: BacklogStatus | null, progress: number | null) =>
+    invoke<void>("set_game_backlog", { id, status, progress }),
   getGameSettings: (id: number) => invoke<GameSetting[]>("get_game_settings", { id }),
   setGameSettings: (id: number, settings: GameSetting[]) =>
     invoke<void>("set_game_settings", { id, settings }),
@@ -223,8 +232,9 @@ export const api = {
 
   // Quick Tools – Screenshots
   screenshotSources: () => invoke<ScreenshotSource[]>("screenshot_sources"),
-  listScreenshots: (sourceId?: string, limit?: number) =>
-    invoke<Screenshot[]>("list_screenshots", { sourceId: sourceId ?? null, limit: limit ?? null }),
+  listScreenshots: (sourceId?: string, limit?: number, appId?: number) =>
+    invoke<Screenshot[]>("list_screenshots", { sourceId: sourceId ?? null, appId: appId ?? null, limit: limit ?? null }),
+  screenshotGames: () => invoke<ScreenshotGame[]>("screenshot_games"),
   openScreenshot: (path: string) => invoke<void>("open_screenshot", { path }),
   revealScreenshot: (path: string) => invoke<void>("reveal_screenshot", { path }),
   addScreenshotFolder: (path: string) => invoke<ScreenshotSource[]>("add_screenshot_folder", { path }),

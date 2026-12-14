@@ -86,6 +86,27 @@ pub fn parse_steam_manifest(text: &str) -> Option<(String, String, String)> {
     ))
 }
 
+/// Namen aller installierten Steam-Spiele (App-ID → Name) aus den appmanifest-Dateien.
+pub fn steam_app_names() -> std::collections::HashMap<u32, String> {
+    let mut names = std::collections::HashMap::new();
+    let Some(root) = steam_root() else { return names };
+    for lib in steam_libraries(&root) {
+        let Ok(entries) = std::fs::read_dir(lib.join("steamapps")) else { continue };
+        for entry in entries.flatten() {
+            let file = entry.file_name().to_string_lossy().to_string();
+            if !(file.starts_with("appmanifest_") && file.ends_with(".acf")) {
+                continue;
+            }
+            if let Some((id, name, _)) = std::fs::read_to_string(entry.path()).ok().as_deref().and_then(parse_steam_manifest) {
+                if let Ok(id) = id.parse() {
+                    names.insert(id, name);
+                }
+            }
+        }
+    }
+    names
+}
+
 pub fn scan_steam() -> Vec<FoundGame> {
     let Some(root) = steam_root() else { return Vec::new() };
     let mut found = Vec::new();

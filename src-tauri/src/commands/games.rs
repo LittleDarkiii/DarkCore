@@ -91,6 +91,12 @@ pub fn set_game_favorite(db: State<'_, Database>, id: i64, favorite: bool) -> Ap
     repo::set_favorite(&db, id, favorite)
 }
 
+/// Backlog-Status (planned | playing | completed | dropped, null = entfernen) und Fortschritt in %.
+#[tauri::command]
+pub fn set_game_backlog(db: State<'_, Database>, id: i64, status: Option<String>, progress: Option<i64>) -> AppResult<()> {
+    repo::set_backlog(&db, id, status.as_deref(), progress)
+}
+
 #[tauri::command]
 pub fn set_game_notes(db: State<'_, Database>, id: i64, notes: String) -> AppResult<()> {
     repo::set_notes(&db, id, &notes)

@@ -1,6 +1,7 @@
 // My Games – die Spielebibliothek mit Suche, Filtern und Sortierung.
 import { useMemo, useState } from "react";
-import { Check, Gamepad2, Loader2, Plus, Radar, Search, SearchX, Star, Tags, Wand2, X } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { Check, Gamepad2, LayoutGrid, ListTodo, Loader2, Plus, Radar, Search, SearchX, Star, Tags, Wand2, X } from "lucide-react";
 import { Button, EmptyState, PageHeader, Toggle } from "../../components/ui";
 import { api } from "../../lib/api";
 import { errorText } from "../../lib/format";
@@ -8,6 +9,7 @@ import { useGames } from "../../lib/store/games";
 import { toast } from "../../lib/store/toasts";
 import type { Game } from "../../lib/types";
 import { matchesCategories, toggleCategory } from "./filter";
+import { BacklogBoard } from "./BacklogBoard";
 import { GameCard } from "./GameCard";
 import { GameFormDialog } from "./GameFormDialog";
 import { ScanGamesDialog } from "./ScanGamesDialog";
@@ -24,6 +26,9 @@ const SORTERS: Record<SortKey, (a: Game, b: Game) => number> = {
 
 export function GamesPage() {
   const { games, loaded, error } = useGames();
+  const [params, setParams] = useSearchParams();
+  const view = params.get("view") === "backlog" ? "backlog" : "library";
+  const setView = (v: "library" | "backlog") => setParams(v === "backlog" ? { view: v } : {}, { replace: true });
   const [query, setQuery] = useState("");
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [cats, setCats] = useState<string[]>([]);
@@ -134,6 +139,19 @@ export function GamesPage() {
         </div>
       ) : (
         <>
+          <div className="dc-segmented dc-games__views" role="tablist" aria-label={t("Ansicht")}>
+            <button role="tab" aria-selected={view === "library"} className={view === "library" ? "is-active" : undefined} onClick={() => setView("library")}>
+              <LayoutGrid /> {t("Bibliothek")}
+            </button>
+            <button role="tab" aria-selected={view === "backlog"} className={view === "backlog" ? "is-active" : undefined} onClick={() => setView("backlog")}>
+              <ListTodo /> {t("Backlog")}
+            </button>
+          </div>
+
+          {view === "backlog" ? (
+            <BacklogBoard games={games} />
+          ) : (
+          <>
           <div className="dc-toolbar">
             <div className="dc-search">
               <Search />
@@ -208,6 +226,8 @@ export function GamesPage() {
                 }
               />
             )
+          )}
+          </>
           )}
         </>
       )}

@@ -236,3 +236,6 @@
   width: 16px;
   height: 16px;
 }
+.dc-titlebar__controls button.is-on {
+  color: var(--dc-accent);
+}

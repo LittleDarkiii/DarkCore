@@ -543,6 +543,41 @@ Monate ab der ersten Musik (`music_stats.monthly`). Das Säulendiagramm kürzt B
 - **Kein Analytics in der App:** Vercel Web Analytics gibt es nur auf der Website. Ein automatisch erzeugter PR, der
   `@vercel/analytics` in die Desktop-App einbauen wollte (PR #1), wurde geschlossen.
 
+### D-075 · Im Hintergrund weiterlaufen statt Schließen (1.11.0)
+- **Problem:** Wer DARKCORE schloss, hatte große Lücken im Performance-Verlauf und keine Spielzeit-Erfassung.
+- **Entscheidung:** Das ✕ blendet das Hauptfenster nur aus (`app_window.rs`, Einstellung `app.closeToTray`, Standard an).
+  Ein Symbol im Infobereich öffnet DARKCORE (Linksklick) und bietet „Mini-Modus“ und „Beenden“. Ausgeblendet schläft die
+  Oberfläche wie beim Minimieren (`power::set`). Beim ersten Ausblenden erklärt eine Mitteilung, wo DARKCORE geblieben ist.
+- **Abschaltbar:** Mit `app.closeToTray = 0` beendet das ✕ DARKCORE wie bisher.
+
+### D-076 · Mini-Modus als zweites Fenster (1.11.0)
+- Eigenes Fenster `mini` (immer im Vordergrund, ohne Rahmen, nicht in der Taskleiste), erstellt vom Backend
+  (`mini_toggle`). Es lädt dieselbe Oberfläche; `main.tsx` erkennt die Fensterkennung und zeigt nur `MiniApp`.
+- Inhalt frei wählbar und sortierbar (`mini.items`, JSON-Liste): Uhr, Sitzungs-Spielzeit, Spielzeit heute, Ziele & Serien,
+  Gaming-Timer (mit Schnellstart), Musik (mit Steuerung, Modul Musik), Schnellstart-Spiele (`mini.launchGames`, bis 3,
+  sonst Favoriten), COMMAND-Aktionen (`mini.commandActions`, bis 4, Modul COMMAND), CPU/GPU (Last, Temperatur), RAM, VRAM,
+  Netzwerk, Datenträger. Hardware wird nur gemessen, wenn ein Hardware-Wert gewählt ist; „heute“ und „Ziele“ laden jede
+  Minute neu (die laufende Sitzung steht alle 15 s in der Datenbank). Die Fensterhöhe passt sich an.
+- Aussehen: Größe (`mini.size`), Breite (`mini.width`), Deckkraft 60–100 % (`mini.opacity`; das Fenster ist durchsichtig,
+  ohne Windows-Schatten), Kopfleiste ein/aus (`mini.header`, sonst schmaler Griff zum Verschieben), Position sperren (`mini.locked`).
+- **Wichtig (Windows):** Fenster nie in einem synchronen Command oder Ereignis-Handler bauen – das blockiert die App
+  (Tauri-Hinweis zu `WebviewWindowBuilder`). `mini_toggle` ist `async`, das Tray-Menü nutzt einen eigenen Thread.
+- Bewusst ohne FPS-Anzeige: dafür müsste sich DARKCORE in die Grafik der Spiele einklinken (Anti-Cheat-Risiko).
+- Position wird beim Schließen gespeichert (`mini.position`) und nur übernommen, wenn sie auf einem Bildschirm liegt.
+- Einstellungen wirken sofort in beiden Fenstern: `set_setting` sendet `settings://changed`.
+
+### D-077 · Command Palette, Backlog, Ziele, Screenshot-Filter (1.11.0)
+- **Command Palette (Strg+K / Strg+P):** sucht Aktionen, Bereiche, Spiele, Projekte, Schnellzugriffe und COMMAND-Aktionen.
+  Bewertung in `palette/search.ts` (Anfang > Wortanfang > enthalten > Schlüsselwort > Buchstabenfolge). Strg+Enter startet ein Spiel.
+- **Backlog:** Migration 014 (`backlog_status`, `progress`, `backlog_updated_at` in `games`). Status: will ich spielen,
+  angefangen, durchgespielt (setzt 100 %), abgebrochen. Startet ein „geplantes“ Spiel, wird es automatisch „angefangen“.
+  Ansicht in My Games (`?view=backlog`) und im Spielprofil.
+- **Ziele & Serien:** nur Einstellungen (`goals.weeklyHours`, `goals.dailyMinutes`, `goals.kind` = Ziel oder Grenze);
+  alles andere wird aus den vorhandenen Statistiken berechnet (`statistics/goals.ts`). Karte in Statistiken und Widget.
+- **Screenshot-Spielfilter:** Steam legt Screenshots unter `…\760\remote\<App-ID>\screenshots` ab. Die App-ID kommt aus dem
+  Pfad; der Name aus der Bibliothek (importiertes Steam-Spiel oder am Startpfad erkannt), sonst aus Steams appmanifest.
+- **Bewusst weggelassen:** Savegame-Backup – Speicherorte sind je Spiel verschieden, das Risiko für echte Spielstände zu hoch.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

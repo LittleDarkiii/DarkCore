@@ -2,7 +2,7 @@
 import { create } from "zustand";
 import { api, COVER_AUTO_SETTING, isTauri } from "../api";
 import { errorText } from "../format";
-import type { Game, GameInput } from "../types";
+import type { BacklogStatus, Game, GameInput } from "../types";
 import { useSettings } from "./settings";
 import { toast } from "./toasts";
 import { t } from "../i18n";
@@ -20,6 +20,8 @@ interface GamesState {
   remove: (id: number) => Promise<void>;
   toggleFavorite: (id: number) => Promise<void>;
   setNotes: (id: number, notes: string) => Promise<void>;
+  /** Backlog-Status und Fortschritt (null = aus dem Backlog nehmen) */
+  setBacklog: (id: number, status: BacklogStatus | null, progress: number | null) => Promise<void>;
   launch: (id: number) => Promise<void>;
 }
 
@@ -90,6 +92,20 @@ export const useGames = create<GamesState>((set, get) => {
       await api.setGameNotes(id, notes);
       const game = get().games.find((g) => g.id === id);
       if (game) upsert({ ...game, notes });
+    },
+
+    setBacklog: async (id, status, progress) => {
+      const game = get().games.find((g) => g.id === id);
+      if (!game) return;
+      // „Durchgespielt“ ohne Angabe = 100 % (wie im Backend)
+      const p = status == null ? null : status === "completed" && progress == null ? 100 : progress;
+      upsert({ ...game, backlogStatus: status, progress: p, backlogUpdatedAt: new Date().toISOString() });
+      try {
+        await api.setGameBacklog(id, status, p);
+      } catch (e) {
+        upsert(game);
+        toast.error(errorText(e));
+      }
     },
 
     launch: async (id) => {

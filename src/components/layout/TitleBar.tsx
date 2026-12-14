@@ -2,8 +2,10 @@
 // `data-tauri-drag-region` = hier kann das Fenster gezogen werden; Doppelklick maximiert.
 import { useEffect, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { Copy, Minus, Square, X } from "lucide-react";
+import { Copy, Minus, PictureInPicture2, Search, Square, X } from "lucide-react";
 import { isTauri } from "../../lib/api";
+import { usePalette } from "../../features/palette/CommandPalette";
+import { useMini } from "../../lib/store/mini";
 import { Logo } from "./Logo";
 import { t } from "../../lib/i18n";
 
@@ -23,6 +25,11 @@ export function TitleBar() {
   }, [inApp]);
 
   const win = inApp ? getCurrentWindow() : null;
+  const openPalette = usePalette((s) => s.setOpen);
+  const mini = useMini();
+  useEffect(() => {
+    void useMini.getState().init();
+  }, []);
 
   return (
     <header className="dc-titlebar" data-tauri-drag-region>
@@ -33,8 +40,22 @@ export function TitleBar() {
         </span>
       </div>
 
+      <button className="dc-titlebar__search" onClick={() => openPalette(true)} title={t("Befehlspalette (Strg+K)")}>
+        <Search />
+        <span>{t("Suchen …")}</span>
+        <kbd>Strg K</kbd>
+      </button>
+
       {inApp && (
         <div className="dc-titlebar__controls">
+          <button
+            aria-label={mini.open ? t("Mini-Modus schließen") : t("Mini-Modus öffnen")}
+            title={mini.open ? t("Mini-Modus schließen") : t("Mini-Modus öffnen")}
+            className={mini.open ? "is-on" : undefined}
+            onClick={() => void mini.toggle()}
+          >
+            <PictureInPicture2 />
+          </button>
           <button aria-label={t("Minimieren")} onClick={() => void win?.minimize()}>
             <Minus />
           </button>

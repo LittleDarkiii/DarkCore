@@ -14,6 +14,7 @@ export const CATEGORY_TEXT: Record<string, string> = {
   timer: t("Timer"),
   session: t("Spielsitzung"),
   command: "COMMAND",
+  app: "DARKCORE",
 };
 
 const FILTERS: { id: string | null; label: string }[] = [

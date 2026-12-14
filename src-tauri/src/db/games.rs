@@ -28,6 +28,11 @@ pub struct Game {
     pub updated_at: String,
     pub last_played_at: Option<String>,
     pub categories: Vec<String>,
+    /// planned | playing | completed | dropped (None = nicht im Backlog)
+    pub backlog_status: Option<String>,
+    /// Fortschritt in Prozent (selbst eingetragen)
+    pub progress: Option<i64>,
+    pub backlog_updated_at: Option<String>,
 }
 
 /// Was das Formular „Spiel hinzufügen/bearbeiten“ schickt.
@@ -127,7 +132,8 @@ fn normalize(mut input: GameInput) -> AppResult<GameInput> {
 // ── Lesen ────────────────────────────────────────────────────
 
 const SELECT_GAME: &str = "SELECT id, name, description, cover_file, exe_path, launch_args, install_path,
-    source, favorite, notes, created_at, updated_at, last_played_at, process_name FROM games";
+    source, favorite, notes, created_at, updated_at, last_played_at, process_name,
+    backlog_status, progress, backlog_updated_at FROM games";
 
 fn row_to_game(r: &Row) -> rusqlite::Result<Game> {
     Ok(Game {
@@ -146,6 +152,9 @@ fn row_to_game(r: &Row) -> rusqlite::Result<Game> {
         last_played_at: r.get(12)?,
         process_name: r.get(13)?,
         categories: Vec::new(),
+        backlog_status: r.get(14)?,
+        progress: r.get(15)?,
+        backlog_updated_at: r.get(16)?,
     })
 }
 
@@ -334,6 +343,34 @@ pub fn set_favorite(db: &Database, id: i64, favorite: bool) -> AppResult<()> {
     expect_changed(n, id)
 }
 
+pub const BACKLOG_STATUSES: [&str; 4] = ["planned", "playing", "completed", "dropped"];
+
+/// Backlog-Status und Fortschritt setzen. `status = None` nimmt das Spiel aus dem Backlog.
+/// „Durchgespielt“ ohne Angabe setzt den Fortschritt auf 100 %.
+pub fn set_backlog(db: &Database, id: i64, status: Option<&str>, progress: Option<i64>) -> AppResult<()> {
+    let status = status.map(str::trim).filter(|s| !s.is_empty());
+    if let Some(s) = status {
+        if !BACKLOG_STATUSES.contains(&s) {
+            return Err(AppError::Invalid(tr!("Unbekannter Backlog-Status", "Unknown backlog status").into()));
+        }
+    }
+    if progress.is_some_and(|p| !(0..=100).contains(&p)) {
+        return Err(AppError::Invalid(tr!("Der Fortschritt muss zwischen 0 und 100 % liegen", "Progress must be between 0 and 100 %").into()));
+    }
+    let progress = match (status, progress) {
+        (None, _) => None,
+        (Some("completed"), None) => Some(100),
+        (_, p) => p,
+    };
+    let n = db.with(|c| {
+        c.execute(
+            &format!("UPDATE games SET backlog_status = ?1, progress = ?2, backlog_updated_at = {NOW} WHERE id = ?3"),
+            params![status, progress, id],
+        )
+    })?;
+    expect_changed(n, id)
+}
+
 pub fn set_notes(db: &Database, id: i64, notes: &str) -> AppResult<()> {
     check_len(notes, 20_000, tr!("Die Notiz", "The note"))?;
     let n = db.with(|c| {
@@ -354,6 +391,15 @@ pub fn set_origin(db: &Database, id: i64, source: &str, external_id: &str) -> Ap
         )
     })?;
     expect_changed(n, id)
+}
+
+/// Steam-App-ID eines importierten Steam-Spiels (sonst None)
+pub fn steam_id(db: &Database, id: i64) -> AppResult<Option<String>> {
+    db.with(|c| {
+        c.query_row("SELECT external_id FROM games WHERE id = ?1 AND source = 'steam'", [id], |r| r.get(0))
+            .optional()
+            .map(Option::flatten)
+    })
 }
 
 /// Alle bekannten Herkünfte (source, external_id) und Installationspfade – für den Abgleich beim Scannen.
@@ -534,5 +580,29 @@ mod tests {
         assert_eq!(keys, vec!["Sens", "DPI"]);
 
         assert!(matches!(set_favorite(&db, 999, true), Err(AppError::NotFound(_))));
+    }
+
+    #[test]
+    fn backlog_status_and_progress() {
+        let db = Database::open_in_memory().unwrap();
+        let id = create(&db, input("Elden Ring", &[])).unwrap();
+        assert!(get(&db, id).unwrap().backlog_status.is_none());
+
+        set_backlog(&db, id, Some("playing"), Some(40)).unwrap();
+        let g = get(&db, id).unwrap();
+        assert_eq!((g.backlog_status.as_deref(), g.progress), (Some("playing"), Some(40)));
+
+        // Durchgespielt ohne Angabe = 100 %
+        set_backlog(&db, id, Some("completed"), None).unwrap();
+        assert_eq!(get(&db, id).unwrap().progress, Some(100));
+
+        assert!(set_backlog(&db, id, Some("wishlist"), None).is_err());
+        assert!(set_backlog(&db, id, Some("playing"), Some(101)).is_err());
+        assert!(matches!(set_backlog(&db, 999, Some("planned"), None), Err(AppError::NotFound(_))));
+
+        // Entfernen setzt auch den Fortschritt zurück
+        set_backlog(&db, id, None, Some(50)).unwrap();
+        let g = get(&db, id).unwrap();
+        assert_eq!((g.backlog_status, g.progress), (None, None));
     }
 }

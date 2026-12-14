@@ -2,7 +2,7 @@
 // Das Layout (welche Widgets, Reihenfolge, Breite) wird separat gespeichert – siehe layout.ts.
 // Das Customization Studio nutzt dieses Register zum Verschieben, Ein-/Ausblenden und für die Größe.
 import type { ComponentType, ReactNode } from "react";
-import { Clock, Cpu, Dices, FolderKanban, Gamepad2, HardDrive, NotebookPen, Radar, Star, Timer, Trophy, Zap, Link2, Workflow } from "lucide-react";
+import { Clock, Cpu, Target, Dices, FolderKanban, Gamepad2, HardDrive, NotebookPen, Radar, Star, Timer, Trophy, Zap, Link2, Workflow } from "lucide-react";
 import { RandomGameWidget } from "./RandomGameWidget";
 import { StorageWidget } from "./StorageWidget";
 import { TopGamesWidget } from "./TopGamesWidget";
@@ -16,6 +16,7 @@ import { CommandWidget } from "./CommandWidget";
 import { FavoritesWidget } from "./FavoritesWidget";
 import { NotesWidget } from "./NotesWidget";
 import { PlaytimeWidget } from "./PlaytimeWidget";
+import { GoalsWidget } from "./GoalsWidget";
 import { QuickAccessWidget } from "./QuickAccessWidget";
 import { RecentGamesWidget } from "./RecentGamesWidget";
 import { ShortcutsWidget } from "./ShortcutsWidget";
@@ -91,6 +92,16 @@ export const WIDGETS: WidgetDefinition[] = [
       toggle("chart", "Diagramm anzeigen"),
       { key: "days", label: t("Tage im Diagramm"), default: "7", choices: [{ value: "7", label: "7" }, { value: "14", label: "14" }] },
     ],
+  },
+  {
+    id: "goals",
+    title: t("Ziele & Serien"),
+    description: t("Wochen-/Tagesziel für die Spielzeit und Tage am Stück"),
+    icon: <Target />,
+    defaultSpan: 4,
+    allowedSpans: [3, 4, 6],
+    defaultEnabled: false,
+    component: GoalsWidget,
   },
   {
     id: "system",

@@ -705,3 +705,219 @@
 .dc-profile-hero__launcher {
   color: var(--dc-text-secondary);
 }
+
+/* ── Ansicht: Bibliothek / Backlog ───────────────────────── */
+.dc-games__views {
+  margin-bottom: var(--dc-space-4);
+}
+.dc-games__views button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+}
+.dc-games__views svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ── Backlog ─────────────────────────────────────────────── */
+.dc-backlog__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-2);
+  margin: 0 0 var(--dc-space-4);
+  color: var(--dc-text-secondary);
+  font-size: var(--dc-text-sm);
+}
+.dc-backlog__summary svg {
+  width: 16px;
+  height: 16px;
+  color: var(--dc-accent);
+}
+.dc-backlog__cols {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--dc-space-4);
+  align-items: start;
+}
+@media (max-width: 1250px) {
+  .dc-backlog__cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.dc-backlog__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-3);
+  padding: var(--dc-space-3);
+  background: var(--dc-bg-card);
+  border: 1px solid var(--dc-border);
+  border-top: 2px solid var(--dc-border-strong);
+  border-radius: var(--dc-radius-md);
+}
+.dc-backlog__col.is-playing {
+  border-top-color: var(--dc-accent);
+}
+.dc-backlog__col.is-completed {
+  border-top-color: var(--dc-success);
+}
+.dc-backlog__col header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.dc-backlog__col h3 {
+  margin: 0;
+  font-size: var(--dc-text-sm);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.dc-backlog__count {
+  min-width: 24px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--dc-bg-elevated);
+  font-size: var(--dc-text-xs);
+  text-align: center;
+  color: var(--dc-text-secondary);
+}
+.dc-backlog__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-2);
+}
+.dc-backlog__item {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: var(--dc-space-3);
+  padding: var(--dc-space-2);
+  background: var(--dc-bg-secondary);
+  border: 1px solid var(--dc-border);
+  border-radius: var(--dc-radius-sm);
+}
+.dc-backlog__cover {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  align-self: start;
+}
+.dc-backlog__cover > * {
+  width: 52px;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--dc-radius-sm);
+  overflow: hidden;
+}
+.dc-backlog__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.dc-backlog__head {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-1);
+}
+.dc-backlog__head .dc-iconbtn {
+  width: 24px;
+  height: 24px;
+}
+.dc-backlog__name {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--dc-text-primary);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dc-backlog__name:hover {
+  color: var(--dc-accent);
+}
+.dc-backlog__meta {
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-muted);
+}
+.dc-backlog__addbtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  border: 1px dashed var(--dc-border-strong);
+  border-radius: var(--dc-radius-sm);
+  background: transparent;
+  color: var(--dc-text-secondary);
+  font: inherit;
+  font-size: var(--dc-text-sm);
+  cursor: pointer;
+}
+.dc-backlog__addbtn:hover:not(:disabled) {
+  border-color: var(--dc-accent);
+  color: var(--dc-text-primary);
+}
+.dc-backlog__addbtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.dc-backlog__addbtn svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Status + Fortschritt (Profil und Backlog) */
+.dc-backlogctl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dc-space-3) var(--dc-space-5);
+}
+.dc-backlogctl.is-compact {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+.dc-backlogctl__select {
+  height: 28px;
+  padding: 0 var(--dc-space-2);
+  font-size: var(--dc-text-xs);
+}
+.dc-backlogctl__progress {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-2);
+  flex: 1;
+  min-width: 200px;
+  font-size: var(--dc-text-sm);
+  color: var(--dc-text-secondary);
+}
+.dc-backlogctl.is-compact .dc-backlogctl__progress {
+  min-width: 0;
+  font-size: var(--dc-text-xs);
+}
+.dc-backlogctl.is-compact .dc-backlogctl__progress > span {
+  display: none;
+}
+.dc-backlogctl__progress input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--dc-accent);
+}
+.dc-backlogctl__progress b {
+  min-width: 42px;
+  text-align: right;
+  color: var(--dc-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.dc-backlogctl__hint {
+  margin: var(--dc-space-2) 0 0;
+  font-size: var(--dc-text-sm);
+}

@@ -27,6 +27,7 @@ import { GameCover } from "../games/GameCover";
 import { ManualSessionDialog } from "./ManualSessionDialog";
 import { PlaytimeChart } from "./PlaytimeChart";
 import { RunningNow } from "./RunningNow";
+import { GoalsCard } from "./GoalsCard";
 import "./statistics.css";
 import { t, tj, tp } from "../../lib/i18n";
 
@@ -116,6 +117,7 @@ function StatsContent({ stats }: { stats: Stats }) {
         <PlaytimeChart stats={stats} details />
       </Card>
 
+      <GoalsCard stats={stats} />
       <TopGames stats={stats} />
       <Records stats={stats} />
       <SessionHistory />

@@ -136,6 +136,9 @@ mod tests {
             updated_at: String::new(),
             last_played_at: None,
             categories: categories.iter().map(|c| c.to_string()).collect(),
+            backlog_status: None,
+            progress: None,
+            backlog_updated_at: None,
         }
     }
 

@@ -1,6 +1,7 @@
 // Globaler Einstellungs-Speicher (Zustand).
 // Lädt alle Einstellungen einmal beim Start und hält sie für alle Seiten bereit.
 // Änderungen werden sofort in die Datenbank geschrieben.
+import { listen } from "@tauri-apps/api/event";
 import { create } from "zustand";
 import { api, isTauri } from "../api";
 import type { Settings } from "../types";
@@ -14,6 +15,8 @@ interface SettingsState {
   load: () => Promise<void>;
   set: (key: string, value: string) => Promise<void>;
 }
+
+let listening = false;
 
 export const useSettings = create<SettingsState>((setState, get) => ({
   loaded: false,
@@ -29,6 +32,13 @@ export const useSettings = create<SettingsState>((setState, get) => ({
     try {
       const values = await api.getSettings();
       setState({ loaded: true, connected: true, values, error: null });
+      // Änderungen aus anderen Fenstern (Hauptfenster ↔ Mini-Modus) sofort übernehmen
+      if (!listening) {
+        listening = true;
+        void listen<[string, string]>("settings://changed", ({ payload: [key, value] }) => {
+          if (get().values[key] !== value) setState({ values: { ...get().values, [key]: value } });
+        });
+      }
     } catch (e) {
       setState({ loaded: true, connected: false, error: String(e) });
     }
