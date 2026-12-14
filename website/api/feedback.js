@@ -11,8 +11,9 @@ const json = (status, body) =>
   });
 
 export async function POST(request) {
-  const apiKey = process.env.RESEND_API_KEY;
-  const to = process.env.FEEDBACK_TO;
+  // Werte bereinigen (beim Eintragen über die Kommandozeile kann ein Zeilenende mitkommen)
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const to = process.env.FEEDBACK_TO?.trim();
   if (!apiKey || !to) return json(503, { error: "unavailable" });
 
   if (!(request.headers.get("content-type") ?? "").includes("application/json")) return json(400, { error: "invalid" });
@@ -39,7 +40,7 @@ export async function POST(request) {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: process.env.FEEDBACK_FROM || "DARKCORE Feedback <onboarding@resend.dev>",
+        from: process.env.FEEDBACK_FROM?.trim() || "DARKCORE Feedback <onboarding@resend.dev>",
         to: [to],
         subject,
         text,
