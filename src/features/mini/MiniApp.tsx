@@ -89,14 +89,17 @@ export function MiniApp() {
 
   if (!loaded) return null;
 
-  const drag = look.locked ? {} : { "data-tauri-drag-region": true };
+  // Ganzes Fenster ziehbar („deep“ = auch Text, Logo und Werte darin; Knöpfe sind automatisch ausgenommen).
+  // Ein einfaches data-tauri-drag-region gilt nur für das Element selbst – dann „klebte“ das Fenster,
+  // sobald man z. B. die Uhr oder das Logo erwischte.
+  const drag = look.locked ? {} : { "data-tauri-drag-region": "deep" };
   const style = { "--dc-mini-alpha": `${look.opacity}%`, width } as CSSProperties;
 
   return (
-    <div className={`dc-mini is-${look.size}${look.locked ? " is-locked" : ""}`} style={style} ref={root}>
+    <div className={`dc-mini is-${look.size}${look.locked ? " is-locked" : ""}`} style={style} ref={root} {...drag}>
       {look.header ? (
-        <header className="dc-mini__bar" {...drag}>
-          <span className="dc-mini__brand" {...drag}>
+        <header className="dc-mini__bar">
+          <span className="dc-mini__brand">
             <Logo size={14} />
             DARK<b>CORE</b>
             {look.locked && <Lock className="dc-mini__lock" aria-label={t("Position gesperrt")} />}
@@ -109,7 +112,7 @@ export function MiniApp() {
           </button>
         </header>
       ) : (
-        !look.locked && <div className="dc-mini__grip" data-tauri-drag-region title={t("Zum Verschieben ziehen")} />
+        !look.locked && <div className="dc-mini__grip" title={t("Zum Verschieben ziehen")} />
       )}
       {items.length === 0 ? (
         <p className="dc-mini__empty">{t("Keine Werte gewählt – in den Einstellungen unter „Mini-Modus“ auswählen.")}</p>

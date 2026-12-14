@@ -13,6 +13,13 @@
   font-size: var(--dc-mini-fs);
   font-variant-numeric: tabular-nums;
   overflow: hidden;
+  cursor: grab;
+}
+.dc-mini.is-locked {
+  cursor: default;
+}
+.dc-mini button {
+  cursor: pointer;
 }
 .dc-mini.is-s {
   --dc-mini-fs: 11.5px;
