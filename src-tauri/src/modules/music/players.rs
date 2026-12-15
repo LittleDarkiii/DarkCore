@@ -117,6 +117,29 @@ pub fn player_name(app_id: &str) -> String {
     }
 }
 
+/// Bandnamen, die selbst ein Komma enthalten (werden nicht aufgeteilt).
+const COMMA_NAMES: [&str; 8] = [
+    "tyler, the creator",
+    "earth, wind & fire",
+    "crosby, stills, nash & young",
+    "crosby, stills & nash",
+    "emerson, lake & palmer",
+    "blood, sweat & tears",
+    "peter, paul and mary",
+    "now, now",
+];
+
+/// Hauptkünstler: Manche Player (z. B. Spotifast) melden alle Beteiligten („K/DA, League of Legends, i-dle“),
+/// Spotify nur den ersten. Damit Songs nicht doppelt gezählt werden, gilt überall der erste Künstler.
+pub fn primary_artist(artist: &str) -> String {
+    let a = artist.trim();
+    let lower = a.to_lowercase();
+    if let Some(name) = COMMA_NAMES.iter().find(|n| lower.starts_with(*n)) {
+        return a[..name.len()].to_string();
+    }
+    a.split(", ").next().unwrap_or(a).trim().to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -147,6 +170,17 @@ mod tests {
         assert_eq!(parse_mode(None), Mode::Music);
         assert_eq!(parse_mode(Some("spotify")), Mode::Spotify);
         assert_eq!(parse_mode(Some("all")), Mode::All);
+    }
+
+    #[test]
+    fn keeps_only_the_main_artist() {
+        // So meldet Spotifast (gemessen) – Spotify meldet nur „K/DA“
+        assert_eq!(primary_artist("K/DA, League of Legends, i-dle, Mimi Webb, Sophie Powers, MIYEON, SOYEON"), "K/DA");
+        assert_eq!(primary_artist("Bring Me The Horizon, Sega Bodega, Sonic 4 Soundtrack"), "Bring Me The Horizon");
+        assert_eq!(primary_artist("Sleep Token"), "Sleep Token");
+        assert_eq!(primary_artist("Tyler, The Creator"), "Tyler, The Creator");
+        assert_eq!(primary_artist("Tyler, The Creator, Kali Uchis"), "Tyler, The Creator");
+        assert_eq!(primary_artist("Earth, Wind & Fire"), "Earth, Wind & Fire");
     }
 
     #[test]

@@ -607,6 +607,15 @@ Monate ab der ersten Musik (`music_stats.monthly`). Das Säulendiagramm kürzt B
   oder alle Karten als PNG-Slideshow (1080 × 1920, im Canvas gezeichnet; `save_png` schreibt nur .png an den gewählten Ort).
 - Ein echtes Video ist bewusst noch nicht dabei – die Karten sind dafür schon im passenden Format.
 
+### D-081 · Spotifast & Co.: Wiederholungen und Hauptkünstler (1.12.1)
+- **Gemessen:** Spotifast meldet die Position nicht zuverlässig (beim Abspielen stand sie auf dem Songende) und schickt
+  alle beteiligten Künstler („K/DA, League of Legends, i-dle, …“), Spotify nur den ersten.
+- **Folge:** Wiederholte Songs zählten nur einmal, Songs mit Gastkünstlern als eigene Einträge.
+- **Lösung:** Wiederholung zusätzlich über die gehörte Zeit erkennen (länger als Songlänge + 10 s → neuer Durchlauf,
+  Pausen zählen nicht). Gespeichert wird nur der Hauptkünstler (`players::primary_artist`, Bandnamen mit Komma
+  ausgenommen). Migration 017 kürzt bereits gespeicherte Einträge anderer Player; zusammengezogene Wiederholungen
+  lassen sich nachträglich nicht trennen.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

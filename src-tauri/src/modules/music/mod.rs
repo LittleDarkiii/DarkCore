@@ -28,6 +28,9 @@ const POLL: Duration = Duration::from_secs(5);
 pub const MIN_LISTEN_SECS: f64 = 30.0;
 /// Längere Lücken (z. B. Standby) zählen nicht als Hörzeit
 const MAX_GAP_SECS: f64 = 15.0;
+/// So viel länger als der Song selbst muss „derselbe Song“ laufen, damit er als Wiederholung zählt.
+/// (Manche Player wie Spotifast melden die Position nicht zuverlässig – dann hilft nur die gehörte Zeit.)
+const REPEAT_SLACK_SECS: f64 = 10.0;
 
 /// „Sofort neu lesen“ – z. B. nach Weiter/Zurück aus DARKCORE, damit der neue Song gleich erscheint.
 pub static POKE: AtomicBool = AtomicBool::new(false);
@@ -124,6 +127,27 @@ impl PlayTracker {
             });
         if same && !restarted {
             let cur = self.current.as_mut().expect("geprüft");
+            // Wiederholen ohne Positionssprung: länger gehört als der Song lang ist → ein Durchlauf ist fertig,
+            // der Rest gehört schon zum nächsten.
+            if let Some(d) = cur.sample.duration_secs.filter(|d| *d >= MIN_LISTEN_SECS) {
+                if cur.listened > d + REPEAT_SLACK_SECS {
+                    let rest = cur.listened - d;
+                    let finished = Current {
+                        sample: cur.sample.clone(),
+                        started_at: cur.started_at,
+                        listened: d,
+                        last_tick: cur.last_tick,
+                        game_id: cur.game_id,
+                    };
+                    cur.started_at = now - chrono::Duration::milliseconds((rest * 1000.0) as i64);
+                    cur.listened = rest;
+                    cur.sample = sample;
+                    if cur.game_id.is_none() {
+                        cur.game_id = game;
+                    }
+                    return Self::finish(finished);
+                }
+            }
             cur.sample = sample;
             if cur.game_id.is_none() {
                 cur.game_id = game;
@@ -188,7 +212,8 @@ pub fn read_now(mode: players::Mode) -> Option<Sample> {
         }
         let Some(props) = session.TryGetMediaPropertiesAsync().ok().and_then(|o| o.join().ok()) else { continue };
         let title = props.Title().map(|s| s.to_string()).unwrap_or_default();
-        let artist = props.Artist().map(|s| s.to_string()).unwrap_or_default();
+        // Nur der Hauptkünstler (Spotifast & Co. melden alle Beteiligten, Spotify nur den ersten)
+        let artist = players::primary_artist(&props.Artist().map(|s| s.to_string()).unwrap_or_default());
         let album = props.AlbumTitle().map(|s| s.to_string()).unwrap_or_default();
         if !is_music(&title, &artist) || !players::accepts(mode, kind, &album) {
             continue;
@@ -522,6 +547,29 @@ mod tests {
         let row = t.tick(s("A", true, 2.0), now + Dur::seconds(5), None).expect("Wiederholung beginnt neu");
         assert_eq!(row.listened_secs, 55);
         assert!(t.flush().is_none(), "neuer Durchlauf hat noch keine 30 s");
+    }
+
+    #[test]
+    fn repeat_without_position_jump_counts_by_listened_time() {
+        // Wie Spotifast: Position bleibt am Songende stehen, der Song läuft dreimal am Stück (je 60 s)
+        let mut t = PlayTracker::default();
+        let stuck = |playing| {
+            let mut x = s("Damocles", playing, 60.0).unwrap();
+            x.duration_secs = Some(60.0);
+            Some(x)
+        };
+        let mut rows = Vec::new();
+        for i in 0..=36 {
+            if let Some(r) = t.tick(stuck(true), t0() + Dur::seconds(i * 5), None) {
+                rows.push(r);
+            }
+        }
+        // 180 s gehört = 3 Durchläufe; zwei sind schon fertig, der dritte läuft noch
+        assert_eq!(rows.len(), 2, "{rows:?}");
+        assert!(rows.iter().all(|r| r.listened_secs == 60));
+        assert!(rows[1].started_at > rows[0].started_at);
+        let last = t.flush().expect("dritter Durchlauf");
+        assert!(last.listened_secs >= 50);
     }
 
     #[test]

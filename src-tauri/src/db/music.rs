@@ -424,6 +424,25 @@ mod tests {
     }
 
     #[test]
+    fn migration_017_shortens_artists_of_other_players() {
+        let db = Database::open_in_memory().unwrap();
+        db.with(|c| {
+            c.execute_batch(
+                "INSERT INTO music_plays (title, artist, album, started_at, listened_secs, source) VALUES
+                 ('F', 'K/DA, League of Legends, i-dle', 'F', '2026-12-15T10:00:00Z', 100, 'Spotifast'),
+                 ('G', 'Tyler, The Creator, Kali Uchis', 'G', '2026-12-15T10:05:00Z', 100, 'Spotifast'),
+                 ('H', 'A, B', 'H', '2026-12-15T10:10:00Z', 100, 'Spotify');",
+            )?;
+            c.execute_batch(include_str!("migrations/017_music_main_artist.sql"))
+        })
+        .unwrap();
+        let artists: Vec<String> = db
+            .with(|c| c.prepare("SELECT artist FROM music_plays ORDER BY title")?.query_map([], |r| r.get(0))?.collect())
+            .unwrap();
+        assert_eq!(artists, ["K/DA", "Tyler, The Creator, Kali Uchis", "A, B"]);
+    }
+
+    #[test]
     fn recap_weeks_players_and_games() {
         let d = |s: &str| NaiveDate::parse_from_str(s, "%Y-%m-%d").unwrap();
         // Dienstag 15.12.2026 → Woche ab Mo 14.12., letzte Woche ab Mo 7.12.
