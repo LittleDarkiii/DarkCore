@@ -94,6 +94,7 @@ export function MusicHistory({ reloadKey }: { reloadKey: string }) {
                       <small>
                         {p.artist}
                         {p.album && ` · ${p.album}`}
+                        {p.source && <span className="dc-music-history__src"> · {p.source}</span>}
                       </small>
                     </span>
                     {p.game && (

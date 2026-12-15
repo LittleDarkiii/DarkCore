@@ -135,7 +135,7 @@ export function NowPlayingHero({ now }: { now: NowPlaying | null }) {
         <span className="dc-np-hero__main">
           <span className="dc-np-hero__eyebrow">{t("Läuft gerade")}</span>
           <b className="dc-np-hero__title">{t("Gerade läuft nichts")}</b>
-          <small>{t("Starte Musik in der Spotify-App für Windows – hier erscheint sie dann mit Cover und Steuerung.")}</small>
+          <small>{t("Starte Musik in Spotify, YouTube Music oder einem anderen Player – hier erscheint sie dann mit Cover und Steuerung.")}</small>
         </span>
       </div>
     );
@@ -150,6 +150,7 @@ export function NowPlayingHero({ now }: { now: NowPlaying | null }) {
         <span className="dc-np-hero__eyebrow">
           <Equalizer playing={now.playing} />
           {now.playing ? t("Läuft gerade") : t("Pausiert")}
+          {now.player && <span className="dc-np-hero__player">· {t("über {player}", { player: now.player })}</span>}
         </span>
         <b className="dc-np-hero__title" title={now.title}>
           {now.title}
@@ -175,7 +176,7 @@ export function NowPlayingCard({ now, compact = false }: { now: NowPlaying | nul
           <Headphones />
         </span>
         <span className="dc-nowplaying__main">
-          {tj("<b>Gerade läuft nichts</b><small>Starte Musik in der Spotify-App</small>")}
+          {tj("<b>Gerade läuft nichts</b><small>Starte Musik in deinem Player</small>")}
         </span>
       </div>
     );

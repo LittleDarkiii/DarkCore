@@ -178,6 +178,8 @@ pub fn run() {
             commands::music::music_control,
             commands::music::music_streak,
             commands::music::music_recent,
+            commands::music::music_recap,
+            commands::music::save_png,
             commands::watchdog::watchdog_set_rules,
             commands::watchdog::list_notifications,
             commands::watchdog::clear_notifications,

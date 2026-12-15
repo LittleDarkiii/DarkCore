@@ -1,12 +1,15 @@
-//! Modul Musik: erfasst, was in der Spotify-App läuft – ohne Spotify-Konto und ohne Internet.
+//! Modul Musik: erfasst, was in Spotify und anderen Musik-Playern läuft – ohne Konto und ohne Internet.
 //!
-//! Spotify meldet den aktuellen Song an die Windows-Medienanzeige (dieselbe, die beim Drücken der
+//! Player melden den aktuellen Song an die Windows-Medienanzeige (dieselbe, die beim Drücken der
 //! Lautstärketasten erscheint). DARKCORE liest sie alle 5 Sekunden, solange das Modul eingeschaltet ist.
+//! Welche Player zählen, regelt `players.rs` (Einstellung „Erfasste Player“).
 //! - Gezählt wird nur die Zeit, in der wirklich abgespielt wird (Pausen nicht).
 //! - Gespeichert wird ein Song erst, wenn er mindestens 30 Sekunden lief (bei kurzen Songs: die Hälfte).
 //!   Kurz angespielte und weggeskippte Songs verfälschen die Statistik so nicht.
 //! - Läuft gerade ein Spiel (Spielzeit-Erfassung), wird es mitgespeichert → „Musik beim Zocken“.
-//! - Werbung und andere Apps (Browser, Videos) werden ignoriert.
+//! - Werbung wird ignoriert, ebenso Videos (außer bei „Alles erfassen“).
+
+pub mod players;
 
 use crate::db::music::{self as repo, PlayRow};
 use crate::db::Database;
@@ -40,6 +43,10 @@ pub struct Sample {
     pub duration_secs: Option<f64>,
     /// Album-Cover (Dateiname im Cover-Ordner), vom Dienst ergänzt
     pub art: Option<String>,
+    /// Lesbarer Name des Players („Spotify“, „YouTube Music“, „Chrome“ …)
+    pub player: String,
+    /// Kennung des Players bei Windows (für Steuerung und Cover)
+    pub app_id: String,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -56,6 +63,8 @@ pub struct NowPlaying {
     pub art: Option<String>,
     /// Zeitpunkt der Messung (UTC, ISO) – damit die Oberfläche die Position flüssig weiterzählen kann
     pub sampled_at: String,
+    /// Aus welchem Player der Song kommt
+    pub player: String,
 }
 
 struct Current {
@@ -87,6 +96,7 @@ impl PlayTracker {
             duration_secs: cur.sample.duration_secs.map(|d| d.round() as i64),
             game_id: cur.game_id,
             art: cur.sample.art,
+            source: cur.sample.player,
         })
     }
 
@@ -141,6 +151,7 @@ impl PlayTracker {
             listened_secs: c.listened,
             art: c.sample.art.clone(),
             sampled_at: crate::db::sessions::iso(c.last_tick),
+            player: c.sample.player.clone(),
         })
     }
 }
@@ -151,45 +162,60 @@ pub fn is_music(title: &str, artist: &str) -> bool {
     !t.is_empty() && !artist.trim().is_empty() && t != "advertisement" && t != "spotify" && artist.trim() != "Spotify"
 }
 
-/// Spotify-Sitzung der Windows-Medienanzeige lesen (Desktop-App oder Store-Version).
+/// Kennung des Players, der gerade erfasst wird (für Steuerung und Cover).
+static CURRENT_APP: Mutex<Option<String>> = Mutex::new(None);
+
+fn current_app() -> Option<String> {
+    CURRENT_APP.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+/// Was gerade läuft, aus allen erlaubten Playern der Windows-Medienanzeige.
+/// Laufen mehrere, gewinnt der, der gerade abspielt (sonst der erste pausierte).
 #[cfg(windows)]
-pub fn read_spotify() -> Option<Sample> {
+pub fn read_now(mode: players::Mode) -> Option<Sample> {
     use windows::Media::Control::{
         GlobalSystemMediaTransportControlsSessionManager as Manager,
         GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status,
     };
     let manager = Manager::RequestAsync().ok()?.join().ok()?;
     let sessions = manager.GetSessions().ok()?;
+    let mut paused: Option<Sample> = None;
     for session in sessions {
-        let app = session.SourceAppUserModelId().map(|s| s.to_string()).unwrap_or_default();
-        if !app.to_lowercase().contains("spotify") {
+        let app_id = session.SourceAppUserModelId().map(|s| s.to_string()).unwrap_or_default();
+        let kind = players::kind(&app_id);
+        if mode == players::Mode::Spotify && kind != players::Kind::Spotify {
             continue;
         }
-        let props = session.TryGetMediaPropertiesAsync().ok()?.join().ok()?;
+        let Some(props) = session.TryGetMediaPropertiesAsync().ok().and_then(|o| o.join().ok()) else { continue };
         let title = props.Title().map(|s| s.to_string()).unwrap_or_default();
         let artist = props.Artist().map(|s| s.to_string()).unwrap_or_default();
-        if !is_music(&title, &artist) {
-            return None;
-        }
         let album = props.AlbumTitle().map(|s| s.to_string()).unwrap_or_default();
+        if !is_music(&title, &artist) || !players::accepts(mode, kind, &album) {
+            continue;
+        }
         let playing = session.GetPlaybackInfo().ok().and_then(|i| i.PlaybackStatus().ok()) == Some(Status::Playing);
         // Zeitangaben in 100-ns-Schritten
         let timeline = session.GetTimelineProperties().ok();
         let secs = |d: windows::Foundation::TimeSpan| d.Duration as f64 / 10_000_000.0;
         let duration_secs = timeline.as_ref().and_then(|t| t.EndTime().ok()).map(secs).filter(|d| *d > 0.0);
-        // Spotify meldet die Position nur bei Änderungen (Start, Pause, Spulen) – mit dem Zeitpunkt der
+        // Viele Player melden die Position nur bei Änderungen (Start, Pause, Spulen) – mit dem Zeitpunkt der
         // Meldung lässt sich die echte Position berechnen.
         let position_secs = timeline.as_ref().and_then(|t| t.Position().ok()).map(secs).map(|pos| {
             let updated = timeline.as_ref().and_then(|t| t.LastUpdatedTime().ok()).map(|d| d.UniversalTime);
             corrected_position(pos, updated, playing, duration_secs, Utc::now())
         });
-        return Some(Sample { title, artist, album, playing, position_secs, duration_secs, art: None });
+        let player = players::player_name(&app_id);
+        let sample = Sample { title, artist, album, playing, position_secs, duration_secs, art: None, player, app_id };
+        if playing {
+            return Some(sample);
+        }
+        paused.get_or_insert(sample);
     }
-    None
+    paused
 }
 
 #[cfg(not(windows))]
-pub fn read_spotify() -> Option<Sample> {
+pub fn read_now(_mode: players::Mode) -> Option<Sample> {
     None
 }
 
@@ -211,25 +237,40 @@ pub fn corrected_position(pos: f64, updated: Option<i64>, playing: bool, duratio
     duration.map_or(p, |d| p.min(d))
 }
 
-/// Steuerung aus DARKCORE: „prev“, „toggle“ oder „next“ an die Spotify-App schicken.
+/// Sitzung des Players mit dieser Kennung (sonst – ohne Kennung – die erste Spotify-Sitzung).
+#[cfg(windows)]
+fn find_session(app_id: Option<&str>) -> Option<windows::Media::Control::GlobalSystemMediaTransportControlsSession> {
+    use windows::Media::Control::GlobalSystemMediaTransportControlsSessionManager as Manager;
+    let manager = Manager::RequestAsync().ok()?.join().ok()?;
+    let sessions = manager.GetSessions().ok()?;
+    sessions.into_iter().find(|session| {
+        let id = session.SourceAppUserModelId().map(|s| s.to_string()).unwrap_or_default();
+        match app_id {
+            Some(want) => id == want,
+            None => players::kind(&id) == players::Kind::Spotify,
+        }
+    })
+}
+
+/// Steuerung aus DARKCORE: „prev“, „toggle“ oder „next“ an den Player schicken, der gerade erfasst wird.
 #[cfg(windows)]
 pub fn control(action: &str) -> Result<(), String> {
-    use windows::Media::Control::GlobalSystemMediaTransportControlsSessionManager as Manager;
-    let manager = Manager::RequestAsync().and_then(|m| m.join()).map_err(|e| e.to_string())?;
-    for session in manager.GetSessions().map_err(|e| e.to_string())? {
-        let app = session.SourceAppUserModelId().map(|s| s.to_string()).unwrap_or_default();
-        if !app.to_lowercase().contains("spotify") {
-            continue;
-        }
-        let op = match action {
-            "prev" => session.TrySkipPreviousAsync(),
-            "next" => session.TrySkipNextAsync(),
-            _ => session.TryTogglePlayPauseAsync(),
-        };
-        let ok = op.and_then(|o| o.join()).map_err(|e| e.to_string())?;
-        return if ok { Ok(()) } else { Err(tr!("Spotify hat den Befehl abgelehnt", "Spotify rejected the command").into()) };
+    let app = current_app();
+    let Some(session) = find_session(app.as_deref()) else {
+        return Err(tr!("Gerade läuft kein Player", "No player is running right now").into());
+    };
+    let name = players::player_name(&session.SourceAppUserModelId().map(|s| s.to_string()).unwrap_or_default());
+    let op = match action {
+        "prev" => session.TrySkipPreviousAsync(),
+        "next" => session.TrySkipNextAsync(),
+        _ => session.TryTogglePlayPauseAsync(),
+    };
+    let ok = op.and_then(|o| o.join()).map_err(|e| e.to_string())?;
+    if ok {
+        Ok(())
+    } else {
+        Err(trf!("{name} hat den Befehl abgelehnt", "{name} rejected the command"))
     }
-    Err(tr!("Spotify läuft gerade nicht", "Spotify isn't running right now").into())
 }
 
 #[cfg(not(windows))]
@@ -237,31 +278,23 @@ pub fn control(_action: &str) -> Result<(), String> {
     Err(tr!("Nur unter Windows verfügbar", "Only available on Windows").into())
 }
 
-/// Album-Cover der Spotify-Sitzung als Bytes (PNG/JPEG) – nur bei Songwechsel abgefragt.
+/// Album-Cover des Players als Bytes (PNG/JPEG) – nur bei Songwechsel abgefragt.
 #[cfg(windows)]
-pub fn read_spotify_cover() -> Option<Vec<u8>> {
-    use windows::Media::Control::GlobalSystemMediaTransportControlsSessionManager as Manager;
+pub fn read_cover(app_id: &str) -> Option<Vec<u8>> {
     use windows::Storage::Streams::DataReader;
-    let manager = Manager::RequestAsync().ok()?.join().ok()?;
-    for session in manager.GetSessions().ok()? {
-        let app = session.SourceAppUserModelId().map(|s| s.to_string()).unwrap_or_default();
-        if !app.to_lowercase().contains("spotify") {
-            continue;
-        }
-        let props = session.TryGetMediaPropertiesAsync().ok()?.join().ok()?;
-        let stream = props.Thumbnail().ok()?.OpenReadAsync().ok()?.join().ok()?;
-        let size = u32::try_from(stream.Size().ok()?).ok().filter(|s| *s > 0 && *s < 8_000_000)?;
-        let reader = DataReader::CreateDataReader(&stream).ok()?;
-        reader.LoadAsync(size).ok()?.join().ok()?;
-        let mut buf = vec![0u8; size as usize];
-        reader.ReadBytes(&mut buf).ok()?;
-        return Some(buf);
-    }
-    None
+    let session = find_session(Some(app_id))?;
+    let props = session.TryGetMediaPropertiesAsync().ok()?.join().ok()?;
+    let stream = props.Thumbnail().ok()?.OpenReadAsync().ok()?.join().ok()?;
+    let size = u32::try_from(stream.Size().ok()?).ok().filter(|s| *s > 0 && *s < 8_000_000)?;
+    let reader = DataReader::CreateDataReader(&stream).ok()?;
+    reader.LoadAsync(size).ok()?.join().ok()?;
+    let mut buf = vec![0u8; size as usize];
+    reader.ReadBytes(&mut buf).ok()?;
+    Some(buf)
 }
 
 #[cfg(not(windows))]
-pub fn read_spotify_cover() -> Option<Vec<u8>> {
+pub fn read_cover(_app_id: &str) -> Option<Vec<u8>> {
     None
 }
 
@@ -283,7 +316,7 @@ fn album_cover(covers_dir: &std::path::Path, s: &Sample) -> Option<String> {
             return Some(probe);
         }
     }
-    let bytes = read_spotify_cover()?;
+    let bytes = read_cover(&s.app_id)?;
     let is_image = bytes.starts_with(&[0xFF, 0xD8]) || bytes.starts_with(&[0x89, b'P', b'N', b'G']);
     if !is_image {
         return None;
@@ -291,6 +324,35 @@ fn album_cover(covers_dir: &std::path::Path, s: &Sample) -> Option<String> {
     let name = image_name("music", &key, &bytes);
     std::fs::write(covers_dir.join(&name), &bytes).ok()?;
     Some(name)
+}
+
+/// Merkt sich, für welche Woche schon auf den Rückblick hingewiesen wurde (Montag als YYYY-MM-DD).
+pub const SETTING_RECAP_NOTIFIED: &str = "music.recapNotified";
+
+/// Ab Montag einmal pro Woche: „Dein Musik-Wochenrückblick ist da“ – nur wenn es in der Vorwoche Musik gab.
+fn notify_recap(app: &AppHandle, today: chrono::NaiveDate) {
+    let db = app.state::<Database>();
+    let week = repo::last_week_start(today);
+    let key = week.format("%Y-%m-%d").to_string();
+    if crate::db::settings::get(&db, SETTING_RECAP_NOTIFIED).ok().flatten().as_deref() == Some(key.as_str()) {
+        return;
+    }
+    let secs = repo::week_secs(&db, week).unwrap_or(0);
+    let _ = crate::db::settings::set(&db, SETTING_RECAP_NOTIFIED, &key);
+    if secs <= 0 {
+        return;
+    }
+    use chrono::Datelike;
+    let kw = week.iso_week().week();
+    let (h, m) = (secs / 3600, secs % 3600 / 60);
+    let time = if h > 0 { trf!("{h} Std. {m} Min.", "{h} h {m} min") } else { trf!("{m} Min.", "{m} min") };
+    crate::notify::show(
+        app,
+        crate::notify::Priority::Normal,
+        "music",
+        tr!("DARKCORE · Dein Musik-Wochenrückblick ist da", "DARKCORE · Your weekly music recap is here"),
+        trf!("KW {kw}: {time} Musik – jetzt im Musik-Tab ansehen.", "Week {kw}: {time} of music – check it out in the Music tab."),
+    );
 }
 
 /// Was gerade läuft (für Seite und Widget). Wird vom Dienst aktualisiert.
@@ -312,6 +374,8 @@ impl MusicService {
             .name("darkcore-music".into())
             .spawn(move || {
                 let mut tracker = PlayTracker::default();
+                // Wochenrückblick: einmal am Tag prüfen, ob eine neue Woche begonnen hat
+                let mut recap_checked: Option<chrono::NaiveDate> = None;
                 // Album-Cover je Künstler + Album (nur einmal abfragen)
                 let mut covers: std::collections::HashMap<String, Option<String>> = std::collections::HashMap::new();
                 let covers_dir = worker.state::<crate::paths::AppPaths>().covers_dir.clone();
@@ -321,12 +385,22 @@ impl MusicService {
                     }
                 };
                 while !flag.load(Ordering::Relaxed) {
+                    let today = chrono::Local::now().date_naive();
+                    if recap_checked != Some(today) {
+                        recap_checked = Some(today);
+                        notify_recap(&worker, today);
+                    }
                     let game = worker.try_state::<TrackerService>().and_then(|t| t.status().running.first().map(|r| r.game_id));
-                    let sample = read_spotify().map(|mut s| {
+                    // Einstellung jedes Mal lesen → Änderungen wirken sofort
+                    let mode = players::parse_mode(
+                        crate::db::settings::get(&worker.state::<Database>(), players::SETTING_SOURCES).ok().flatten().as_deref(),
+                    );
+                    let sample = read_now(mode).map(|mut s| {
                         let key = format!("{}|{}", s.artist, s.album);
                         s.art = covers.entry(key).or_insert_with(|| album_cover(&covers_dir, &s)).clone();
                         s
                     });
+                    *CURRENT_APP.lock().unwrap_or_else(|e| e.into_inner()) = sample.as_ref().map(|s| s.app_id.clone());
                     save(tracker.tick(sample, Utc::now(), game));
                     if let Some(now) = worker.try_state::<MusicNow>() {
                         *now.0.lock().unwrap_or_else(|e| e.into_inner()) = tracker.now_playing();
@@ -337,7 +411,7 @@ impl MusicService {
                             break;
                         }
                         if POKE.swap(false, Ordering::Relaxed) {
-                            // Spotify braucht einen Moment, bis der neue Song gemeldet wird
+                            // Der Player braucht einen Moment, bis der neue Song gemeldet wird
                             std::thread::sleep(Duration::from_millis(450));
                             break;
                         }
@@ -378,6 +452,8 @@ mod tests {
             position_secs: Some(pos),
             duration_secs: Some(382.0),
             art: Some("music-x.jpg".into()),
+            player: "Spotify".into(),
+            app_id: "Spotify.exe".into(),
         })
     }
 
@@ -476,12 +552,13 @@ mod tests {
         assert!(image_name("artist", "X", &[0x89, b'P', b'N', b'G']).ends_with(".png"));
     }
 
-    /// Echt lesen: `cargo test live_spotify -- --ignored --nocapture`
+    /// Echt lesen: `cargo test live_music -- --ignored --nocapture`
     #[test]
     #[ignore]
-    fn live_spotify() {
-        println!("Spotify meldet: {:?}", read_spotify());
-        let cover = read_spotify_cover();
+    fn live_music() {
+        let now = read_now(players::Mode::All);
+        println!("Medienanzeige meldet: {now:?}");
+        let cover = now.as_ref().and_then(|s| read_cover(&s.app_id));
         println!("Cover: {:?} Bytes, Anfang {:02x?}", cover.as_ref().map(Vec::len), cover.as_ref().map(|c| &c[..4.min(c.len())]));
     }
 }

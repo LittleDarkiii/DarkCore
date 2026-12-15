@@ -589,6 +589,24 @@ Monate ab der ersten Musik (`music_stats.monthly`). Das Säulendiagramm kürzt B
   blendet den Hinweis aus (`tracking.notSuspicious`). Ausgenommene Spiele stehen unter Einstellungen → Spielzeit-Erfassung.
 - Der Scanner importiert solche Programme weiterhin, damit man sie aus DARKCORE starten kann.
 
+### D-079 · Musik aus allen Playern (1.12.0)
+- Die Windows-Medienanzeige kennt jeden Player, nicht nur Spotify. `modules/music/players.rs` ordnet die Kennung
+  (`SourceAppUserModelId`) ein: Spotify, Browser, Videoplayer oder andere App. Einstellung `music.sources`:
+  `spotify` (wie bis 1.11), `music` (Standard: Spotify + alle anderen Apps; Browser nur mit Album – YouTube Music und
+  Spotify Web schicken eins mit, normale YouTube-Videos nicht), `all` (auch Videos).
+- Laufen mehrere Player, zählt der, der gerade abspielt. Steuerung und Cover gehen an genau diesen Player.
+- Migration 016: `music_plays.source` (Name des Players; alte Einträge = „Spotify“). Gemessen: Spotifast meldet sich
+  als `spotifast.exe` mit Titel, Interpret, Album, Position und Cover.
+
+### D-080 · Musik-Wochenrückblick (1.12.0)
+- `music_recap` liefert für eine Woche (Mo–So): Top 5 Songs/Künstler/Alben, Vergleich zur Vorwoche, Hörzeit je Player
+  und das Spiel, bei dem am meisten Musik lief (mit Spielzeit der Woche).
+- Ab Montag einmal pro Woche eine Mitteilung (`music.recapNotified`), nur wenn es in der Vorwoche Musik gab.
+  Im Musik-Tab steht der Rückblick als Karte mit „Neu“ (`music.recapSeen`), ältere Wochen lassen sich durchblättern.
+- Anzeige als animierte Kartenfolge (Story-Format 9:16). Export: Zusammenfassung als PNG (Datei oder Zwischenablage)
+  oder alle Karten als PNG-Slideshow (1080 × 1920, im Canvas gezeichnet; `save_png` schreibt nur .png an den gewählten Ort).
+- Ein echtes Video ist bewusst noch nicht dabei – die Karten sind dafür schon im passenden Format.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

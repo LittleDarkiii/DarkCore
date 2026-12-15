@@ -15,6 +15,7 @@ export const CATEGORY_TEXT: Record<string, string> = {
   session: t("Spielsitzung"),
   command: "COMMAND",
   app: "DARKCORE",
+  music: t("Musik"),
 };
 
 const FILTERS: { id: string | null; label: string }[] = [

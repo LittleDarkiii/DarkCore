@@ -1,6 +1,6 @@
 # DARKCORE – Technische Architektur
 
-> Stand: Version 1.11.1 (Dezember 2026) · Dieses Dokument beschreibt, **wie** DARKCORE aufgebaut ist und **warum**.
+> Stand: Version 1.12.0 (Dezember 2026) · Dieses Dokument beschreibt, **wie** DARKCORE aufgebaut ist und **warum**.
 > Einzelentscheidungen mit Begründung stehen in [DECISIONS.md](DECISIONS.md).
 
 ---
@@ -120,7 +120,7 @@ DarkCore/
 │     ├─ i18n.rs             Sprache für Mitteilungen und Fehlermeldungen (tr!/trf!)
 │     ├─ error.rs            Einheitlicher Fehlertyp (Meldung in der aktiven Sprache)
 │     ├─ commands/           Ein Modul pro Bereich (games, stats, music, projects, feedback …)
-│     ├─ db/                 Verbindung, migrations/001–015, Repositories
+│     ├─ db/                 Verbindung, migrations/001–016, Repositories
 │     ├─ monitor/            Messung (sampler, gpu, temperature, processes) + Verlauf (recorder)
 │     ├─ tracker/            Spielzeit-Erkennung
 │     ├─ modules/            command/ (Engine, Auslöser), watchdog/, music/
@@ -141,7 +141,7 @@ DarkCore/
 
 ## 4. Datenmodell (SQLite)
 
-Migrationen `001`–`015` (`src-tauri/src/db/migrations/`) legen die Tabellen an; bestehende Daten bleiben bei Updates erhalten.
+Migrationen `001`–`016` (`src-tauri/src/db/migrations/`) legen die Tabellen an; bestehende Daten bleiben bei Updates erhalten.
 
 | Tabelle | Inhalt |
 |---|---|
@@ -156,7 +156,7 @@ Migrationen `001`–`015` (`src-tauri/src/db/migrations/`) legen die Tabellen an
 | `ntf_log` | Mitteilungsverlauf |
 | `prj_projects`, `prj_project_games`, `prj_tasks`, `prj_resources` | Projekte, Spiele-Zuordnung, Aufgaben, Ordner/Dateien/Links |
 | `prj_milestones`, `prj_labels`, `prj_task_labels`, `prj_checklist` | Meilensteine, Labels, Checklisten |
-| `music_plays`, `music_artists` | Gehörte Songs (mit Spiel, falls eins lief), Künstlerbilder |
+| `music_plays`, `music_artists` | Gehörte Songs (mit Spiel, falls eins lief, und Player), Künstlerbilder |
 
 Spielzeit wird **nie** fest gespeichert, sondern immer aus `play_sessions` berechnet → Statistiken sind konsistent.
 

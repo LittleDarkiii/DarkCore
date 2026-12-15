@@ -16,6 +16,7 @@ import { NowPlayingHero, useCoverColor } from "./NowPlaying";
 import { musicRange, RANGES, type MusicRange } from "./range";
 import { useMusicNow } from "./useMusicNow";
 import "./music.css";
+import { RecapBanner } from "./recap/WeeklyRecap";
 import { LOCALE, t, tj, tp } from "../../lib/i18n";
 
 // Bisheriger Import-Pfad für das Dashboard-Widget
@@ -75,9 +76,10 @@ export function MusicPage() {
       <PageHeader
         eyebrow={t("Modul")}
         title={t("Musik")}
-        description={t("Was du in Spotify hörst – Hörzeit, Lieblingssongs, Künstler und Alben. Wird nur auf deinem PC erfasst, ohne Spotify-Konto.")}
+        description={t("Was du in Spotify, YouTube Music & Co. hörst – Hörzeit, Lieblingssongs, Künstler und Alben. Wird nur auf deinem PC erfasst, ohne Konto.")}
       />
 
+      <RecapBanner />
       <NowPlayingHero now={now} />
 
       <div className="dc-music__bar-top">
@@ -108,7 +110,7 @@ export function MusicPage() {
         <EmptyState
           icon={<Headphones />}
           title={t("In diesem Zeitraum noch nichts gehört")}
-          text={t("Starte Musik in der Spotify-App für Windows – ein Song zählt, sobald er 30 Sekunden lief.")}
+          text={t("Starte Musik in Spotify, YouTube Music oder einem anderen Player – ein Song zählt, sobald er 30 Sekunden lief.")}
         />
       ) : (
         <div className="dc-music">
@@ -212,12 +214,13 @@ export function MusicPage() {
         </div>
       )}
 
+      <PlayerSourceSetting />
       <div className="dc-music__settings">
         <Toggle checked={artistImagesOn} onChange={(v) => void set("music.artistImages", v ? "1" : "0")} label={t("Künstlerbilder von Deezer laden")} />
         <span>{t("Dafür wird nur der Künstlername an Deezer geschickt; jedes Bild wird einmal geladen und lokal gespeichert.")}</span>
       </div>
       <p className="dc-music__note">
-        <Info /> {t("Erfasst wird, was die Spotify-App für Windows abspielt, während DARKCORE läuft (alle 5 Sekunden). Pausen zählen nicht, ein Song zählt ab 30 Sekunden. Musik vom Handy oder aus dem Browser wird nicht erfasst. Songs und Album-Cover bleiben auf deinem PC. Die Steuerknöpfe schicken nur Zurück, Abspielen/Pause und Weiter an die Spotify-App.")}</p>
+        <Info /> {t("Erfasst wird, was Player an die Windows-Medienanzeige melden, während DARKCORE läuft (alle 5 Sekunden). Pausen zählen nicht, ein Song zählt ab 30 Sekunden. Musik vom Handy wird nicht erfasst. Songs und Album-Cover bleiben auf deinem PC. Die Steuerknöpfe schicken nur Zurück, Abspielen/Pause und Weiter an den Player, der gerade erfasst wird.")}</p>
     </>
   );
 }
@@ -257,6 +260,36 @@ function Tile({ label, value, delta, vs, hint, icon }: { label: string; value: s
       ) : vs ? (
         <span className="dc-music-tile__hint">{t("kein Vergleich zu {vs}", { vs })}</span>
       ) : null}
+    </div>
+  );
+}
+
+/** Welche Player erfasst werden (siehe Backend modules/music/players.rs). */
+function PlayerSourceSetting() {
+  const value = useSetting("music.sources", "music");
+  const set = useSettings((s) => s.set);
+  const options: [string, string][] = [
+    ["spotify", t("Nur Spotify")],
+    ["music", t("Musik-Apps")],
+    ["all", t("Alles")],
+  ];
+  const hint: Record<string, string> = {
+    spotify: t("Nur die Spotify-App – wie bis Version 1.11."),
+    music: t("Spotify und alle anderen Musik-Apps (z. B. YouTube Music, Apple Music, Deezer, TIDAL, Spotifast). Aus dem Browser zählt Musik mit Album (YouTube Music, Spotify Web) – normale YouTube-Videos nicht."),
+    all: t("Alles, was Titel und Interpret meldet – auch Videos im Browser und Videoplayer."),
+  };
+  const current = options.some(([v]) => v === value) ? value : "music";
+  return (
+    <div className="dc-music__settings dc-music__sources">
+      <span className="dc-music__sources-label">{t("Erfasste Player")}</span>
+      <div className="dc-segmented" role="radiogroup" aria-label={t("Erfasste Player")}>
+        {options.map(([v, label]) => (
+          <button key={v} role="radio" aria-checked={current === v} className={current === v ? "is-active" : undefined} onClick={() => void set("music.sources", v)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <span>{hint[current]}</span>
     </div>
   );
 }

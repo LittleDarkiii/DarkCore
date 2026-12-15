@@ -400,6 +400,8 @@ export interface NowPlaying {
   art: string | null;
   /** Zeitpunkt der Messung (UTC, ISO) */
   sampledAt: string;
+  /** Player, aus dem der Song kommt (z. B. „Spotify“, „YouTube Music“) */
+  player: string;
 }
 
 export interface MusicStreak {
@@ -417,6 +419,8 @@ export interface RecentPlay {
   listenedSecs: number;
   art: string | null;
   game: string | null;
+  /** Player, aus dem der Song kam */
+  source: string;
 }
 
 export interface MusicStats {
@@ -433,6 +437,20 @@ export interface MusicStats {
   monthly: { start: string; secs: number }[];
   /** Hörzeit [Wochentag 0 = Mo][Stunde 0–23] */
   hours: number[][];
+}
+
+/** Wochenrückblick (Musik) */
+export interface WeekRecap {
+  from: string;
+  to: string;
+  week: number;
+  year: number;
+  stats: MusicStats;
+  prevTotalSecs: number;
+  game: { gameId: number; name: string; coverFile: string | null; musicSecs: number; playSecs: number } | null;
+  players: { name: string; secs: number }[];
+  /** Montag der ersten Woche mit Musik */
+  firstWeek: string | null;
 }
 
 export interface ModuleState {

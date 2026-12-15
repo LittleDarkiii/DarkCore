@@ -21,7 +21,7 @@ export function GameMusicCard({ game }: { game: Game }) {
   return (
     <Card title={t("Musik beim Zocken")} icon={<Headphones />}>
       {!stats || stats.plays === 0 ? (
-        <p className="dc-muted">{t("Noch keine Musik bei {name} erfasst. Läuft Spotify, während du spielst, erscheint sie hier.", { name: game.name })}</p>
+        <p className="dc-muted">{t("Noch keine Musik bei {name} erfasst. Läuft Musik, während du spielst, erscheint sie hier.", { name: game.name })}</p>
       ) : (
         <>
           <p className="dc-music__gamesum">

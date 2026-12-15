@@ -133,7 +133,7 @@ export const NAV_ITEMS: NavItem[] = [
     icon: Headphones,
     group: "Bibliothek",
     phase: 13,
-    summary: t("Spotify-Hörzeit, Lieblingssongs und Künstler."),
+    summary: t("Hörzeit, Lieblingssongs und Künstler – aus Spotify und anderen Playern."),
     planned: [],
     module: "music",
   },

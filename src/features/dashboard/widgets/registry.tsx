@@ -264,7 +264,7 @@ export const WIDGETS: WidgetDefinition[] = [
   {
     id: "now-playing",
     title: t("Läuft gerade"),
-    description: t("Aktueller Spotify-Song und heutige Hörzeit"),
+    description: t("Aktueller Song und heutige Hörzeit"),
     icon: <Headphones />,
     defaultSpan: 4,
     allowedSpans: [3, 4, 6],

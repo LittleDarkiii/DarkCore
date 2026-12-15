@@ -927,3 +927,22 @@
     align-items: flex-start;
   }
 }
+
+/* Erfasste Player */
+.dc-music__sources {
+  flex-wrap: wrap;
+}
+.dc-music__sources-label {
+  font-weight: 600;
+  color: var(--dc-text-primary);
+}
+.dc-np-hero__player {
+  margin-left: 4px;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: 0.8;
+}
+.dc-music-history__src {
+  color: var(--dc-text-muted);
+}

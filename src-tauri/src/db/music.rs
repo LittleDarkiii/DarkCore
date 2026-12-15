@@ -21,15 +21,17 @@ pub struct PlayRow {
     pub game_id: Option<i64>,
     /// Album-Cover (Dateiname im Cover-Ordner)
     pub art: Option<String>,
+    /// Player, aus dem der Song kam (z. B. „Spotify“, „YouTube Music“)
+    pub source: String,
 }
 
 pub fn insert(db: &Database, p: &PlayRow) -> AppResult<()> {
     db.with(|c| {
         c.execute(
-            "INSERT INTO music_plays (title, artist, album, started_at, listened_secs, duration_secs, game_id, art)
+            "INSERT INTO music_plays (title, artist, album, started_at, listened_secs, duration_secs, game_id, art, source)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6,
-                     (SELECT id FROM games WHERE id = ?7), ?8)",
-            params![p.title, p.artist, p.album, iso(p.started_at), p.listened_secs, p.duration_secs, p.game_id, p.art],
+                     (SELECT id FROM games WHERE id = ?7), ?8, ?9)",
+            params![p.title, p.artist, p.album, iso(p.started_at), p.listened_secs, p.duration_secs, p.game_id, p.art, p.source],
         )
     })?;
     Ok(())
@@ -93,25 +95,25 @@ pub struct MusicStats {
 
 const TOP: usize = 10;
 
-/// Eine Zeile aus `music_plays` vor dem Umwandeln: Titel, Künstler, Album, Beginn, Sekunden, Länge, Spiel.
-type RawRow = (String, String, String, String, i64, Option<i64>, Option<i64>, Option<String>);
+/// Eine Zeile aus `music_plays` vor dem Umwandeln: Titel, Künstler, Album, Beginn, Sekunden, Länge, Spiel, Cover, Player.
+type RawRow = (String, String, String, String, i64, Option<i64>, Option<i64>, Option<String>, String);
 
 /// Alle Songs zwischen zwei UTC-Zeitpunkten (mit etwas Puffer, die genaue Tagesgrenze prüft `aggregate`).
 pub fn rows_between(db: &Database, from: DateTime<Utc>, to: DateTime<Utc>, game_id: Option<i64>) -> AppResult<Vec<PlayRow>> {
     let raw: Vec<RawRow> = db.with(|c| {
         let mut stmt = c.prepare(
-            "SELECT title, artist, album, started_at, listened_secs, duration_secs, game_id, art FROM music_plays
+            "SELECT title, artist, album, started_at, listened_secs, duration_secs, game_id, art, source FROM music_plays
              WHERE started_at >= ?1 AND started_at < ?2 AND (?3 IS NULL OR game_id = ?3)",
         )?;
         let rows = stmt.query_map(params![iso(from), iso(to), game_id], |r| {
-            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?))
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?))
         })?;
         rows.collect()
     })?;
     Ok(raw
         .into_iter()
-        .filter_map(|(title, artist, album, s, listened_secs, duration_secs, game_id, art)| {
-            Some(PlayRow { title, artist, album, started_at: parse_iso(&s)?, listened_secs, duration_secs, game_id, art })
+        .filter_map(|(title, artist, album, s, listened_secs, duration_secs, game_id, art, source)| {
+            Some(PlayRow { title, artist, album, started_at: parse_iso(&s)?, listened_secs, duration_secs, game_id, art, source })
         })
         .collect())
 }
@@ -278,6 +280,8 @@ pub struct RecentPlay {
     pub art: Option<String>,
     /// Spiel, das dabei lief
     pub game: Option<String>,
+    /// Player, aus dem der Song kam
+    pub source: String,
 }
 
 pub const RECENT_MAX: i64 = 200;
@@ -288,7 +292,7 @@ pub fn recent(db: &Database, limit: i64, before_id: Option<i64>, query: &str) ->
     let like = format!("%{}%", q.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_"));
     db.with(|c| {
         let mut stmt = c.prepare(
-            "SELECT m.id, m.title, m.artist, m.album, m.started_at, m.listened_secs, m.art, g.name
+            "SELECT m.id, m.title, m.artist, m.album, m.started_at, m.listened_secs, m.art, g.name, m.source
              FROM music_plays m LEFT JOIN games g ON g.id = m.game_id
              WHERE (?1 IS NULL OR m.id < ?1)
                AND (?2 = '' OR m.title LIKE ?3 ESCAPE '\\' OR m.artist LIKE ?3 ESCAPE '\\' OR m.album LIKE ?3 ESCAPE '\\')
@@ -304,6 +308,7 @@ pub fn recent(db: &Database, limit: i64, before_id: Option<i64>, query: &str) ->
                 listened_secs: r.get(5)?,
                 art: r.get(6)?,
                 game: r.get(7)?,
+                source: r.get(8)?,
             })
         })?;
         rows.collect()
@@ -316,6 +321,60 @@ pub fn stats(db: &Database, from: NaiveDate, to: NaiveDate, game_id: Option<i64>
     let end = Utc.from_utc_datetime(&(to + Duration::days(2)).and_hms_opt(0, 0, 0).expect("gültige Zeit"));
     let rows = rows_between(db, start, end, game_id)?;
     Ok(aggregate(&rows, &chrono::Local, from, to))
+}
+
+// ── Wochenrückblick ─────────────────────────────────────────
+
+/// Hörzeit je Player (z. B. Spotify, YouTube Music)
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct PlayerShare {
+    pub name: String,
+    pub secs: i64,
+}
+
+/// Montag der Woche, in der `day` liegt.
+pub fn week_start(day: NaiveDate) -> NaiveDate {
+    day - Duration::days(day.weekday().num_days_from_monday() as i64)
+}
+
+/// Montag der letzten abgeschlossenen Woche (heute Montag → Montag vor einer Woche).
+pub fn last_week_start(today: NaiveDate) -> NaiveDate {
+    week_start(today) - Duration::days(7)
+}
+
+/// Hörzeit je Player und je Spiel (nur Songs, die zwischen `from` und `to` – lokale Tage – begonnen haben).
+/// Spiele: (Spiel-ID, Sekunden), absteigend.
+pub fn players_and_games<Tz: TimeZone>(rows: &[PlayRow], tz: &Tz, from: NaiveDate, to: NaiveDate) -> (Vec<PlayerShare>, Vec<(i64, i64)>) {
+    let mut players: HashMap<String, i64> = HashMap::new();
+    let mut games: HashMap<i64, i64> = HashMap::new();
+    for r in rows {
+        let day = r.started_at.with_timezone(tz).date_naive();
+        if day < from || day > to {
+            continue;
+        }
+        let name = if r.source.trim().is_empty() { "Spotify".to_string() } else { r.source.clone() };
+        *players.entry(name).or_default() += r.listened_secs;
+        if let Some(g) = r.game_id {
+            *games.entry(g).or_default() += r.listened_secs;
+        }
+    }
+    let mut players: Vec<PlayerShare> = players.into_iter().map(|(name, secs)| PlayerShare { name, secs }).collect();
+    players.sort_by(|a, b| b.secs.cmp(&a.secs).then(a.name.cmp(&b.name)));
+    let mut games: Vec<(i64, i64)> = games.into_iter().collect();
+    games.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+    (players, games)
+}
+
+/// Tag des ersten gespeicherten Songs (lokal), falls es einen gibt.
+pub fn first_play_day(db: &Database) -> AppResult<Option<NaiveDate>> {
+    let first: Option<String> = db.with(|c| c.query_row("SELECT MIN(started_at) FROM music_plays", [], |r| r.get(0)))?;
+    Ok(first.as_deref().and_then(parse_iso).map(|t| t.with_timezone(&chrono::Local).date_naive()))
+}
+
+/// Gibt es in dieser Woche gehörte Songs? (für die Montags-Mitteilung)
+pub fn week_secs(db: &Database, from: NaiveDate) -> AppResult<i64> {
+    Ok(stats(db, from, from + Duration::days(6), None)?.total_secs)
 }
 
 // ── Künstlerbilder (Zwischenspeicher) ───────────────────────
@@ -360,7 +419,30 @@ mod tests {
             duration_secs: Some(200),
             game_id: game,
             art: None,
+            source: "Spotify".into(),
         }
+    }
+
+    #[test]
+    fn recap_weeks_players_and_games() {
+        let d = |s: &str| NaiveDate::parse_from_str(s, "%Y-%m-%d").unwrap();
+        // Dienstag 15.12.2026 → Woche ab Mo 14.12., letzte Woche ab Mo 7.12.
+        assert_eq!(week_start(d("2026-12-15")), d("2026-12-14"));
+        assert_eq!(last_week_start(d("2026-12-15")), d("2026-12-07"));
+        // Montag selbst: die Woche davor ist die letzte abgeschlossene
+        assert_eq!(last_week_start(d("2026-12-14")), d("2026-12-07"));
+
+        let mut yt = row("B", "Y", "2026-12-08T20:00:00Z", 300, None);
+        yt.source = "YouTube Music".into();
+        let rows = vec![
+            row("A", "X", "2026-12-07T20:00:00Z", 200, Some(3)),
+            row("A", "X", "2026-12-09T20:00:00Z", 200, Some(3)),
+            yt,
+            row("C", "Z", "2026-12-14T20:00:00Z", 999, Some(4)), // nächste Woche
+        ];
+        let (players, games) = players_and_games(&rows, &Utc, d("2026-12-07"), d("2026-12-13"));
+        assert_eq!(players, vec![PlayerShare { name: "Spotify".into(), secs: 400 }, PlayerShare { name: "YouTube Music".into(), secs: 300 }]);
+        assert_eq!(games, vec![(3, 400)]);
     }
 
     #[test]

@@ -1,0 +1,430 @@
+/* Musik-Wochenrückblick */
+
+/* Hinweis-Karte im Musik-Tab */
+.dc-recap-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-4);
+  width: 100%;
+  margin-bottom: var(--dc-space-4);
+  padding: var(--dc-space-4) var(--dc-space-5);
+  border: 1px solid var(--dc-border-strong);
+  border-radius: var(--dc-radius-md);
+  background: var(--dc-bg-card);
+  color: var(--dc-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color var(--dc-dur-fast) var(--dc-ease);
+}
+.dc-recap-banner:hover,
+.dc-recap-banner.is-new {
+  border-color: var(--dc-accent);
+}
+.dc-recap-banner__bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  filter: blur(40px) saturate(130%);
+  opacity: 0.25;
+  transform: scale(1.3);
+}
+.dc-recap-banner > *:not(.dc-recap-banner__bg) {
+  position: relative;
+}
+.dc-recap-banner__icon {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  color: var(--dc-accent);
+}
+.dc-recap-banner__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.dc-recap-banner__text b {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-2);
+  font-family: var(--dc-font-display);
+  font-size: var(--dc-text-lg);
+}
+.dc-recap-banner__text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dc-text-secondary);
+}
+.dc-recap-banner__new {
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--dc-accent);
+  color: var(--dc-on-accent);
+  font-family: var(--dc-font-ui);
+  font-size: var(--dc-text-xs);
+  font-weight: 700;
+}
+.dc-recap-banner__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--dc-accent);
+}
+.dc-recap-banner__cta svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Vollbild-Player */
+.dc-recap {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--dc-space-3);
+  padding: var(--dc-space-4);
+  background: rgba(0, 0, 0, 0.88);
+  backdrop-filter: blur(6px);
+  animation: dc-fade-in var(--dc-dur) var(--dc-ease);
+}
+.dc-recap__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(100%, 520px);
+}
+.dc-recap__weeks {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-2);
+  font-weight: 600;
+  color: var(--dc-text-secondary);
+}
+.dc-recap__stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+}
+.dc-recap__card {
+  position: relative;
+  height: min(100%, 760px);
+  aspect-ratio: 9 / 16;
+  max-width: 100%;
+  border-radius: 22px;
+  background: #0a0a0c;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+  isolation: isolate;
+  container-type: size;
+}
+.dc-recap__glow {
+  position: absolute;
+  inset: -20%;
+  z-index: -1;
+  background-size: cover;
+  background-position: center;
+  filter: blur(60px) saturate(150%);
+  opacity: 0.45;
+  animation: dc-recap-glow 8s ease-in-out both;
+}
+.dc-recap__card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 85% 0%, color-mix(in srgb, var(--dc-accent) 45%, transparent), transparent 55%),
+    linear-gradient(180deg, rgba(10, 10, 12, 0.1), rgba(10, 10, 12, 0.85) 60%, rgba(10, 10, 12, 0.95));
+}
+@keyframes dc-recap-glow {
+  from {
+    transform: scale(1.15) rotate(-3deg);
+  }
+  to {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+/* Fortschrittsbalken oben (wie bei einer Story) */
+.dc-recap__bars {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  z-index: 2;
+  display: flex;
+  gap: 5px;
+}
+.dc-recap__bars span {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+}
+.dc-recap__bars i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #fff;
+}
+.dc-recap__bars .is-done i {
+  width: 100%;
+}
+.dc-recap__bars .is-now i {
+  animation: dc-recap-bar linear forwards;
+}
+.dc-recap__bars .is-paused i {
+  animation-play-state: paused;
+}
+@keyframes dc-recap-bar {
+  to {
+    width: 100%;
+  }
+}
+
+/* Karten */
+.dc-recap__slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 48px 28px 28px;
+  color: #fff;
+  animation: dc-recap-in 600ms var(--dc-ease) both;
+}
+@keyframes dc-recap-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.dc-recap__eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dc-accent);
+}
+.dc-recap__slide h2 {
+  margin: 4px 0 18px;
+  font-family: var(--dc-font-display);
+  font-size: 34px;
+  line-height: 1.05;
+}
+.dc-recap__slide p {
+  margin: 4px 0;
+}
+.dc-recap__slide.is-intro {
+  justify-content: center;
+}
+.dc-recap__big {
+  font-family: var(--dc-font-display);
+  font-size: clamp(34px, 9cqh, 52px);
+  line-height: 1;
+  color: var(--dc-accent);
+  animation: dc-recap-pop 900ms 250ms var(--dc-ease) both;
+}
+@keyframes dc-recap-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.dc-recap__muted {
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 14px;
+}
+.dc-recap__accent {
+  color: var(--dc-accent);
+  font-weight: 600;
+}
+
+.dc-recap__list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dc-recap__list li {
+  display: grid;
+  grid-template-columns: 22px auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  animation: dc-recap-item 500ms var(--dc-ease) both;
+}
+@keyframes dc-recap-item {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.dc-recap__rank {
+  font-family: var(--dc-font-display);
+  font-size: 22px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.45);
+}
+.dc-recap__list li:first-child .dc-recap__rank {
+  color: var(--dc-accent);
+}
+.dc-recap__txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.dc-recap__txt b,
+.dc-recap__txt small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dc-recap__txt small {
+  color: rgba(255, 255, 255, 0.6);
+}
+.dc-recap__num {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+  white-space: nowrap;
+}
+
+.dc-recap__slide.is-game {
+  align-items: center;
+  text-align: center;
+}
+.dc-recap__slide.is-game h2,
+.dc-recap__slide.is-game .dc-recap__eyebrow {
+  align-self: flex-start;
+  text-align: left;
+}
+.dc-recap__gamecover {
+  display: grid;
+  place-items: center;
+  width: 58%;
+  aspect-ratio: 2 / 3;
+  margin: 6px 0 16px;
+  border-radius: 16px;
+  background: #1d1d22;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  animation: dc-recap-pop 800ms 200ms var(--dc-ease) both;
+}
+.dc-recap__gamecover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.dc-recap__gamecover svg {
+  width: 48px;
+  height: 48px;
+  color: rgba(255, 255, 255, 0.4);
+}
+.dc-recap__gamename {
+  font-family: var(--dc-font-display);
+  font-size: 24px;
+}
+
+.dc-recap__facts {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+}
+.dc-recap__facts div,
+.dc-recap__players {
+  animation: dc-recap-item 500ms var(--dc-ease) both;
+}
+.dc-recap__facts dt {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+.dc-recap__facts dd {
+  margin: 2px 0 0;
+  font-family: var(--dc-font-display);
+  font-size: 22px;
+}
+.dc-recap__players {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 22px;
+}
+.dc-recap__share {
+  position: relative;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.dc-recap__share span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--dc-accent);
+  animation: dc-recap-grow 900ms 700ms var(--dc-ease) both;
+  transform-origin: left;
+}
+@keyframes dc-recap-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+.dc-recap__share b {
+  position: relative;
+  display: block;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+/* Tippen links/rechts wie bei einer Story */
+.dc-recap__tap {
+  position: absolute;
+  top: 30px;
+  bottom: 0;
+  z-index: 1;
+  width: 35%;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+.dc-recap__tap.is-prev {
+  left: 0;
+}
+.dc-recap__tap.is-next {
+  right: 0;
+}
+
+.dc-recap__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--dc-space-2);
+}

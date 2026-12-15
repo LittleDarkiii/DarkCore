@@ -47,14 +47,14 @@ export const MODULES: ModuleInfo[] = [
   {
     id: "music",
     name: t("Musik"),
-    tagline: t("Spotify-Hörzeit, Lieblingssongs und Künstler"),
+    tagline: t("Hörzeit, Lieblingssongs und Künstler aus Spotify & Co."),
     icon: Headphones,
     features: [
       t("Hörzeit pro Tag, Woche, Monat und Jahr"),
       t("Meistgehörte Songs und Künstler"),
       t("„Läuft gerade“-Widget und Musik beim Zocken im Spielprofil"),
     ],
-    background: t("Liest alle 5 Sekunden, was die Spotify-App für Windows abspielt – ohne Spotify-Konto, nichts verlässt deinen PC."),
+    background: t("Liest alle 5 Sekunden, was Spotify oder ein anderer Player an Windows meldet – ohne Konto, nichts verlässt deinen PC."),
   },
 ];
 
