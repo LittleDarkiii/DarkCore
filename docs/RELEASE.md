@@ -30,7 +30,8 @@ Diese Anleitung beschreibt, wie aus dem Code eine neue Version wird, die alle Nu
    Regel: `1.0.1` für Fehlerbehebungen, `1.1.0` für neue Funktionen, `2.0.0` für große Umbauten.
 2. **Testen:** `npm run typecheck`, `npm test`, `cd src-tauri; cargo test`.
 3. **Committen und pushen** (privates Code-Repository).
-4. **Installiert testen:** `.\scripts\release.ps1 -Notes "…" -DryRun` baut nur. Dann
+4. **Installiert testen:** `.\scripts\release.ps1 -Notes 'Neu: …' -NotesEn 'New: …' -DryRun` baut nur und legt den
+   Changelog-Eintrag in `website/assets/changelog.json` an (mehrere Punkte mit ` | ` trennen). Dann
    `src-tauri\target\release\bundle\nsis\DARKCORE_x.y.z_x64-setup.exe` installieren und prüfen:
    Cover, Statistiken, Monitor, Einstellungen. Manche Fehler gibt es nur in der installierten Version.
 
@@ -40,12 +41,16 @@ Diese Anleitung beschreibt, wie aus dem Code eine neue Version wird, die alle Nu
    > `%APPDATA%\com.darkcore.app`. Danach wirkt die Bibliothek beim normalen Start leer (passiert am 21.11.2026).
 5. **Veröffentlichen** (dauert etwa 5 Minuten):
    ```powershell
-   .\scripts\release.ps1 -Notes "Neu: …  Behoben: …"
+   .\scripts\release.ps1 -SkipBuild
    ```
-   Das Skript prüft die Versionsnummern, baut den signierten Installer, erzeugt `latest.json` und lädt alles als GitHub-Release hoch.
-   Nach einem Probelauf reicht `-SkipBuild`.
-   **Hinweis:** Im Text bei `-Notes` keine deutschen Anführungszeichen („…“) verwenden. PowerShell behandelt sie wie normale
-   Anführungszeichen, dann bricht der Befehl ab. Am sichersten den Text in einfache Anführungszeichen `'…'` setzen.
+   Das Skript prüft die Versionsnummern, erzeugt `latest.json` und lädt alles als GitHub-Release hoch (ohne `-SkipBuild`
+   baut es vorher den signierten Installer).
+   **Texte:** Die Neuerungen kommen aus `website/assets/changelog.json` – derselbe Eintrag erscheint auf der Website
+   (Changelog und Download-Bereich), im GitHub-Release (Abschnitte Deutsch/English) und im Update-Hinweis der App
+   (`latest.json`, beide Sprachen in einer Zeile). Fehlt der Eintrag, legt das Skript ihn aus `-Notes` (Deutsch) und
+   `-NotesEn` (Englisch) an; ohne beides bricht es ab. Umlaute und „…“ sind erlaubt, Text in einfache Anführungszeichen `'…'`.
+   GitHub bekommt die Notizen über eine UTF-8-Datei, nicht über die Befehlszeile.
+   **Danach** die geänderte `changelog.json` committen und pushen – erst dann zeigt die Website die neuen Texte.
 6. **Fertig.** Installierte DARKCORE-Versionen finden das Update beim nächsten Start, spätestens nach 6 Stunden Laufzeit,
    oder über **Einstellungen → Über DARKCORE & Updates → Nach Updates suchen**.
    Die **Website** zeigt die neue Version samt Download nach spätestens etwa 10 Minuten. Dort muss nichts geändert werden.
@@ -53,7 +58,8 @@ Diese Anleitung beschreibt, wie aus dem Code eine neue Version wird, die alle Nu
    Das Skript bricht ab, wenn die Versionsnummer nicht höher ist als die veröffentlichte. Am Ende prüft es,
    ob die Update-Adresse die neue Version liefert.
 
-Nur ausprobieren, ohne hochzuladen: `.\scripts\release.ps1 -Notes "Test" -DryRun`
+Nur ausprobieren, ohne hochzuladen: `.\scripts\release.ps1 -DryRun -SkipBuild` (beim Probelauf ist eine schon
+veröffentlichte Versionsnummer nur eine Warnung).
 
 ## Was passiert beim Nutzer?
 

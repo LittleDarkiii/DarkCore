@@ -1,11 +1,15 @@
 ﻿# DARKCORE – Neue Version veröffentlichen
 # Anleitung: docs/RELEASE.md
 #
-#   .\scripts\release.ps1 -Notes "Was ist neu?"            # bauen + veröffentlichen
-#   .\scripts\release.ps1 -Notes "..." -SkipBuild          # nur veröffentlichen (Build schon fertig)
-#   .\scripts\release.ps1 -Notes "..." -DryRun             # nur latest.json erzeugen, nichts hochladen
+#   .\scripts\release.ps1 -Notes 'Neu: …' -NotesEn 'New: …' -DryRun   # bauen, Changelog-Eintrag anlegen, nichts hochladen
+#   .\scripts\release.ps1 -SkipBuild                                  # veröffentlichen (Texte aus dem Changelog)
+#
+# Die Texte stehen in website/assets/changelog.json (eine Quelle für Website, GitHub und App-Update-Hinweis).
+# Fehlt dort ein Eintrag für die Version, legt das Skript ihn aus -Notes (Deutsch) und -NotesEn (Englisch) an.
+# Umlaute und „…“ sind erlaubt – Text in einfache Anführungszeichen '…' setzen. Mehrere Punkte mit „ | “ trennen.
 param(
-    [Parameter(Mandatory = $true)] [string]$Notes,
+    [string]$Notes,
+    [string]$NotesEn,
     [switch]$SkipBuild,
     [switch]$DryRun,
     [string]$KeyPath = "$env:USERPROFILE\.tauri\darkcore.key",
@@ -31,12 +35,44 @@ $latestUrl = "https://github.com/$Repo/releases/latest/download/latest.json"
 try {
     $published = (Invoke-RestMethod -Uri $latestUrl -TimeoutSec 15).version
     if ([version]$version -le [version]$published) {
-        throw "Version $version ist nicht neuer als die veröffentlichte Version $published. Bitte zuerst die Versionsnummer erhöhen."
+        $msg = "Version $version ist nicht neuer als die veröffentlichte Version $published. Bitte zuerst die Versionsnummer erhöhen."
+        # Probelauf darf trotzdem laufen (z. B. um die Texte zu prüfen) – hochgeladen wird dabei nichts
+        if ($DryRun) { Write-Warning $msg } else { throw $msg }
     }
     Write-Host "Veröffentlicht ist $published → neu wird $version" -ForegroundColor Gray
 } catch [System.Net.WebException] {
     Write-Warning "Konnte die veröffentlichte Version nicht abfragen ($($_.Exception.Message)). Prüfung übersprungen."
 }
+
+# 1c. Texte aus dem Changelog der Website (Deutsch + Englisch, UTF-8)
+$utf8 = New-Object System.Text.UTF8Encoding $false
+$changelogPath = Join-Path $root "website\assets\changelog.json"
+$changelogText = [System.IO.File]::ReadAllText($changelogPath, $utf8)
+$entry = ($changelogText | ConvertFrom-Json).versions | Where-Object { $_.version -eq $version } | Select-Object -First 1
+if (-not $entry) {
+    if (-not $Notes -or -not $NotesEn) {
+        throw "Kein Changelog-Eintrag für $version in website\assets\changelog.json. Bitte dort ergänzen oder -Notes (Deutsch) und -NotesEn (Englisch) angeben."
+    }
+    # Neuen Eintrag oben einfügen – die übrige Datei bleibt unverändert (keine Neuformatierung)
+    $split = { param($t) @($t -split '\s*\|\s*' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
+    $q = { param($t) ($t | ConvertTo-Json -Compress) }
+    $de = (& $split $Notes | ForEach-Object { "        " + (& $q $_) }) -join ",`n"
+    $en = (& $split $NotesEn | ForEach-Object { "        " + (& $q $_) }) -join ",`n"
+    $block = "`"versions`": [`n    {`n      `"version`": `"$version`",`n      `"date`": `"$((Get-Date).ToString('yyyy-MM-dd'))`",`n      `"de`": [`n$de`n      ],`n      `"en`": [`n$en`n      ]`n    },"
+    $newText = $changelogText -replace '"versions":\s*\[', $block.Replace('$', '$$')
+    $parsed = $newText | ConvertFrom-Json  # bricht ab, falls die Datei kaputt wäre – dann bleibt die alte stehen
+    [System.IO.File]::WriteAllText($changelogPath, $newText, $utf8)
+    $entry = $parsed.versions | Where-Object { $_.version -eq $version } | Select-Object -First 1
+    Write-Host "Changelog-Eintrag für $version angelegt (website\assets\changelog.json) – bitte mit committen." -ForegroundColor Yellow
+} elseif ($Notes -or $NotesEn) {
+    Write-Warning "Für $version gibt es schon einen Changelog-Eintrag – -Notes/-NotesEn werden ignoriert."
+}
+# App-Update-Hinweis (latest.json): beide Sprachen in einer Zeile wie bisher; GitHub: Abschnitte je Sprache
+# Punkte zu Sätzen verbinden (fehlt am Ende ein Satzzeichen, kommt ein Punkt dazu)
+$sentences = { param($list) (@($list) | ForEach-Object { if ($_ -match '[.!?…]$') { $_ } else { "$_." } }) -join " " }
+$appNotes = (& $sentences $entry.de) + " / " + (& $sentences $entry.en)
+$ghNotes = "**Deutsch**`n`n" + ((@($entry.de) | ForEach-Object { "- $_" }) -join "`n") + "`n`n**English**`n`n" + ((@($entry.en) | ForEach-Object { "- $_" }) -join "`n")
+Write-Host "Neu in $version`: $(@($entry.de) -join ' ')" -ForegroundColor Gray
 
 # 2. Signierter Build
 if (-not $SkipBuild) {
@@ -63,7 +99,7 @@ if (-not (Test-Path $sigFile)) { throw "Signatur nicht gefunden: $sigFile (wurde
 # 4. latest.json erzeugen (diese Datei fragt DARKCORE beim Start ab)
 $latest = [ordered]@{
     version   = $version
-    notes     = $Notes
+    notes     = $appNotes
     pub_date  = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
     platforms = [ordered]@{
         "windows-x86_64" = [ordered]@{
@@ -74,7 +110,7 @@ $latest = [ordered]@{
 }
 $latestPath = Join-Path $bundle "latest.json"
 $json = $latest | ConvertTo-Json -Depth 5
-[System.IO.File]::WriteAllText($latestPath, $json, (New-Object System.Text.UTF8Encoding $false))
+[System.IO.File]::WriteAllText($latestPath, $json, $utf8)
 Write-Host "latest.json erstellt: $latestPath" -ForegroundColor Green
 
 if ($DryRun) { Write-Host "Probelauf – nichts hochgeladen."; return }
@@ -82,7 +118,10 @@ if ($DryRun) { Write-Host "Probelauf – nichts hochgeladen."; return }
 # 5. GitHub-Release im öffentlichen Repository anlegen
 $ErrorActionPreference = "Continue"
 # --latest: Dieses Release wird „Latest“. Davon hängen Update-Prüfung der App und Download der Website ab.
-gh release create $tag $installer $sigFile $latestPath --repo $Repo --title "DARKCORE $version" --notes $Notes --latest 2>&1 | ForEach-Object { "$_" }
+# Notizen über eine UTF-8-Datei statt als Befehlszeilen-Text – so kommen Umlaute und „…“ sicher an
+$notesFile = Join-Path $bundle "release-notes.md"
+[System.IO.File]::WriteAllText($notesFile, $ghNotes, $utf8)
+gh release create $tag $installer $sigFile $latestPath --repo $Repo --title "DARKCORE $version" --notes-file $notesFile --latest 2>&1 | ForEach-Object { "$_" }
 $ok = $LASTEXITCODE -eq 0
 $ErrorActionPreference = "Stop"
 if (-not $ok) { throw "Veröffentlichen fehlgeschlagen" }

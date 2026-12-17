@@ -9,6 +9,7 @@ mod commands;
 mod cover_protocol;
 mod covers;
 mod db;
+mod demo;
 mod error;
 mod events;
 mod launcher;
@@ -57,6 +58,8 @@ pub fn run() {
             // Vorbereitete Wiederherstellung übernehmen – BEVOR die Datenbank geöffnet wird.
             let restored = backup::apply_pending(&paths).unwrap_or(false);
             let database = db::Database::open(&paths.db_file())?;
+            // Nur die Demo-Version (eigene Kennung, für Screenshots) bekommt beim ersten Start Beispieldaten
+            let _ = demo::seed_if_demo(&app.config().identifier, &database);
             // Sprache für Mitteilungen und Fehlermeldungen (legt die Oberfläche fest)
             if let Ok(Some(lang)) = db::settings::get(&database, i18n::RESOLVED_SETTING) {
                 i18n::set(&lang);
