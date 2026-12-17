@@ -5,8 +5,10 @@ Dateinamen (WebP empfohlen, PNG oder JPG gehen auch):
   library.webp     → „Alle Spiele an einem Ort“ (Bibliothek mit Covern)
   statistics.webp  → „Spielzeit, die sich selbst zählt“ (Statistiken)
   monitor.webp     → „Dein PC im Blick“ (PC Monitor)
-  mini.webp        → „Immer dabei, nie im Weg“ (Mini-Modus, z. B. über einem Spiel)
+  mini.webp        → „Immer dabei, nie im Weg“ (nur das kleine Mini-Fenster – wird in Originalgröße gezeigt)
+  music.webp       → „Deine Musik beim Zocken“ (Musik-Seite)
 
-Format: 16:10, am besten 1920 × 1200 (oder 2560 × 1600), Fenster ohne Ränder/Schatten.
+Format: 16:9, 1920 × 1080 (Vollbild der App). Das Mini-Bild darf klein sein (Fensterausschnitt).
+Originale (z. B. PNG) können in _originale/ liegen – der Ordner geht weder ins Git noch auf die Website.
 Englische Fassung (optional): dieselben Namen im Unterordner en/ – sonst nutzt die englische Seite die deutschen Bilder.
 Fehlt ein Bild, zeigt die Website automatisch einen Platzhalter (bzw. oben die vereinfachte Nachbildung).

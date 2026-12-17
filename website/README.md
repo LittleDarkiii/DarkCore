@@ -25,16 +25,19 @@ Echte App-Screenshots einfach in `assets/screens/` ablegen – kein Code nötig 
 | `library.webp` | „Alle Spiele an einem Ort“ |
 | `statistics.webp` | „Spielzeit, die sich selbst zählt“ |
 | `monitor.webp` | „Dein PC im Blick“ |
-| `mini.webp` | „Immer dabei, nie im Weg“ (Mini-Modus) |
+| `mini.webp` | „Immer dabei, nie im Weg“ (nur das Mini-Fenster, wird in Originalgröße gezeigt) |
+| `music.webp` | „Deine Musik beim Zocken“ |
 
-16:10, am besten 1920 × 1200; WebP empfohlen, PNG/JPG gehen auch. Englische Fassungen optional unter `assets/screens/en/`.
+16:9, 1920 × 1080; WebP empfohlen, PNG/JPG gehen auch. Originale können in `assets/screens/_originale/` liegen (nicht in Git, nicht auf der Website).
+Für Screenshots ohne eigene Daten gibt es die Demo-Version: `scripts/demo-build.ps1`. Englische Fassungen optional unter `assets/screens/en/`.
 Fehlt eine Datei, zeigt die Seite einen Platzhalter. Ein Klick auf einen Screenshot öffnet ihn in voller Größe.
 
 ## Changelog
 
 `assets/changelog.json` ist die eine Quelle für die Seiten `/changelog` und `/en/changelog` und für „Neu in dieser Version“ im
-Download-Bereich (Deutsch und Englisch, mit echten Umlauten – die Release-Notizen in `latest.json` sind wegen
-`release.ps1` nur ASCII). **Bei jedem Release einen Eintrag oben ergänzen** (`version`, `date`, `de`, `en`).
+Download-Bereich (Deutsch und Englisch, mit echten Umlauten). **Bei jedem Release einen Eintrag oben ergänzen** (`version`, `date`, `de`, `en`) – oder `scripts/release.ps1` mit
+`-Notes '…' -NotesEn '…'` aufrufen, dann legt das Skript ihn an. Das Skript nimmt die Texte von hier auch für GitHub und
+den Update-Hinweis der App.
 `dev/changelog.test.js` prüft Reihenfolge, beide Sprachen und Umlaute.
 „Neu in x.y“-Hinweise auf der Startseite (`data-new-in="1.12"`) erscheinen nur, solange x.y die neueste Version ist.
 
