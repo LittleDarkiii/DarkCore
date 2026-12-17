@@ -1,14 +1,42 @@
 # DARKCORE Website
 
-Statische Seite ohne Build-Schritt (`index.html`, `impressum.html`, `datenschutz.html`, `assets/`) plus drei kleine Vercel-Funktionen in `api/` (`download`, `release`, `feedback`).
+Statische Seite ohne Build-Schritt (`index.html`, `changelog.html`, `impressum.html`, `datenschutz.html`, `404.html`, `assets/`)
+plus drei kleine Vercel-Funktionen in `api/` (`download`, `release`, `feedback`).
+
+- **Saubere Adressen:** `vercel.json` setzt `cleanUrls` – `/impressum`, `/datenschutz`, `/changelog` (und `/en/…`) liefern die
+  `.html`-Dateien, `….html` leitet auf die Adresse ohne Endung um. Unbekannte Adressen zeigen die gestaltete `404.html`.
+  Interne Links immer absolut schreiben (`/impressum`, `/en/privacy`), dann ist der Schrägstrich am Ende egal.
 
 - Farben und Schriften wie in der App (`src/styles/tokens.css`). Die Schriften liegen in `assets/fonts/` und werden **nicht** von Google geladen.
-- Keine Cookies, kein Tracking über Websites hinweg. Skripte: `assets/download.js` (Versionsanzeige), Vercel Web Analytics
-  und ein kleines Inline-Skript in `index.html` für die Sprachwahl.
-- **Sprachen:** Deutsch (`/`, `impressum.html`, `datenschutz.html`) und Englisch (`/en/`, `en/imprint.html`, `en/privacy.html`).
+- Keine Cookies, kein Tracking über Websites hinweg. Skripte: `assets/download.js` (Versionsanzeige), `assets/site.js`
+  (mobiles Menü, Screenshots, „Neu“-Hinweise, Changelog), Vercel Web Analytics und ein kleines Inline-Skript in `index.html` für die Sprachwahl.
+- **Sprachen:** Deutsch (`/`, `/changelog`, `/impressum`, `/datenschutz`) und Englisch (`/en/`, `/en/changelog`, `/en/imprint`, `/en/privacy`).
   Umschalter DE | EN oben rechts. Wer von außen mit nicht-deutscher Browsersprache auf `/` kommt, landet einmalig auf `/en/`;
   „DE“ führt auf `/?lang=de`, Klicks innerhalb der Website leiten nie um. Gespeichert wird dabei nichts.
   Änderungen an Texten immer in beiden Fassungen machen.
+
+## Screenshots
+
+Echte App-Screenshots einfach in `assets/screens/` ablegen – kein Code nötig (Anleitung: `assets/screens/LIESMICH.txt`).
+
+| Datei | Wo sie erscheint |
+|---|---|
+| `dashboard.webp` | Großes Bild oben (ersetzt die vereinfachte Nachbildung) |
+| `library.webp` | „Alle Spiele an einem Ort“ |
+| `statistics.webp` | „Spielzeit, die sich selbst zählt“ |
+| `monitor.webp` | „Dein PC im Blick“ |
+| `mini.webp` | „Immer dabei, nie im Weg“ (Mini-Modus) |
+
+16:10, am besten 1920 × 1200; WebP empfohlen, PNG/JPG gehen auch. Englische Fassungen optional unter `assets/screens/en/`.
+Fehlt eine Datei, zeigt die Seite einen Platzhalter. Ein Klick auf einen Screenshot öffnet ihn in voller Größe.
+
+## Changelog
+
+`assets/changelog.json` ist die eine Quelle für die Seiten `/changelog` und `/en/changelog` und für „Neu in dieser Version“ im
+Download-Bereich (Deutsch und Englisch, mit echten Umlauten – die Release-Notizen in `latest.json` sind wegen
+`release.ps1` nur ASCII). **Bei jedem Release einen Eintrag oben ergänzen** (`version`, `date`, `de`, `en`).
+`dev/changelog.test.js` prüft Reihenfolge, beide Sprachen und Umlaute.
+„Neu in x.y“-Hinweise auf der Startseite (`data-new-in="1.12"`) erscheinen nur, solange x.y die neueste Version ist.
 
 ## Download und Versionsanzeige
 

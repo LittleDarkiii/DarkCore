@@ -18,6 +18,9 @@ const TYPES = {
   ".png": "image/png",
   ".woff2": "font/woff2",
   ".svg": "image/svg+xml",
+  ".json": "application/json; charset=utf-8",
+  ".webp": "image/webp",
+  ".jpg": "image/jpeg",
 };
 const ROUTES = { "/api/release": release, "/download": download, "/api/download": download };
 
@@ -30,13 +33,20 @@ createServer(async (req, res) => {
   const path = new URL(req.url ?? "/", "http://localhost").pathname;
   try {
     if (ROUTES[path]) return await send(res, await ROUTES[path](new Request(`http://localhost${req.url}`)));
-    const file = normalize(join(ROOT, path === "/" ? "index.html" : decodeURIComponent(path)));
+    // Wie Vercel mit „cleanUrls“: /impressum → impressum.html, /en/ → en/index.html, *.html → ohne Endung
+    if (path.endsWith(".html")) {
+      res.writeHead(308, { Location: path.replace(/(index)?\.html$/, "") });
+      return res.end();
+    }
+    const rel = decodeURIComponent(path).replace(/\/$/, "/index.html") || "/index.html";
+    const file = normalize(join(ROOT, extname(rel) ? rel : `${rel}.html`));
     if (!file.startsWith(ROOT) || /[\\/](api|dev)[\\/]/.test(file.slice(ROOT.length))) throw new Error("verboten");
     const body = await readFile(file);
     res.writeHead(200, { "Content-Type": TYPES[extname(file)] ?? "application/octet-stream" });
     res.end(body);
   } catch {
-    res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
-    res.end("Nicht gefunden");
+    // Gestaltete 404-Seite wie bei Vercel (404.html)
+    res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" });
+    res.end(await readFile(join(ROOT, "404.html")).catch(() => "Nicht gefunden"));
   }
 }).listen(PORT, "127.0.0.1", () => console.log(`DARKCORE-Website: http://127.0.0.1:${PORT}`));

@@ -1,0 +1,207 @@
+{
+  "_hinweis": "Änderungen je Version für die Website (Changelog-Seite und „Neu in dieser Version“). Neueste zuerst. Bei jedem Release ergänzen.",
+  "versions": [
+    {
+      "version": "1.12.1",
+      "date": "2026-12-15",
+      "de": ["Behoben: Musik aus Spotifast und ähnlichen Playern zählt jetzt richtig – wiederholte Songs zählen einzeln, Songs mit Gastkünstlern landen beim Hauptkünstler. Bestehende Einträge werden automatisch korrigiert."],
+      "en": ["Fixed: music from Spotifast and similar players now counts correctly – repeated songs count separately, songs with featured artists go to the main artist. Existing entries are corrected automatically."]
+    },
+    {
+      "version": "1.12.0",
+      "date": "2026-12-15",
+      "de": [
+        "Musik aus allen Playern: Spotify, YouTube Music, Apple Music, Spotifast und mehr – einstellbar unter „Erfasste Player“.",
+        "Musik-Wochenrückblick mit animierten Karten: Top 5 Songs, Top 5 Künstler und Spiel der Woche – als Bild, in die Zwischenablage oder als Slideshow exportierbar."
+      ],
+      "en": [
+        "Music from all players: Spotify, YouTube Music, Apple Music, Spotifast and more – adjustable under “Recorded players”.",
+        "Weekly music recap with animated cards: top 5 songs, top 5 artists and game of the week – export as an image, to the clipboard or as a slideshow."
+      ]
+    },
+    {
+      "version": "1.11.2",
+      "date": "2026-12-14",
+      "de": ["Behoben: Der Mini-Modus lässt sich jetzt an jeder Stelle verschieben, nicht nur an der Kopfleiste."],
+      "en": ["Fixed: mini mode can now be moved by dragging anywhere, not just the header."]
+    },
+    {
+      "version": "1.11.1",
+      "date": "2026-12-14",
+      "de": [
+        "Spielzeit-Erfassung pro Spiel abschaltbar, z. B. für Wallpaper Engine. Beim Ausschalten lässt sich die bisherige Zeit löschen.",
+        "Die Statistik weist auf Einträge hin, die nicht nach Spielen aussehen."
+      ],
+      "en": [
+        "Playtime tracking can be turned off per game, e.g. for Wallpaper Engine. The time so far can be deleted when turning it off.",
+        "Statistics point out entries that don't look like games."
+      ]
+    },
+    {
+      "version": "1.11.0",
+      "date": "2026-12-14",
+      "de": [
+        "DARKCORE läuft beim Schließen im Hintergrund weiter (Infobereich) – keine Lücken mehr in Spielzeit und Performance-Verlauf.",
+        "Mini-Modus: kleines Fenster immer im Vordergrund, mit frei wählbaren Bausteinen wie Musik, COMMAND, Timer, Zielen und Systemwerten.",
+        "Command Palette (Strg+K), Backlog mit Fortschritt, Ziele und Serien, Spielfilter für Steam-Screenshots."
+      ],
+      "en": [
+        "DARKCORE keeps running in the background when closed (notification area) – no more gaps in playtime and performance history.",
+        "Mini mode: a small always-on-top window with customizable blocks such as music, COMMAND, timers, goals and system values.",
+        "Command palette (Ctrl+K), backlog with progress, goals and streaks, game filter for Steam screenshots."
+      ]
+    },
+    {
+      "version": "1.10.1",
+      "date": "2026-12-14",
+      "de": ["Feedback und Wünsche direkt aus DARKCORE senden (Einstellungen → Feedback)."],
+      "en": ["Send feedback and feature requests right from DARKCORE (Settings → Feedback)."]
+    },
+    {
+      "version": "1.10.0",
+      "date": "2026-12-07",
+      "de": [
+        "DARKCORE gibt es jetzt auch auf Englisch – Sprache wählbar unter Einstellungen → Allgemein (Windows-Sprache, Deutsch, English), inklusive Mitteilungen und Fehlermeldungen.",
+        "Behoben: Der Rechner verwendet das Ergebnis jetzt korrekt weiter."
+      ],
+      "en": [
+        "DARKCORE is now available in English – choose the language under Settings → General (Windows language, Deutsch, English), including notifications and error messages.",
+        "Fixed: the calculator now reuses the result correctly."
+      ]
+    },
+    {
+      "version": "1.9.1",
+      "date": "2026-12-07",
+      "de": ["Musik-Tab: In jedem Zeitraum dieselbe Anordnung – Hörzeit pro Stunde, Wochentag, Tag oder Monat, immer neben der Heatmap."],
+      "en": ["Music tab: the same layout for every period – listening time per hour, weekday, day or month, always next to the heatmap."]
+    },
+    {
+      "version": "1.9.0",
+      "date": "2026-12-07",
+      "de": [
+        "Projekte überarbeitet: Suche, Sortierung, Listenansicht, Archiv, Deadlines, Meilensteine, Labels, Checklisten und Markdown-Notizen.",
+        "Musik-Tab neu gestaltet: großes Cover in Cover-Farbe, Steuerung, Song und Künstler des Zeitraums, Künstler-Galerie, Heatmap, Hör-Serie und Verlauf mit Suche.",
+        "Dashboard-Hintergrundbild auf Wunsch auf allen Seiten."
+      ],
+      "en": [
+        "Projects reworked: search, sorting, list view, archive, deadlines, milestones, labels, checklists and Markdown notes.",
+        "Music tab redesigned: large cover with matching color, controls, song and artist of the period, artist gallery, heatmap, listening streak and searchable history.",
+        "Dashboard background image optionally on every page."
+      ]
+    },
+    {
+      "version": "1.8.0",
+      "date": "2026-12-07",
+      "de": [
+        "Neues Modul Musik: Hörzeit, meistgehörte Songs und Künstler mit Album-Covern und Künstlerbildern, „Läuft gerade“-Widget und Musik beim Zocken – komplett lokal.",
+        "Behoben: Ein eigenes Dashboard-Hintergrundbild verschwand nach einem Neustart."
+      ],
+      "en": [
+        "New music module: listening time, most played songs and artists with album covers and artist images, “Now playing” widget and music while gaming – completely local.",
+        "Fixed: a custom dashboard background image disappeared after a restart."
+      ]
+    },
+    {
+      "version": "1.7.0",
+      "date": "2026-12-04",
+      "de": [
+        "Eigene DARKCORE-Mitteilungstöne (bisher waren Mitteilungen stumm).",
+        "Dashboard: Begrüßung, Uhr und Hintergrundbild anpassbar, Widget-Einstellungen und vier neue Widgets."
+      ],
+      "en": [
+        "DARKCORE's own notification sounds (notifications used to be silent).",
+        "Dashboard: customizable greeting, clock and background image, widget settings and four new widgets."
+      ]
+    },
+    {
+      "version": "1.6.0",
+      "date": "2026-11-27",
+      "de": [
+        "Ein Klick auf eine Säule im Spielzeit-Verlauf zeigt, was du an dem Tag wie lange gespielt hast.",
+        "Gaming-Historie nach Tagen gegliedert; Hinweis bei Riot- und Epic-Spielen, dass sie über ihren Launcher starten."
+      ],
+      "en": [
+        "Clicking a bar in the playtime chart shows what you played that day and for how long.",
+        "Gaming history grouped by day; hint for Riot and Epic games that they start via their launcher."
+      ]
+    },
+    {
+      "version": "1.5.1",
+      "date": "2026-11-25",
+      "de": ["Behoben: CPU-Temperatur funktioniert wieder mit aktuellen LibreHardwareMonitor-Versionen (ab 0.9.5)."],
+      "en": ["Fixed: CPU temperature works again with current LibreHardwareMonitor versions (0.9.5 and later)."]
+    },
+    {
+      "version": "1.5.0",
+      "date": "2026-11-25",
+      "de": ["Prozesse im PC Monitor beenden (Windows-Kernprozesse sind geschützt), mehrere Kategorien gleichzeitig filtern, CPU-Temperatur mit Anleitung für LibreHardwareMonitor."],
+      "en": ["End processes in the PC Monitor (Windows core processes are protected), filter by several categories at once, CPU temperature with a LibreHardwareMonitor guide."]
+    },
+    {
+      "version": "1.4.0",
+      "date": "2026-11-24",
+      "de": ["Neues DARKCORE-Logo. Schriftarten im Customization Studio: 6 mitgelieferte Schriftstile, alle Windows-Schriften oder eine eigene Schriftdatei."],
+      "en": ["New DARKCORE logo. Fonts in the Customization Studio: 6 bundled styles, all Windows fonts or your own font file."]
+    },
+    {
+      "version": "1.3.0",
+      "date": "2026-11-23",
+      "de": ["Die Spielesuche findet jetzt auch GOG, Ubisoft Connect, EA app, Battle.net und Rockstar Games – und Spiele ohne Launcher über eigene Spiele-Ordner und die Windows-Programmliste."],
+      "en": ["Game search now also finds GOG, Ubisoft Connect, EA app, Battle.net and Rockstar Games – plus games without a launcher via your own game folders and the Windows program list."]
+    },
+    {
+      "version": "1.2.1",
+      "date": "2026-11-23",
+      "de": ["Systemwächter: Speicherplatz-Warnungen für einzelne Laufwerke. Projekte: Farben für Status, Spalten und Priorität."],
+      "en": ["System watchdog: storage warnings per drive. Projects: colors for status, columns and priority."]
+    },
+    {
+      "version": "1.2.0",
+      "date": "2026-11-23",
+      "de": ["Gaming Project Manager: Projekte für Mods, Videos und eigene Spiele mit Aufgaben-Board, Notizen, Ordnern und Links – mit Dashboard-Widget, Anzeige im Spielprofil und COMMAND-Schritt."],
+      "en": ["Gaming Project Manager: projects for mods, videos and your own games with a task board, notes, folders and links – with a dashboard widget, display on the game profile and a COMMAND step."]
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-11-23",
+      "de": [
+        "Module COMMAND (eigene Aktionen und Automatisierungen bei Spielstart und -ende) und Systemwächter (Warnungen bei Temperatur, RAM und Speicherplatz).",
+        "Prozessübersicht im PC Monitor, Performance-Verläufe bis zu einem Jahr, Mitteilungsverlauf."
+      ],
+      "en": [
+        "COMMAND module (your own actions and automations on game start and end) and system watchdog (temperature, RAM and storage warnings).",
+        "Process overview in the PC Monitor, performance history up to one year, notification history."
+      ]
+    },
+    {
+      "version": "1.0.4",
+      "date": "2026-11-22",
+      "de": ["DARKCORE sucht im laufenden Betrieb alle 6 Stunden nach Updates."],
+      "en": ["DARKCORE checks for updates every 6 hours while running."]
+    },
+    {
+      "version": "1.0.3",
+      "date": "2026-11-21",
+      "de": ["Behoben: Cover wurden in der installierten Version nicht angezeigt."],
+      "en": ["Fixed: covers weren't shown in the installed version."]
+    },
+    {
+      "version": "1.0.2",
+      "date": "2026-11-21",
+      "de": ["Beim Entfernen eines Spiels warnt DARKCORE, wenn dabei erfasste Spielzeit mit gelöscht wird."],
+      "en": ["When removing a game, DARKCORE warns if recorded playtime would be deleted too."]
+    },
+    {
+      "version": "1.0.1",
+      "date": "2026-11-21",
+      "de": ["Cover für alle Spiele über den DARKCORE-Cover-Dienst – neu hinzugefügte Spiele bekommen automatisch ein Cover."],
+      "en": ["Covers for every game via the DARKCORE cover service – newly added games get a cover automatically."]
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-11-21",
+      "de": ["Erste öffentliche Version: Spielebibliothek mit automatischen Covern, Spielzeit-Erfassung, PC Monitor, Statistiken, Quick Tools, Launcher, Performance-Verläufe, Customization Studio, Datensicherung und automatische Updates."],
+      "en": ["First public release: game library with automatic covers, playtime tracking, PC Monitor, statistics, Quick Tools, launchers, performance history, Customization Studio, backups and automatic updates."]
+    }
+  ]
+}

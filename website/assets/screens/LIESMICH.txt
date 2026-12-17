@@ -1,0 +1,12 @@
+Screenshots für die Website – einfach hier ablegen, kein Code nötig.
+
+Dateinamen (WebP empfohlen, PNG oder JPG gehen auch):
+  dashboard.webp   → großes Bild oben (Hero)
+  library.webp     → „Alle Spiele an einem Ort“ (Bibliothek mit Covern)
+  statistics.webp  → „Spielzeit, die sich selbst zählt“ (Statistiken)
+  monitor.webp     → „Dein PC im Blick“ (PC Monitor)
+  mini.webp        → „Immer dabei, nie im Weg“ (Mini-Modus, z. B. über einem Spiel)
+
+Format: 16:10, am besten 1920 × 1200 (oder 2560 × 1600), Fenster ohne Ränder/Schatten.
+Englische Fassung (optional): dieselben Namen im Unterordner en/ – sonst nutzt die englische Seite die deutschen Bilder.
+Fehlt ein Bild, zeigt die Website automatisch einen Platzhalter (bzw. oben die vereinfachte Nachbildung).

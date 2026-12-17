@@ -4,13 +4,18 @@
     {
       "name": "darkcore-ui",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 1420
     },
     {
       "name": "darkcore-website",
-      "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "4321", "--bind", "127.0.0.1", "--directory", "website"],
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "website/dev/server.js"
+      ],
       "port": 4321
     }
   ]

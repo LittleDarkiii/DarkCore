@@ -27,11 +27,7 @@
         show("date");
       }
       if (info.fileName) fill("file", info.fileName);
-      // Die Neuerungen stehen nur auf Deutsch in latest.json – auf der englischen Seite weglassen
-      if (info.notes && locale === "de-DE") {
-        fill("notes", info.notes);
-        show("notes");
-      }
+      // „Neu in dieser Version“ kommt aus assets/changelog.json (sauber auf Deutsch und Englisch, siehe site.js)
       document.documentElement.dataset.releaseState = "ok";
     })
     .catch(() => {
