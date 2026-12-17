@@ -371,6 +371,8 @@ p { margin: 0; }
 /* ── Hero: echter Screenshot oder Nachbildung ─ */
 .preview__shot { display: none; border: 1px solid var(--border-strong); border-radius: 12px; overflow: hidden; box-shadow: 0 40px 120px rgba(0, 0, 0, 0.7), 0 0 80px rgba(224, 68, 68, 0.08); }
 .preview.has-shot .preview__shot { display: block; }
+/* Höhe aus der Breite ableiten – sonst bleibt die feste Höhe aus dem HTML (1080) und das Bild wird gestaucht */
+.preview__shot img { width: 100%; height: auto; }
 .preview.has-shot .preview__mock, .preview.has-shot .preview__mocktext, .preview:not(.has-shot) .preview__shottext { display: none; }
 
 /* ── Hauptfunktionen mit Screenshot ───────── */
