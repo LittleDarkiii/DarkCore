@@ -935,3 +935,66 @@
   margin: 0;
   font-size: var(--dc-text-sm);
 }
+
+/* ── Varianten (z. B. Minecraft-Modpacks) ─────────────────── */
+.dc-variant__of {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: var(--dc-text-sm);
+  color: var(--dc-text-secondary);
+}
+.dc-variant__of:hover {
+  color: var(--dc-accent);
+}
+.dc-variants__hint {
+  margin: 0 0 var(--dc-space-3);
+  font-size: var(--dc-text-sm);
+}
+.dc-variants {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: var(--dc-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dc-variant {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--dc-space-3);
+  padding: var(--dc-space-2) var(--dc-space-3);
+  border: 1px solid var(--dc-border);
+  border-radius: var(--dc-radius-sm);
+  background: var(--dc-bg-secondary);
+}
+.dc-variant__main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.dc-variant__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--dc-text-primary);
+  text-decoration: none;
+}
+.dc-variant__name:hover {
+  color: var(--dc-accent);
+}
+.dc-variant__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-muted);
+}
+.dc-variant__time {
+  font-size: var(--dc-text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}

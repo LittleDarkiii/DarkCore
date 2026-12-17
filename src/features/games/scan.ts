@@ -13,6 +13,10 @@ export const SOURCE_LABEL: Record<GameSource, string> = {
   rockstar: "Rockstar",
   windows: "Windows",
   folder: t("Ordner"),
+  minecraft: "Minecraft",
+  curseforge: "CurseForge",
+  modrinth: "Modrinth",
+  lunar: "Lunar Client",
 };
 
 export const keyOf = (g: FoundGame) => `${g.source}:${g.externalId}`;

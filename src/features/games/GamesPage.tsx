@@ -10,6 +10,7 @@ import { toast } from "../../lib/store/toasts";
 import type { Game } from "../../lib/types";
 import { matchesCategories, toggleCategory } from "./filter";
 import { BacklogBoard } from "./BacklogBoard";
+import { libraryGames, variantCounts } from "./variants";
 import { GameCard } from "./GameCard";
 import { GameFormDialog } from "./GameFormDialog";
 import { ScanGamesDialog } from "./ScanGamesDialog";
@@ -67,18 +68,17 @@ export function GamesPage() {
     [games],
   );
 
+  const counts = useMemo(() => variantCounts(games), [games]);
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return games
-      .filter((g) => !onlyFavorites || g.favorite)
-      .filter((g) => matchesCategories(g, cats, matchAll))
-      .filter(
-        (g) =>
-          !q ||
-          g.name.toLowerCase().includes(q) ||
-          g.categories.some((c) => c.toLowerCase().includes(q)),
-      )
-      .sort(SORTERS[sort]);
+    // Varianten (z. B. Minecraft-Modpacks) erscheinen nicht einzeln, sondern über ihr übergeordnetes Spiel
+    return libraryGames(
+      games,
+      (g) =>
+        (!onlyFavorites || g.favorite) &&
+        matchesCategories(g, cats, matchAll) &&
+        (!q || g.name.toLowerCase().includes(q) || g.categories.some((c) => c.toLowerCase().includes(q))),
+    ).sort(SORTERS[sort]);
   }, [games, query, onlyFavorites, cats, matchAll, sort]);
 
   const filtersActive = Boolean(query || onlyFavorites || cats.length);
@@ -211,7 +211,7 @@ export function GamesPage() {
           {visible.length ? (
             <div className="dc-gamegrid">
               {visible.map((g) => (
-                <GameCard key={g.id} game={g} />
+                <GameCard key={g.id} game={g} variants={counts.get(g.id) ?? 0} />
               ))}
             </div>
           ) : (

@@ -141,6 +141,8 @@ mod tests {
             backlog_updated_at: None,
             track: true,
             external_id: None,
+            parent_id: None,
+            match_cmd: None,
         }
     }
 

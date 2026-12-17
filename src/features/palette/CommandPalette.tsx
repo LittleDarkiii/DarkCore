@@ -20,6 +20,7 @@ import { useTracker } from "../../lib/store/tracker";
 import { useUpdates } from "../../lib/store/updates";
 import type { Shortcut } from "../../lib/types";
 import { search, type PaletteGroup, type PaletteItem } from "./search";
+import { gameLabel } from "../games/variants";
 import "./palette.css";
 
 export const usePalette = create<{ open: boolean; setOpen: (open: boolean) => void }>((set) => ({
@@ -144,7 +145,7 @@ function Palette({ onClose }: { onClose: () => void }) {
       out.push({
         id: `g:${g.id}`,
         group: "games",
-        label: g.name,
+        label: gameLabel(g, games),
         hint: t("Profil öffnen"),
         keywords: g.categories,
         run: go(`/games/${g.id}`),

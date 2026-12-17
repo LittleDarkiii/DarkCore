@@ -55,3 +55,46 @@ export async function demoImage(kind: Parameters<typeof renderRecap>[1]): Promis
   const blob = await renderRecap(DEMO, kind, {});
   return URL.createObjectURL(blob);
 }
+
+/** Spiele-Wochenrückblick mit Beispieldaten („?game-recap-demo“) */
+export async function gameRecapDemo() {
+  const { useGames } = await import("../../../lib/store/games");
+  const { GameRecapPlayer } = await import("../../statistics/recap/GameRecap");
+  const base = { coverFile: null, coverPath: null, exeExists: true, categories: [], parentId: null } as const;
+  useGames.setState({
+    loaded: true,
+    games: [
+      { ...base, id: 1, name: "Minecraft" },
+      { ...base, id: 11, name: "Pingucraft", parentId: 1 },
+      { ...base, id: 2, name: "Elden Ring" },
+      { ...base, id: 3, name: "Counter-Strike 2" },
+      { ...base, id: 4, name: "Hades II" },
+    ] as never,
+  });
+  const recap = {
+    from: "2026-12-07",
+    to: "2026-12-13",
+    week: 50,
+    year: 2026,
+    totalSecs: 14 * 3600 + 20 * 60,
+    prevTotalSecs: 11 * 3600,
+    sessions: 12,
+    daysPlayed: 6,
+    daily: [3600, 7200, 0, 5400, 9000, 14400, 12000],
+    topGames: [
+      { gameId: 1, secs: 6 * 3600, sessions: 5, topVariant: [11, 4 * 3600] as [number, number] },
+      { gameId: 2, secs: 4 * 3600, sessions: 3, topVariant: null },
+      { gameId: 3, secs: 3 * 3600, sessions: 3, topVariant: null },
+      { gameId: 4, secs: 4800, sessions: 1, topVariant: null },
+    ],
+    longest: { gameId: 1, secs: 4 * 3600, startedAt: "2026-12-12T18:00:00Z" },
+    completed: [4],
+    firstWeek: "2026-11-02",
+  };
+  const { MemoryRouter } = await import("react-router-dom");
+  return () => (
+    <MemoryRouter>
+      <GameRecapPlayer initial={recap} onClose={() => undefined} />
+    </MemoryRouter>
+  );
+}

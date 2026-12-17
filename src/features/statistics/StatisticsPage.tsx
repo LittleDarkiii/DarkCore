@@ -29,6 +29,7 @@ import { PlaytimeChart } from "./PlaytimeChart";
 import { RunningNow } from "./RunningNow";
 import { GoalsCard } from "./GoalsCard";
 import { SuspectHint } from "./SuspectHint";
+import { GameRecapBanner } from "./recap/GameRecap";
 import "./statistics.css";
 import { t, tj, tp } from "../../lib/i18n";
 
@@ -57,6 +58,7 @@ export function StatisticsPage() {
         }
       />
 
+      <GameRecapBanner />
       <TrackingInfo />
       <RunningNow />
 

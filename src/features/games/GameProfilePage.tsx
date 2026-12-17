@@ -8,6 +8,8 @@ import { GameProjectsCard } from "../projects/GameProjectsCard";
 import { GameMusicCard } from "../music/GameMusicCard";
 import { BacklogControls } from "./BacklogControls";
 import { TrackingSwitch } from "./TrackingSwitch";
+import { VariantsCard } from "./VariantsCard";
+import { coverOf } from "./variants";
 import { useModuleEnabled } from "../../lib/modules";
 import {
   AlertTriangle,
@@ -69,7 +71,8 @@ export function GameProfilePage() {
 
 function Profile({ game }: { game: Game }) {
   const navigate = useNavigate();
-  const { launch, toggleFavorite, remove } = useGames();
+  const { launch, toggleFavorite, remove, games } = useGames();
+  const parent = game.parentId != null ? games.find((g) => g.id === game.parentId) : undefined;
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [addingTime, setAddingTime] = useState(false);
@@ -106,13 +109,18 @@ function Profile({ game }: { game: Game }) {
         {game.coverPath && (
           <div className="dc-profile-hero__bg" style={{ backgroundImage: `url("${coverUrl(game.coverPath)}")` }} />
         )}
-        <GameCover name={game.name} coverPath={game.coverPath} className="dc-profile-hero__cover" />
+        <GameCover name={game.name} coverPath={coverOf(game, games)} className="dc-profile-hero__cover" />
 
         <div className="dc-profile-hero__main">
           <span className="dc-eyebrow">
             {tj("Game Profile{value}", { value: runningSince && <span className="dc-runbadge">{t("Läuft gerade")}</span> })}
           </span>
           <h1 className="dc-profile-hero__title">{game.name}</h1>
+          {parent && (
+            <Link to={`/games/${parent.id}`} className="dc-variant__of">
+              {t("Variante von {name}", { name: parent.name })}
+            </Link>
+          )}
           <div className="dc-profile-hero__chips">
             {game.categories.map((c) => (
               <span key={c} className="dc-chip">
@@ -198,6 +206,8 @@ function Profile({ game }: { game: Game }) {
             {!game.track && <p className="dc-text-secondary">{t("Für Programme, die keine Spiele sind (z. B. Wallpaper Engine). Starten kannst du sie trotzdem aus DARKCORE.")}</p>}
           </div>
         </Card>
+
+        <VariantsCard game={game} stats={stats} />
 
         <Card title={t("Backlog")} icon={<ListTodo />} className="dc-profile-grid__wide">
           <BacklogControls game={game} />

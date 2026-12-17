@@ -5,10 +5,10 @@ import { useRunningSince } from "../../lib/store/tracker";
 import type { Game } from "../../lib/types";
 import { GameCover } from "./GameCover";
 import { launcherHint } from "./launcherHint";
-import { t } from "../../lib/i18n";
+import { t, tp } from "../../lib/i18n";
 
 /** Kachel in der Bibliothek: Klick öffnet das Profil, Hover zeigt Spielen + Favorit. */
-export function GameCard({ game }: { game: Game }) {
+export function GameCard({ game, variants = 0 }: { game: Game; variants?: number }) {
   const navigate = useNavigate();
   const { launch, toggleFavorite } = useGames();
   const canLaunch = game.exeExists;
@@ -63,7 +63,13 @@ export function GameCard({ game }: { game: Game }) {
       </div>
       <div className="dc-gamecard__info">
         <h3 title={game.name}>{game.name}</h3>
-        <p>{game.categories.length ? game.categories.join(" · ") : t("Ohne Kategorie")}</p>
+        <p>
+          {variants > 0
+            ? tp(variants, "{n} Variante", "{n} Varianten")
+            : game.categories.length
+              ? game.categories.join(" · ")
+              : t("Ohne Kategorie")}
+        </p>
       </div>
     </article>
   );

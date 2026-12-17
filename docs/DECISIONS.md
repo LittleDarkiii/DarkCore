@@ -616,6 +616,23 @@ Monate ab der ersten Musik (`music_stats.monthly`). Das Säulendiagramm kürzt B
   ausgenommen). Migration 017 kürzt bereits gespeicherte Einträge anderer Player; zusammengezogene Wiederholungen
   lassen sich nachträglich nicht trennen.
 
+### D-082 · Minecraft als ein Spiel mit Varianten (1.13.0)
+- **Problem:** Alle Minecraft-Launcher (Minecraft Launcher, CurseForge, Modrinth, Lunar Client) starten `javaw.exe`.
+  Am Prozessnamen lässt sich nicht erkennen, welches Modpack läuft; jedes Modpack als eigenes Spiel wirkt unaufgeräumt.
+- **Lösung:** Ein Spiel „Minecraft“ in der Bibliothek, darunter Varianten (`games.parent_id`, Migration 018). Jede
+  Variante wird einzeln erfasst; erkannt wird sie an ihrem Spielordner in der Java-Befehlszeile (`games.match_cmd`).
+  Der genaueste Ordner gewinnt, `\.minecraft` (Vanilla) zuletzt; Lunar über `.lunarclient`. Die Befehlszeile wird nur
+  für java/javaw gelesen.
+- **Statistik:** Gesamtwerte zählen Varianten beim übergeordneten Spiel, das Spielprofil zeigt die Varianten einzeln.
+- **Grenze:** CurseForge- und Modrinth-Varianten öffnen die jeweilige App, nicht direkt das Modpack.
+
+### D-083 · Spiele-Wochenrückblick (1.13.0)
+- **Wie bei der Musik (D-080):** letzte abgeschlossene Woche (Mo–So, lokale Zeit), Karte „Neu“ in den Statistiken,
+  Mitteilung ab Montag einmal pro Woche (`games.recapNotified`), nur wenn gespielt wurde.
+- **Inhalt:** Spielzeit mit Vergleich zur Vorwoche, Top 5 (Varianten beim Hauptspiel, meistgespielte Variante genannt),
+  stärkster Tag, längste Sitzung, Wochenziel und durchgespielte Spiele.
+- **Export:** Bild, Zwischenablage, Slideshow (eine PNG je Karte). Video folgt später.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

@@ -1,4 +1,4 @@
-//! Gaming-Launcher erkennen (Steam, Riot, Epic, Ubisoft, EA, Battle.net, GOG, Rockstar).
+//! Gaming-Launcher erkennen (Steam, Riot, Epic, Ubisoft, EA, Battle.net, GOG, Rockstar und Minecraft-Launcher).
 //!
 //! Quellen: Windows-Registry und die Konfigurationsdateien der Launcher. Findet DARKCORE einen Launcher
 //! nicht, kann der Nutzer den Pfad selbst festlegen (Einstellung `launcher.<id>.path`).
@@ -28,7 +28,7 @@ pub struct LauncherDef {
     detect: fn() -> Option<PathBuf>,
 }
 
-pub const LAUNCHERS: [LauncherDef; 8] = [
+pub const LAUNCHERS: [LauncherDef; 12] = [
     LauncherDef { id: "steam", name: "Steam", processes: &["steam.exe"], detect: detect_steam },
     LauncherDef {
         id: "riot",
@@ -47,7 +47,16 @@ pub const LAUNCHERS: [LauncherDef; 8] = [
         processes: &["rockstarservice.exe"],
         detect: crate::scanner::stores::rockstar_launcher,
     },
+    LauncherDef { id: "minecraft", name: "Minecraft Launcher", processes: &["minecraftlauncher.exe", "minecraft.exe"], detect: detect_minecraft },
+    LauncherDef { id: "curseforge", name: "CurseForge", processes: &["curseforge.exe"], detect: crate::scanner::minecraft::curseforge_exe },
+    LauncherDef { id: "modrinth", name: "Modrinth App", processes: &["modrinth app.exe"], detect: crate::scanner::minecraft::modrinth_exe },
+    LauncherDef { id: "lunar", name: "Lunar Client", processes: &["lunar client.exe"], detect: crate::scanner::minecraft::lunar_exe },
 ];
+
+/// Minecraft Launcher: EXE der alten Installation oder der Windows-Link zur Microsoft-Store-Version.
+fn detect_minecraft() -> Option<PathBuf> {
+    crate::scanner::minecraft::launcher_target().map(PathBuf::from)
+}
 
 pub fn setting_key(id: &str) -> String {
     format!("launcher.{id}.path")

@@ -21,6 +21,10 @@ const MONOGRAM: Record<string, string> = {
   battlenet: "BN",
   gog: "GG",
   rockstar: "RS",
+  minecraft: "MC",
+  curseforge: "CF",
+  modrinth: "MR",
+  lunar: "LC",
 };
 
 export function LaunchersPage() {

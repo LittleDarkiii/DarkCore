@@ -28,7 +28,7 @@ pub struct ShortcutInput {
 }
 
 /// Erlaubte Link-Arten. Andere (z. B. file:, javascript:) werden abgelehnt.
-pub const ALLOWED_SCHEMES: [&str; 9] = [
+pub const ALLOWED_SCHEMES: [&str; 10] = [
     "https://",
     "http://",
     "discord://",
@@ -38,6 +38,8 @@ pub const ALLOWED_SCHEMES: [&str; 9] = [
     "origin2://",
     "battlenet://",
     "ms-settings:",
+    // Apps aus dem Microsoft Store (z. B. Minecraft Launcher) – Windows startet sie über den Explorer
+    "shell:appsfolder\\",
 ];
 
 pub fn is_allowed_url(url: &str) -> bool {

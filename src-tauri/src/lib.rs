@@ -19,6 +19,7 @@ mod monitor;
 mod notify;
 mod paths;
 mod power;
+mod recap;
 mod scanner;
 mod sound;
 mod screenshots;
@@ -225,6 +226,7 @@ pub fn run() {
             commands::stats::get_stats,
             commands::stats::list_sessions,
             commands::stats::stats_breakdown,
+            commands::stats::games_recap,
             commands::stats::add_manual_session,
             commands::stats::delete_session,
             commands::stats::tracker_status,

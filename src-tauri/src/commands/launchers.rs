@@ -98,6 +98,22 @@ fn mark_in_library(db: &Database, mut found: Vec<FoundGame>) -> AppResult<Vec<Fo
     Ok(found)
 }
 
+/// Das gemeinsame Spiel „Minecraft“ (wird beim ersten Import einer Variante angelegt).
+fn minecraft_parent(db: &Database, first: &FoundGame) -> AppResult<i64> {
+    use scanner::minecraft::{CATEGORY, GROUP_ID, GROUP_NAME, GROUP_SOURCE};
+    if let Some(id) = repo::find_origin(db, GROUP_SOURCE, GROUP_ID)? {
+        return Ok(id);
+    }
+    // Start über den offiziellen Launcher, sonst über den Launcher der ersten Variante
+    let exe = scanner::minecraft::launcher_target().unwrap_or_else(|| first.launch_target.clone());
+    let id = repo::create(
+        db,
+        GameInput { name: GROUP_NAME.into(), exe_path: exe, categories: vec![CATEGORY.into()], ..Default::default() },
+    )?;
+    repo::set_origin(db, id, GROUP_SOURCE, GROUP_ID)?;
+    Ok(id)
+}
+
 /// Gemerkte Ordner für „Ordner durchsuchen“.
 fn scan_folders(db: &Database) -> Vec<String> {
     db::settings::get(db, folder::SETTING_FOLDERS)
@@ -183,6 +199,11 @@ pub async fn import_games(app: AppHandle, games: Vec<FoundGame>) -> AppResult<us
                 },
             )?;
             repo::set_origin(&db, id, &g.source, &g.external_id)?;
+            // Minecraft-Varianten: unter dem gemeinsamen Spiel „Minecraft“, erkannt am Spielordner in der Java-Befehlszeile
+            if let Some(needle) = scanner::minecraft::match_needle(&g.source, &g.install_path) {
+                let parent = minecraft_parent(&db, &g)?;
+                repo::set_variant(&db, id, Some(parent), Some(&needle))?;
+            }
             imported += 1;
         }
         Ok(imported)

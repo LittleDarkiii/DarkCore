@@ -37,6 +37,10 @@ pub struct Game {
     pub track: bool,
     /// ID beim Launcher (z. B. Steam-App-ID), falls importiert
     pub external_id: Option<String>,
+    /// Variante von diesem Spiel (z. B. ein Minecraft-Modpack), sonst None
+    pub parent_id: Option<i64>,
+    /// Erkennung über die Java-Befehlszeile (Spielordner), siehe tracker::matcher
+    pub match_cmd: Option<String>,
 }
 
 /// Was das Formular „Spiel hinzufügen/bearbeiten“ schickt.
@@ -137,7 +141,7 @@ fn normalize(mut input: GameInput) -> AppResult<GameInput> {
 
 const SELECT_GAME: &str = "SELECT id, name, description, cover_file, exe_path, launch_args, install_path,
     source, favorite, notes, created_at, updated_at, last_played_at, process_name,
-    backlog_status, progress, backlog_updated_at, track, external_id FROM games";
+    backlog_status, progress, backlog_updated_at, track, external_id, parent_id, match_cmd FROM games";
 
 fn row_to_game(r: &Row) -> rusqlite::Result<Game> {
     Ok(Game {
@@ -161,6 +165,8 @@ fn row_to_game(r: &Row) -> rusqlite::Result<Game> {
         backlog_updated_at: r.get(16)?,
         track: r.get(17)?,
         external_id: r.get(18)?,
+        parent_id: r.get(19)?,
+        match_cmd: r.get(20)?,
     })
 }
 
@@ -375,6 +381,32 @@ pub fn set_backlog(db: &Database, id: i64, status: Option<&str>, progress: Optio
         )
     })?;
     expect_changed(n, id)
+}
+
+/// Spiel als Variante eines anderen markieren (z. B. Modpack → Minecraft) und die Java-Erkennung setzen.
+pub fn set_variant(db: &Database, id: i64, parent_id: Option<i64>, match_cmd: Option<&str>) -> AppResult<()> {
+    if parent_id == Some(id) {
+        return Err(AppError::Invalid(tr!("Ein Spiel kann keine Variante von sich selbst sein", "A game can't be a variant of itself").into()));
+    }
+    let n = db.with(|c| c.execute("UPDATE games SET parent_id = ?1, match_cmd = ?2 WHERE id = ?3", params![parent_id, match_cmd, id]))?;
+    expect_changed(n, id)
+}
+
+/// Spiel mit dieser Herkunft (z. B. „group“ + „minecraft“), falls vorhanden.
+pub fn find_origin(db: &Database, source: &str, external_id: &str) -> AppResult<Option<i64>> {
+    db.with(|c| {
+        c.query_row("SELECT id FROM games WHERE source = ?1 AND external_id = ?2", params![source, external_id], |r| r.get(0))
+            .optional()
+    })
+}
+
+/// IDs aller Spiele, die Varianten haben (werden selbst nicht erfasst, ihre Varianten schon).
+pub fn parent_ids(db: &Database) -> AppResult<std::collections::HashSet<i64>> {
+    db.with(|c| {
+        let mut stmt = c.prepare("SELECT DISTINCT parent_id FROM games WHERE parent_id IS NOT NULL")?;
+        let rows = stmt.query_map([], |r| r.get(0))?;
+        rows.collect()
+    })
 }
 
 /// Spielzeit-Erfassung für ein Spiel ein-/ausschalten.
@@ -627,5 +659,23 @@ mod tests {
         assert!(!get(&db, id).unwrap().track);
         assert!(!list(&db).unwrap()[0].track);
         assert!(matches!(set_track(&db, 999, true), Err(AppError::NotFound(_))));
+    }
+
+    #[test]
+    fn variants_belong_to_a_parent() {
+        let db = Database::open_in_memory().unwrap();
+        let parent = create(&db, input("Minecraft", &[])).unwrap();
+        set_origin(&db, parent, "group", "minecraft").unwrap();
+        let pack = create(&db, input("Pingucraft", &[])).unwrap();
+        set_variant(&db, pack, Some(parent), Some("c:\\mc\\instances\\pingucraft")).unwrap();
+        let g = get(&db, pack).unwrap();
+        assert_eq!(g.parent_id, Some(parent));
+        assert_eq!(g.match_cmd.as_deref(), Some("c:\\mc\\instances\\pingucraft"));
+        assert_eq!(find_origin(&db, "group", "minecraft").unwrap(), Some(parent));
+        assert_eq!(parent_ids(&db).unwrap(), std::collections::HashSet::from([parent]));
+        assert!(set_variant(&db, pack, Some(pack), None).is_err());
+        // Wird das übergeordnete Spiel gelöscht, bleibt die Variante als eigenständiges Spiel
+        delete(&db, parent).unwrap();
+        assert_eq!(get(&db, pack).unwrap().parent_id, None);
     }
 }

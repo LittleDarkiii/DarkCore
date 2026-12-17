@@ -169,9 +169,10 @@ pub fn delete_for_game(db: &Database, game_id: i64) -> AppResult<usize> {
 pub fn list(db: &Database, game_id: Option<i64>, limit: i64, offset: i64) -> AppResult<Vec<Session>> {
     db.with(|c| {
         let mut stmt = c.prepare(
-            "SELECT s.id, s.game_id, g.name, s.started_at, s.ended_at, s.duration_secs, s.source, s.note
-             FROM play_sessions s JOIN games g ON g.id = s.game_id
-             WHERE (?1 IS NULL OR s.game_id = ?1)
+            "SELECT s.id, s.game_id, CASE WHEN p.name IS NULL THEN g.name ELSE p.name || ' · ' || g.name END,
+                    s.started_at, s.ended_at, s.duration_secs, s.source, s.note
+             FROM play_sessions s JOIN games g ON g.id = s.game_id LEFT JOIN games p ON p.id = g.parent_id
+             WHERE (?1 IS NULL OR s.game_id = ?1 OR g.parent_id = ?1)
              ORDER BY s.started_at DESC, s.id DESC LIMIT ?2 OFFSET ?3",
         )?;
         let rows = stmt.query_map(params![game_id, limit.clamp(1, 500), offset.max(0)], row_to_session)?;
@@ -182,8 +183,11 @@ pub fn list(db: &Database, game_id: Option<i64>, limit: i64, offset: i64) -> App
 pub fn for_stats(db: &Database, game_id: Option<i64>) -> AppResult<Vec<StatSession>> {
     let raw: Vec<(i64, String, i64)> = db.with(|c| {
         let mut stmt = c.prepare(
-            "SELECT game_id, started_at, duration_secs FROM play_sessions
-             WHERE (?1 IS NULL OR game_id = ?1) AND duration_secs > 0",
+            // Gesamtstatistik: Varianten (z. B. Minecraft-Modpacks) zählen beim übergeordneten Spiel.
+            // Für ein einzelnes Spiel bleiben sie getrennt (Liste „Varianten“ im Spielprofil).
+            "SELECT CASE WHEN ?1 IS NULL THEN COALESCE(g.parent_id, s.game_id) ELSE s.game_id END, s.started_at, s.duration_secs
+             FROM play_sessions s JOIN games g ON g.id = s.game_id
+             WHERE (?1 IS NULL OR s.game_id = ?1 OR g.parent_id = ?1) AND s.duration_secs > 0",
         )?;
         let rows = stmt.query_map([game_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
         rows.collect()
@@ -248,6 +252,21 @@ mod tests {
         assert_eq!(delete_for_game(&db, a).unwrap(), 2);
         assert!(list(&db, Some(a), 10, 0).unwrap().is_empty());
         assert_eq!(list(&db, Some(b), 10, 0).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn variants_count_for_their_parent_in_overall_stats() {
+        let db = Database::open_in_memory().unwrap();
+        let parent = games::create(&db, GameInput { name: "Minecraft".into(), ..Default::default() }).unwrap();
+        let pack = games::create(&db, GameInput { name: "Pingucraft".into(), ..Default::default() }).unwrap();
+        games::set_variant(&db, pack, Some(parent), Some("c:\\x")).unwrap();
+        let now = t("2026-11-20T20:00:00Z");
+        add_manual(&db, pack, t("2026-11-20T10:00:00Z"), 3600, "", now).unwrap();
+        // Gesamt: zählt bei „Minecraft“
+        assert_eq!(for_stats(&db, None).unwrap()[0].game_id, parent);
+        // Profil von Minecraft: Variante bleibt einzeln sichtbar
+        assert_eq!(for_stats(&db, Some(parent)).unwrap()[0].game_id, pack);
+        assert_eq!(list(&db, Some(parent), 10, 0).unwrap()[0].game_name, "Minecraft · Pingucraft");
     }
 
     #[test]

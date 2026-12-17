@@ -108,15 +108,18 @@ fn scan(sys: &mut System, targets: &[GameTarget], own: &str) -> HashMap<i64, u64
     sys.refresh_processes_specifics(
         ProcessesToUpdate::All,
         true,
-        ProcessRefreshKind::nothing().with_exe(UpdateKind::OnlyIfNotSet),
+        // Befehlszeile nur einmal je Prozess lesen (für Minecraft & Co., siehe matcher)
+        ProcessRefreshKind::nothing().with_exe(UpdateKind::OnlyIfNotSet).with_cmd(UpdateKind::OnlyIfNotSet),
     );
     let procs: Vec<ProcInfo> = sys
         .processes()
         .values()
-        .map(|p| ProcInfo {
-            name: p.name().to_string_lossy().to_lowercase(),
-            path: p.exe().map(|e| e.display().to_string().to_lowercase()),
-            start_time: p.start_time(),
+        .map(|p| {
+            let name = p.name().to_string_lossy().to_lowercase();
+            let cmd = matcher::is_java(&name).then(|| {
+                p.cmd().iter().map(|a| a.to_string_lossy()).collect::<Vec<_>>().join(" ").replace('/', "\\").to_lowercase()
+            });
+            ProcInfo { name, path: p.exe().map(|e| e.display().to_string().to_lowercase()), start_time: p.start_time(), cmd }
         })
         .collect();
     matcher::running_games(targets, &procs, own)
@@ -127,6 +130,8 @@ fn run(app: AppHandle, shared: Arc<Shared>) {
     let own = own_exe_name();
     let mut active: HashMap<i64, Active> = HashMap::new();
     let mut last_check: Option<Instant> = None;
+    // Spiele-Wochenrückblick: einmal am Tag prüfen, ob eine neue Woche begonnen hat
+    let mut recap_checked: Option<chrono::NaiveDate> = None;
 
     loop {
         std::thread::sleep(Duration::from_secs(1));
@@ -143,21 +148,29 @@ fn run(app: AppHandle, shared: Arc<Shared>) {
             continue;
         }
         last_check = Some(Instant::now());
+        let today = chrono::Local::now().date_naive();
+        if recap_checked != Some(today) {
+            recap_checked = Some(today);
+            crate::recap::notify_if_due(&app, today);
+        }
 
         let db = app.state::<Database>();
         let enabled = db::settings::get(&db, SETTING_ENABLED).ok().flatten().as_deref() != Some("0");
         let now = Utc::now();
 
-        // Spiele mit abgeschalteter Erfassung (z. B. Wallpaper Engine) gar nicht erst suchen
+        // Spiele mit abgeschalteter Erfassung (z. B. Wallpaper Engine) gar nicht erst suchen.
+        // Spiele mit Varianten (z. B. „Minecraft“) selbst auch nicht – erfasst werden ihre Varianten.
+        let parents = db::games::parent_ids(&db).unwrap_or_default();
         let targets: Vec<GameTarget> = db::games::list(&db)
             .unwrap_or_default()
             .into_iter()
-            .filter(|g| g.track)
+            .filter(|g| g.track && !parents.contains(&g.id))
             .map(|g| GameTarget {
                 id: g.id,
                 exe_path: g.exe_path,
                 install_path: g.install_path,
                 process_name: g.process_name,
+                match_cmd: g.match_cmd,
             })
             .collect();
 
@@ -269,6 +282,7 @@ mod tests {
             exe_path: String::new(), // absichtlich leer: Erkennung NUR über den Installationsordner
             install_path: dir.display().to_string(),
             process_name: String::new(),
+            match_cmd: None,
         };
         let mut sys = System::new().unwrap();
         let found = scan(&mut sys, &[target], "darkcore.exe");

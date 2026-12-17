@@ -22,6 +22,7 @@ import type { Snapshot, Stats } from "../../lib/types";
 import { AlbumArt } from "../music/MusicArt";
 import { refreshMusicNow, useMusicNow } from "../music/useMusicNow";
 import { goalProgress, parseGoals } from "../statistics/goals";
+import { gameLabel } from "../games/variants";
 import {
   MAX_MINI_ACTIONS,
   MAX_MINI_GAMES,
@@ -176,7 +177,7 @@ function Items({ items, snapshot, error }: { items: MiniItemId[]; snapshot?: Sna
       case "session": {
         const first = running[0];
         if (!first) return <Row key={id} label={t("Sitzung")} value={t("Kein Spiel aktiv")} muted />;
-        const name = games.find((g) => g.id === first.gameId)?.name ?? t("Spiel");
+        const name = gameLabel(games.find((g) => g.id === first.gameId), games) || t("Spiel");
         const secs = (now.getTime() - new Date(first.startedAt).getTime()) / 1000;
         return <Row key={id} label={name} value={formatClock(secs)} strong />;
       }

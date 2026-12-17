@@ -11,6 +11,7 @@ import type { BacklogStatus, Game } from "../../lib/types";
 import { BACKLOG_STATUSES, completionRate, groupBacklog } from "./backlog";
 import { BacklogControls } from "./BacklogControls";
 import { GameCover } from "./GameCover";
+import { coverOf, gameLabel, VARIANT_SOURCE } from "./variants";
 
 export function BacklogBoard({ games }: { games: Game[] }) {
   const groups = useMemo(() => groupBacklog(games), [games]);
@@ -83,7 +84,7 @@ function Column({
           <option value="">{t("Spiel auswählen …")}</option>
           {candidates.map((g) => (
             <option key={g.id} value={g.id}>
-              {g.name}
+              {gameLabel(g, all)}
             </option>
           ))}
         </select>
@@ -100,15 +101,17 @@ function Column({
 function BacklogItem({ game, secs }: { game: Game; secs: number }) {
   const navigate = useNavigate();
   const launch = useGames((s) => s.launch);
+  const games = useGames((s) => s.games);
+  const label = gameLabel(game, games);
   return (
     <article className="dc-backlog__item">
       <button className="dc-backlog__cover" onClick={() => navigate(`/games/${game.id}`)} title={t("Profil öffnen")}>
-        <GameCover name={game.name} coverPath={game.coverPath} />
+        <GameCover name={game.name} coverPath={coverOf(game, games)} />
       </button>
       <div className="dc-backlog__body">
         <div className="dc-backlog__head">
-          <button className="dc-backlog__name" onClick={() => navigate(`/games/${game.id}`)} title={game.name}>
-            {game.name}
+          <button className="dc-backlog__name" onClick={() => navigate(`/games/${game.id}`)} title={label}>
+            {label}
           </button>
           {game.exeExists && (
             <button className="dc-iconbtn" title={t("Spielen")} aria-label={t("{name} starten", { name: game.name })} onClick={() => void launch(game.id)}>
@@ -116,7 +119,10 @@ function BacklogItem({ game, secs }: { game: Game; secs: number }) {
             </button>
           )}
         </div>
-        <span className="dc-backlog__meta">{secs > 0 ? formatPlaytime(secs) : t("Noch nicht gespielt")}</span>
+        <span className="dc-backlog__meta">
+          {/* Varianten zählen in der Gesamtstatistik beim übergeordneten Spiel – Zeit steht im Profil */}
+          {game.parentId != null ? (VARIANT_SOURCE[game.source] ?? "") : secs > 0 ? formatPlaytime(secs) : t("Noch nicht gespielt")}
+        </span>
         <BacklogControls game={game} compact />
       </div>
     </article>

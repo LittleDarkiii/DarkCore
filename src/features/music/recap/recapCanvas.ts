@@ -10,20 +10,20 @@ export const H = 1920;
 
 export type ExportKind = SlideId | "summary";
 
-interface Theme {
+export interface Theme {
   accent: string;
   display: string;
   ui: string;
 }
 
-function theme(): Theme {
+export function theme(): Theme {
   const css = getComputedStyle(document.documentElement);
   const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
   return { accent: v("--dc-accent", "#E04444"), display: v("--dc-font-display", "sans-serif"), ui: v("--dc-font-ui", "sans-serif") };
 }
 
 /** Bild laden (Cover-Kanal erlaubt das Auslesen der Pixel). Fehler → null (dann Platzhalter). */
-function loadImage(file: string | null | undefined): Promise<HTMLImageElement | null> {
+export function loadImage(file: string | null | undefined): Promise<HTMLImageElement | null> {
   if (!file) return Promise.resolve(null);
   return new Promise((resolve) => {
     const img = new Image();
@@ -34,7 +34,7 @@ function loadImage(file: string | null | undefined): Promise<HTMLImageElement | 
   });
 }
 
-function ellipsis(ctx: CanvasRenderingContext2D, text: string, max: number): string {
+export function ellipsis(ctx: CanvasRenderingContext2D, text: string, max: number): string {
   if (ctx.measureText(text).width <= max) return text;
   let s = text;
   while (s.length > 1 && ctx.measureText(s + "…").width > max) s = s.slice(0, -1);
@@ -42,7 +42,7 @@ function ellipsis(ctx: CanvasRenderingContext2D, text: string, max: number): str
 }
 
 /** Schriftgröße so weit verkleinern, bis der Text in `max` passt (statt ihn abzuschneiden). */
-function fitFont(ctx: CanvasRenderingContext2D, text: string, max: number, weight: number, size: number, family: string, min = size * 0.55) {
+export function fitFont(ctx: CanvasRenderingContext2D, text: string, max: number, weight: number, size: number, family: string, min = size * 0.55) {
   let px = size;
   ctx.font = `${weight} ${px}px ${family}`;
   while (px > min && ctx.measureText(text).width > max) {
@@ -51,13 +51,13 @@ function fitFont(ctx: CanvasRenderingContext2D, text: string, max: number, weigh
   }
 }
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, r);
 }
 
 /** Bild „cover“-artig in ein Rechteck einpassen (zuschneiden statt verzerren). */
-function drawCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement | null, x: number, y: number, w: number, h: number, r: number, round = false) {
+export function drawCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement | null, x: number, y: number, w: number, h: number, r: number, round = false) {
   ctx.save();
   if (round) {
     ctx.beginPath();
@@ -81,7 +81,7 @@ function drawCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement | null, 
   ctx.restore();
 }
 
-function background(ctx: CanvasRenderingContext2D, th: Theme, glow: HTMLImageElement | null) {
+export function background(ctx: CanvasRenderingContext2D, th: Theme, glow: HTMLImageElement | null) {
   ctx.fillStyle = "#08080a";
   ctx.fillRect(0, 0, W, H);
   if (glow) {
@@ -105,7 +105,7 @@ function background(ctx: CanvasRenderingContext2D, th: Theme, glow: HTMLImageEle
   ctx.fillRect(0, 0, W, H);
 }
 
-function header(ctx: CanvasRenderingContext2D, th: Theme, r: WeekRecap) {
+export function header(ctx: CanvasRenderingContext2D, th: Theme, r: Pick<WeekRecap, "week" | "from" | "to">) {
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
   ctx.font = `700 34px ${th.display}`;
@@ -121,7 +121,7 @@ function header(ctx: CanvasRenderingContext2D, th: Theme, r: WeekRecap) {
   ctx.textAlign = "left";
 }
 
-function footer(ctx: CanvasRenderingContext2D, th: Theme) {
+export function footer(ctx: CanvasRenderingContext2D, th: Theme) {
   ctx.font = `500 28px ${th.ui}`;
   ctx.fillStyle = "rgba(255,255,255,0.45)";
   ctx.textAlign = "center";
@@ -129,7 +129,7 @@ function footer(ctx: CanvasRenderingContext2D, th: Theme) {
   ctx.textAlign = "left";
 }
 
-function heading(ctx: CanvasRenderingContext2D, th: Theme, eyebrow: string, title: string, y: number) {
+export function heading(ctx: CanvasRenderingContext2D, th: Theme, eyebrow: string, title: string, y: number) {
   ctx.font = `700 34px ${th.ui}`;
   ctx.fillStyle = th.accent;
   ctx.fillText(eyebrow.toUpperCase(), 90, y);

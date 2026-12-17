@@ -428,3 +428,89 @@
   align-items: center;
   gap: var(--dc-space-2);
 }
+
+/* ── Spiele-Wochenrückblick (nutzt dieselbe Kartenfolge) ── */
+.dc-grecap__cover {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: #1d1d22;
+  overflow: hidden;
+}
+.dc-grecap__cover.is-sm {
+  width: 44px;
+  height: 66px;
+}
+.dc-grecap__cover.is-lg {
+  width: 58%;
+  aspect-ratio: 2 / 3;
+  margin: 6px auto 16px;
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  animation: dc-recap-pop 800ms 200ms var(--dc-ease) both;
+}
+.dc-grecap__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.dc-grecap__cover svg {
+  width: 40%;
+  height: 40%;
+  color: rgba(255, 255, 255, 0.4);
+}
+.dc-grecap__days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+  height: 160px;
+  margin-top: 28px;
+  animation: dc-recap-item 500ms var(--dc-ease) both;
+}
+.dc-grecap__days span {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+.dc-grecap__days i {
+  width: 100%;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  transform-origin: bottom;
+  animation: dc-recap-rise 700ms var(--dc-ease) both;
+}
+.dc-grecap__days i.is-on {
+  background: var(--dc-accent);
+}
+.dc-grecap__days small {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.6);
+}
+@keyframes dc-recap-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+.dc-grecap__goal {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: dc-recap-item 500ms var(--dc-ease) both;
+}
+.dc-grecap__goal > span:first-child {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+.dc-grecap__goal > b {
+  font-family: var(--dc-font-display);
+  font-size: 22px;
+}
+.dc-recap__slide.is-game h2 {
+  font-size: 28px;
+}

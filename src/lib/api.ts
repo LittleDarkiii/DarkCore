@@ -6,6 +6,7 @@ import type {
   BacklogStatus,
   ScreenshotGame,
   WeekRecap,
+  GameRecap,
   ActiveRun,
   AppInfo,
   CommandAction,
@@ -188,6 +189,7 @@ export const api = {
   /** Feedback an die Website schicken (nur auf Klick, siehe FeedbackCard) */
   sendFeedback: (input: FeedbackInput) => invoke<void>("send_feedback", { input }),
   musicStreak: () => invoke<MusicStreak>("music_streak"),
+  gamesRecap: (weekStart?: string) => invoke<GameRecap>("games_recap", { weekStart: weekStart ?? null }),
   musicRecap: (weekStart?: string) => invoke<WeekRecap>("music_recap", { weekStart: weekStart ?? null }),
   savePng: (path: string, bytes: number[]) => invoke<void>("save_png", { path, bytes }),
   musicRecent: (limit: number, beforeId: number | null, query: string) => invoke<RecentPlay[]>("music_recent", { limit, beforeId, query }),

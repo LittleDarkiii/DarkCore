@@ -40,6 +40,10 @@ export interface Game {
   track: boolean;
   /** ID beim Launcher (z. B. Steam-App-ID), falls importiert */
   externalId: string | null;
+  /** Variante von diesem Spiel (z. B. ein Minecraft-Modpack) */
+  parentId: number | null;
+  /** Erkennung über die Java-Befehlszeile (Spielordner) */
+  matchCmd: string | null;
 }
 
 export type BacklogStatus = "planned" | "playing" | "completed" | "dropped";
@@ -157,7 +161,21 @@ export interface CustomFont {
   size: number;
 }
 
-export type GameSource = "steam" | "epic" | "riot" | "gog" | "ubisoft" | "ea" | "battlenet" | "rockstar" | "windows" | "folder";
+export type GameSource =
+  | "steam"
+  | "epic"
+  | "riot"
+  | "gog"
+  | "ubisoft"
+  | "ea"
+  | "battlenet"
+  | "rockstar"
+  | "windows"
+  | "folder"
+  | "minecraft"
+  | "curseforge"
+  | "modrinth"
+  | "lunar";
 
 export interface FoundGame {
   source: GameSource;
@@ -437,6 +455,26 @@ export interface MusicStats {
   monthly: { start: string; secs: number }[];
   /** Hörzeit [Wochentag 0 = Mo][Stunde 0–23] */
   hours: number[][];
+}
+
+/** Spiele-Wochenrückblick */
+export interface GameRecap {
+  from: string;
+  to: string;
+  week: number;
+  year: number;
+  totalSecs: number;
+  prevTotalSecs: number;
+  sessions: number;
+  daysPlayed: number;
+  /** Spielzeit je Tag, Montag zuerst */
+  daily: number[];
+  /** Varianten zählen beim übergeordneten Spiel; topVariant = [Spiel-ID, Sekunden] der meistgespielten Variante */
+  topGames: { gameId: number; secs: number; sessions: number; topVariant: [number, number] | null }[];
+  longest: { gameId: number; secs: number; startedAt: string } | null;
+  /** In dieser Woche durchgespielte Spiele (Backlog) */
+  completed: number[];
+  firstWeek: string | null;
 }
 
 /** Wochenrückblick (Musik) */

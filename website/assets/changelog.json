@@ -2,6 +2,16 @@
   "_hinweis": "Änderungen je Version für die Website (Changelog-Seite und „Neu in dieser Version“). Neueste zuerst. Bei jedem Release ergänzen.",
   "versions": [
     {
+      "version": "1.13.0",
+      "date": "2026-12-17",
+      "de": [
+        "Minecraft ist da: Minecraft Launcher, CurseForge, Modrinth und Lunar Client werden bei „Spiele suchen“ gefunden. In der Bibliothek steht Minecraft als ein Spiel, jedes Modpack und jede Variante wird einzeln erfasst und im Spielprofil aufgelistet. Neu: der Spiele-Wochenrückblick wie bei der Musik – ab Montag mit Mitteilung, als animierte Karten und zum Teilen als Bild, in der Zwischenablage oder als Slideshow."
+      ],
+      "en": [
+        "Minecraft is here: Minecraft Launcher, CurseForge, Modrinth and Lunar Client are found by \"Find games\". The library shows Minecraft as one game, every modpack and variant is tracked separately and listed on the game profile. New: the weekly gaming recap, just like for music – with a notification from Monday, as animated cards and to share as an image, via clipboard or as a slideshow."
+      ]
+    },
+    {
       "version": "1.12.1",
       "date": "2026-12-15",
       "de": ["Behoben: Musik aus Spotifast und ähnlichen Playern zählt jetzt richtig – wiederholte Songs zählen einzeln, Songs mit Gastkünstlern landen beim Hauptkünstler. Bestehende Einträge werden automatisch korrigiert."],

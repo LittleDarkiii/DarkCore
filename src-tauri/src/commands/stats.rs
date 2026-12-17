@@ -14,6 +14,18 @@ pub fn get_stats(db: State<'_, Database>, game_id: Option<i64>) -> AppResult<Sta
     Ok(stats::compute(&sessions, chrono::Local::now()))
 }
 
+/// Spiele-Wochenrückblick (`week_start` = beliebiger Tag der Woche, YYYY-MM-DD; ohne = letzte abgeschlossene Woche).
+#[tauri::command]
+pub fn games_recap(db: State<'_, Database>, week_start: Option<String>) -> AppResult<crate::recap::GameRecap> {
+    let day = match week_start.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        Some(s) => crate::recap::week_start(
+            chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").map_err(|_| AppError::Invalid(trf!("Ungültiges Datum: {s}", "Invalid date: {s}")))?,
+        ),
+        None => crate::recap::last_week_start(chrono::Local::now().date_naive()),
+    };
+    crate::recap::for_week(&db, day)
+}
+
 /// Spielzeit eines Zeitraums nach Spielen (Klick auf eine Säule). Datum als YYYY-MM-DD, `to` einschließlich.
 #[tauri::command]
 pub fn stats_breakdown(db: State<'_, Database>, from: String, to: String) -> AppResult<stats::Breakdown> {

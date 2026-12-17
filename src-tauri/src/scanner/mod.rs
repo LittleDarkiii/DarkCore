@@ -10,6 +10,7 @@
 
 pub mod exe;
 pub mod folder;
+pub mod minecraft;
 pub mod stores;
 pub mod uninstall;
 
@@ -42,7 +43,9 @@ pub struct FoundGame {
 }
 
 /// Quellen, die übernommen werden dürfen.
-pub const SOURCES: [&str; 10] = ["steam", "epic", "riot", "gog", "ubisoft", "ea", "battlenet", "rockstar", "windows", "folder"];
+pub const SOURCES: [&str; 14] = [
+    "steam", "epic", "riot", "gog", "ubisoft", "ea", "battlenet", "rockstar", "windows", "folder", "minecraft", "curseforge", "modrinth", "lunar",
+];
 
 // ── Steam ────────────────────────────────────────────────────
 
@@ -262,6 +265,7 @@ pub fn scan_all(folders: &[String]) -> Vec<FoundGame> {
         stores::scan_ea(&programs),
         stores::scan_battlenet(&programs),
         stores::scan_rockstar(&programs),
+        minecraft::scan(),
     ]
     .concat();
     let from_folders: Vec<FoundGame> = folders.iter().flat_map(|f| folder::scan_folder(Path::new(f))).collect();

@@ -19,7 +19,12 @@ function isMiniWindow(): boolean {
 
 const root = createRoot(document.getElementById("root")!);
 // Nur beim Entwickeln: Wochenrückblick mit Beispieldaten über „?recap-demo“ (fällt im fertigen Build weg)
-if (import.meta.env.DEV && !isTauri() && new URLSearchParams(window.location.search).has("recap-demo")) {
+if (import.meta.env.DEV && !isTauri() && new URLSearchParams(window.location.search).has("game-recap-demo")) {
+  void import("./features/music/recap/RecapDemo").then(async ({ gameRecapDemo }) => {
+    const Demo = await gameRecapDemo();
+    root.render(<Demo />);
+  });
+} else if (import.meta.env.DEV && !isTauri() && new URLSearchParams(window.location.search).has("recap-demo")) {
   void import("./features/music/recap/RecapDemo").then(({ RecapDemo }) => root.render(<RecapDemo />));
 } else {
   root.render(<StrictMode>{isMiniWindow() ? <MiniApp /> : <App />}</StrictMode>);
