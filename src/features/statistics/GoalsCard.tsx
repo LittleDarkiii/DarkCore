@@ -4,6 +4,7 @@ import { Flame, Pencil, Target } from "lucide-react";
 import { Button, Card } from "../../components/ui";
 import { formatPlaytime } from "../../lib/format";
 import { t, tp } from "../../lib/i18n";
+import { nextStreak, useAchievements } from "../../lib/store/achievements";
 import { useSettings } from "../../lib/store/settings";
 import type { Stats } from "../../lib/types";
 import { GOAL_KEYS, goalProgress, parseGoals, type GoalKind, type GoalProgress } from "./goals";
@@ -31,6 +32,8 @@ export function GoalsView({ stats, onEdit, compact }: { stats: Stats; onEdit?: (
   const goals = parseGoals(values);
   const { weekly, daily } = goalProgress(stats, goals);
   const limit = goals.kind === "limit";
+  // Wer weniger spielen will, bekommt keine Anreize zum Weiterspielen
+  const next = nextStreak(useAchievements((s) => s.list));
 
   return (
     <div className={compact ? "dc-goals is-compact" : "dc-goals"}>
@@ -39,6 +42,7 @@ export function GoalsView({ stats, onEdit, compact }: { stats: Stats; onEdit?: (
         <div>
           <b>{tp(stats.currentStreak, "{n} Tag am Stück", "{n} Tage am Stück")}</b>
           <span>{t("Rekord: {n}", { n: tp(stats.longestStreak, "{n} Tag", "{n} Tage") })}</span>
+          {next && !limit && <span>{tp(next.days, "Noch {n} Tag bis „{name}“", "Noch {n} Tage bis „{name}“", { name: next.name })}</span>}
         </div>
       </div>
       {weekly && <GoalBar label={limit ? t("Wochengrenze") : t("Wochenziel")} p={weekly} limit={limit} unit="week" />}

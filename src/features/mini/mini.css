@@ -1,6 +1,7 @@
 /* Mini-Modus: kleines Fenster immer im Vordergrund.
    Das Fenster selbst ist durchsichtig; .dc-mini malt den Hintergrund mit der gewählten Deckkraft. */
 .dc-mini {
+  position: relative;
   --dc-mini-alpha: 100%;
   --dc-mini-fs: 13px;
   --dc-mini-gap: 6px;
@@ -32,6 +33,43 @@
   --dc-mini-gap: 8px;
   --dc-mini-pad: 12px;
   --dc-mini-clock: 28px;
+}
+
+/* Neuer Erfolg: liegt kurz über dem oberen Rand */
+.dc-mini__achievement {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 var(--dc-mini-pad);
+  background: var(--dc-accent);
+  color: var(--dc-on-accent);
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+  animation: dc-mini-achievement 6s ease both;
+}
+.dc-mini__achievement svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.dc-mini__achievement span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@keyframes dc-mini-achievement {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  8%,
+  90% {
+    opacity: 1;
+  }
 }
 
 /* Kopfleiste */

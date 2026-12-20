@@ -18,6 +18,7 @@ use std::path::Path;
 /// Ein laufender Prozess (nur die Daten, die wir brauchen).
 #[derive(Debug, Clone)]
 pub struct ProcInfo {
+    pub pid: u32,
     /// Dateiname, kleingeschrieben, z. B. "valorant-win64-shipping.exe"
     pub name: String,
     /// Vollständiger Pfad, kleingeschrieben (falls Windows ihn verrät)
@@ -113,45 +114,78 @@ fn build_rules(targets: &[GameTarget]) -> Vec<(i64, Rule)> {
         .collect()
 }
 
+/// Zu welchen Spielen gehört dieser Prozess?
+fn matches(rules: &[(i64, Rule)], p: &ProcInfo) -> Vec<i64> {
+    // Java: höchstens EIN Spiel je Prozess – das mit dem genauesten Merkmal
+    if is_java(&p.name) {
+        if let Some(cmd) = &p.cmd {
+            let best = rules
+                .iter()
+                .filter_map(|(id, r)| match r {
+                    Rule::Cmd(n) if cmd.contains(n.as_str()) => Some((*id, cmd_rank(n))),
+                    _ => None,
+                })
+                .max_by_key(|(_, rank)| *rank);
+            if let Some((id, _)) = best {
+                return vec![id];
+            }
+        }
+    }
+    rules
+        .iter()
+        .filter(|(_, rule)| match rule {
+            Rule::Cmd(_) => false,
+            Rule::Name(n) => &p.name == n,
+            Rule::Folder { dir, fallback_name } => match &p.path {
+                Some(path) => path.starts_with(dir.as_str()),
+                // Pfad nicht lesbar (z. B. geschützter Prozess) → Name als Ersatz
+                None => fallback_name.as_ref().is_some_and(|n| &p.name == n),
+            },
+        })
+        .map(|(id, _)| *id)
+        .collect()
+}
+
 /// Liefert für jedes laufende Spiel die früheste Startzeit seiner Prozesse.
 pub fn running_games(targets: &[GameTarget], processes: &[ProcInfo], ignore_name: &str) -> HashMap<i64, u64> {
     let rules = build_rules(targets);
     let mut found: HashMap<i64, u64> = HashMap::new();
     for p in processes.iter().filter(|p| p.name != ignore_name) {
-        // Java: höchstens EIN Spiel je Prozess – das mit dem genauesten Merkmal
-        if is_java(&p.name) {
-            if let Some(cmd) = &p.cmd {
-                let best = rules
-                    .iter()
-                    .filter_map(|(id, r)| match r {
-                        Rule::Cmd(n) if cmd.contains(n.as_str()) => Some((*id, cmd_rank(n))),
-                        _ => None,
-                    })
-                    .max_by_key(|(_, rank)| *rank);
-                if let Some((id, _)) = best {
-                    let start = found.entry(id).or_insert(p.start_time);
-                    *start = (*start).min(p.start_time);
-                    continue;
-                }
-            }
-        }
-        for (id, rule) in &rules {
-            let hit = match rule {
-                Rule::Cmd(_) => false,
-                Rule::Name(n) => &p.name == n,
-                Rule::Folder { dir, fallback_name } => match &p.path {
-                    Some(path) => path.starts_with(dir.as_str()),
-                    // Pfad nicht lesbar (z. B. geschützter Prozess) → Name als Ersatz
-                    None => fallback_name.as_ref().is_some_and(|n| &p.name == n),
-                },
-            };
-            if hit {
-                let start = found.entry(*id).or_insert(p.start_time);
-                *start = (*start).min(p.start_time);
-            }
+        for id in matches(&rules, p) {
+            let start = found.entry(id).or_insert(p.start_time);
+            *start = (*start).min(p.start_time);
         }
     }
     found
+}
+
+/// Welcher Prozess gehört zu welchem laufenden Spiel? (Für „Ist das Spiel im Vordergrund?“.)
+/// Großzügiger als die Erkennung: Auch ein anderes Programm aus dem Spielordner zählt, und bei Store-Spielen
+/// gehört das Fenster immer `ApplicationFrameHost` – das gilt dann für alle laufenden Spiele.
+pub fn window_owners(targets: &[GameTarget], processes: &[ProcInfo], running: &HashMap<i64, u64>) -> HashMap<u32, Vec<i64>> {
+    let rules = build_rules(targets);
+    let dirs: Vec<(i64, String)> = targets
+        .iter()
+        .filter(|t| running.contains_key(&t.id) && t.match_cmd.is_none())
+        .filter_map(|t| Some((t.id, install_dir(t)?)))
+        .collect();
+    let mut owners = HashMap::new();
+    for p in processes {
+        let mut ids: Vec<i64> = if p.name == "applicationframehost.exe" {
+            running.keys().copied().collect()
+        } else {
+            matches(&rules, p).into_iter().filter(|id| running.contains_key(id)).collect()
+        };
+        if let Some(path) = &p.path {
+            ids.extend(dirs.iter().filter(|(_, d)| path.starts_with(d.as_str())).map(|(id, _)| *id));
+        }
+        ids.sort_unstable();
+        ids.dedup();
+        if !ids.is_empty() {
+            owners.insert(p.pid, ids);
+        }
+    }
+    owners
 }
 
 /// IDs der Spiele, die gar nicht automatisch erkannt werden können (für Hinweise in der Oberfläche).
@@ -169,7 +203,7 @@ mod tests {
     }
 
     fn proc(name: &str, path: Option<&str>, start: u64) -> ProcInfo {
-        ProcInfo { name: name.into(), path: path.map(|p| p.to_lowercase()), start_time: start, cmd: None }
+        ProcInfo { pid: 0, name: name.into(), path: path.map(|p| p.to_lowercase()), start_time: start, cmd: None }
     }
 
     #[test]
@@ -194,6 +228,21 @@ mod tests {
             proc("crashhandler.exe", Some("D:\\Steam\\steamapps\\common\\Game\\bin\\crashhandler.exe"), 90),
         ];
         assert_eq!(running_games(&games, &procs, ""), HashMap::from([(1, 90)]));
+    }
+
+    #[test]
+    fn finds_the_game_behind_the_active_window() {
+        let games = vec![game(1, "", "D:\\Games\\A", "helper.exe"), game(2, "", "D:\\Games\\B", "")];
+        let procs = vec![
+            ProcInfo { pid: 10, ..proc("helper.exe", Some("D:\\Games\\A\\helper.exe"), 1) },
+            ProcInfo { pid: 11, ..proc("a.exe", Some("D:\\Games\\A\\bin\\a.exe"), 1) },
+            ProcInfo { pid: 12, ..proc("b.exe", Some("D:\\Games\\B\\b.exe"), 1) },
+            ProcInfo { pid: 13, ..proc("applicationframehost.exe", None, 1) },
+            ProcInfo { pid: 14, ..proc("discord.exe", Some("C:\\Discord\\discord.exe"), 1) },
+        ];
+        // Nur Spiel 1 läuft
+        let owners = window_owners(&games, &procs, &HashMap::from([(1, 1)]));
+        assert_eq!(owners, HashMap::from([(10, vec![1]), (11, vec![1]), (13, vec![1])]));
     }
 
     #[test]
@@ -240,7 +289,7 @@ mod tests {
             mc(2, "c:\\users\\x\\curseforge\\minecraft\\instances\\pingucraft"),
             mc(3, ".lunarclient"),
         ];
-        let java = |cmd: &str, start| ProcInfo { name: "javaw.exe".into(), path: None, start_time: start, cmd: Some(cmd.into()) };
+        let java = |cmd: &str, start| ProcInfo { pid: 0, name: "javaw.exe".into(), path: None, start_time: start, cmd: Some(cmd.into()) };
         // CurseForge-Modpack
         let cf = java("c:\\java\\javaw.exe -xmx4g --gamedir c:\\users\\x\\curseforge\\minecraft\\instances\\pingucraft --version 1.21", 10);
         assert_eq!(running_games(&games, &[cf], ""), HashMap::from([(2, 10)]));
@@ -254,7 +303,7 @@ mod tests {
         let other = java("javaw.exe -jar c:\\tools\\something.jar", 40);
         assert!(running_games(&games, &[other], "").is_empty());
         // Merkmale nur bei Java-Prozessen
-        let not_java = ProcInfo { name: "notepad.exe".into(), path: None, start_time: 1, cmd: Some(".lunarclient".into()) };
+        let not_java = ProcInfo { pid: 0, name: "notepad.exe".into(), path: None, start_time: 1, cmd: Some(".lunarclient".into()) };
         assert!(running_games(&games, &[not_java], "").is_empty());
         assert!(untrackable(&games).is_empty());
     }

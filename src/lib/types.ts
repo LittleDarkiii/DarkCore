@@ -7,6 +7,8 @@ export interface AppInfo {
   dbPath: string;
   schemaVersion: number;
   platform: string;
+  /** Demo-Version mit Beispieldaten */
+  demo: boolean;
 }
 
 export type Settings = Record<string, string>;
@@ -457,6 +459,38 @@ export interface MusicStats {
   hours: number[][];
 }
 
+export type AchievementCategory = "game" | "total" | "games" | "sessions" | "streak" | "launchers" | "completed" | "hidden";
+export type AchievementTier = "bronze" | "silver" | "gold" | "core";
+
+/** Erfolg mit Fortschritt. Versteckte haben weder Namen noch Werte, solange sie gesperrt sind. */
+export interface Achievement {
+  id: string;
+  category: AchievementCategory;
+  tier: AchievementTier;
+  name: string | null;
+  description: string | null;
+  percent: number;
+  /** Sekunden bei „game“ und „total“, sonst Anzahl */
+  value: number;
+  target: number;
+  days: number;
+  daysTarget: number;
+  gameId: number | null;
+  /** Name beim Freischalten (bleibt, auch wenn das Spiel gelöscht wurde) */
+  gameName: string | null;
+  unlockedAt: string | null;
+  seen: boolean;
+}
+
+/** Ergebnis eines Szenarios im Prüffeld (nur Demo) */
+export interface DemoCheck {
+  id: string;
+  title: string;
+  ok: boolean;
+  expected: string[];
+  unlocked: string[];
+}
+
 /** Spiele-Wochenrückblick */
 export interface GameRecap {
   from: string;
@@ -474,6 +508,8 @@ export interface GameRecap {
   longest: { gameId: number; secs: number; startedAt: string } | null;
   /** In dieser Woche durchgespielte Spiele (Backlog) */
   completed: number[];
+  /** In dieser Woche freigeschaltete Erfolge */
+  achievements: { id: string; name: string; tier: AchievementTier; category: AchievementCategory }[];
   firstWeek: string | null;
 }
 

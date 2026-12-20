@@ -7,6 +7,7 @@ import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "../components/layout/AppShell";
 import { CommandPage } from "../features/command/CommandPage";
 import { ComingSoonPage } from "../features/coming-soon/ComingSoonPage";
+import { AchievementsPage } from "../features/achievements/AchievementsPage";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { GameProfilePage } from "../features/games/GameProfilePage";
 import { GamesPage } from "../features/games/GamesPage";
@@ -26,6 +27,7 @@ import { useGames } from "../lib/store/games";
 import { useSetting, useSettings } from "../lib/store/settings";
 import { applyTheme } from "../lib/theme";
 import { applyFont, DEFAULT_FONT, FONT_SETTING } from "../lib/fonts";
+import { useAchievements } from "../lib/store/achievements";
 import { useTracker } from "../lib/store/tracker";
 import { shouldRecheckUpdates, UPDATE_RECHECK_TICK_MS, useUpdates } from "../lib/store/updates";
 import { UPDATE_AUTO_SETTING } from "../features/settings/UpdateCard";
@@ -35,6 +37,7 @@ import { LANG, LANGUAGE_SETTING, LANGUAGE_STORAGE, RESOLVED_SETTING, rememberLan
 /** Seiten, die bereits fertig gebaut sind. Alle anderen zeigen ihren Entwicklungsplan. */
 const PAGES: Record<string, ComponentType> = {
   dashboard: DashboardPage,
+  achievements: AchievementsPage,
   games: GamesPage,
   command: CommandPage,
   customization: CustomizationPage,
@@ -89,6 +92,7 @@ export function App() {
     void loadGames();
     void initTracker();
     void initTimers();
+    void useAchievements.getState().init();
   }, [loadSettings, loadGames, initTracker, initTimers]);
 
   // Einmalig nach dem Laden: gewählte Startseite öffnen und melden, falls ein Backup wiederhergestellt wurde.

@@ -3,6 +3,7 @@
 // Zuerst: tr!/trf! sind danach in allen Modulen verfügbar
 #[macro_use]
 mod i18n;
+mod achievements;
 mod app_window;
 mod backup;
 mod commands;
@@ -10,6 +11,7 @@ mod cover_protocol;
 mod covers;
 mod db;
 mod demo;
+mod demo_achievements;
 mod error;
 mod events;
 mod launcher;
@@ -227,6 +229,13 @@ pub fn run() {
             commands::stats::list_sessions,
             commands::stats::stats_breakdown,
             commands::stats::games_recap,
+            commands::stats::list_achievements,
+            commands::stats::mark_achievements_seen,
+            commands::stats::recompute_achievements,
+            demo_achievements::demo_check,
+            demo_achievements::demo_run,
+            demo_achievements::demo_game_ended,
+            demo_achievements::demo_restore,
             commands::stats::add_manual_session,
             commands::stats::delete_session,
             commands::stats::tracker_status,

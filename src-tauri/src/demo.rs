@@ -68,7 +68,7 @@ pub fn seed_if_demo(identifier: &str, db: &Database) -> AppResult<()> {
     db::settings::set(db, SEEDED, "1")
 }
 
-fn seed(db: &Database, now: DateTime<Utc>) -> AppResult<()> {
+pub fn seed(db: &Database, now: DateTime<Utc>) -> AppResult<()> {
     let mut rng = Rng(20261217);
     let mut ids = Vec::new();
     for (name, cats, fav, process, backlog, progress, weight) in GAMES {
@@ -85,6 +85,16 @@ fn seed(db: &Database, now: DateTime<Utc>) -> AppResult<()> {
         if backlog.is_some() {
             db::games::set_backlog(db, id, *backlog, *progress)?;
         }
+        // Launcher zuordnen (für die Erfolge „Verschiedene Launcher“)
+        let source = match *name {
+            "VALORANT" => "riot",
+            "Rocket League" => "epic",
+            "The Witcher 3: Wild Hunt" | "Cyberpunk 2077" => "gog",
+            "Minecraft" => "minecraft",
+            "Apex Legends" => "ea",
+            _ => "steam",
+        };
+        db::games::set_origin(db, id, source, &format!("demo-{id}"))?;
         ids.push((id, *weight));
     }
 

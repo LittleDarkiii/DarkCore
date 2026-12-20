@@ -75,6 +75,7 @@ export function StartupCard() {
   const minimized = useSetting("startup.minimized", "1") !== "0";
   const notifyTimer = useSetting("notify.timer", "1") !== "0";
   const notifySession = useSetting("notify.session", "1") !== "0";
+  const notifyAchievements = useSetting("notify.achievements", "1") !== "0";
   const set = useSettings((s) => s.set);
 
   useEffect(() => {
@@ -106,6 +107,7 @@ export function StartupCard() {
       <div className="dc-togglelist">
         <Toggle checked={notifyTimer} onChange={(v) => void set("notify.timer", v ? "1" : "0")} label={t("Wenn ein Gaming-Timer abläuft")} />
         <Toggle checked={notifySession} onChange={(v) => void set("notify.session", v ? "1" : "0")} label={t("Nach einer Spielsitzung (mit gespielter Zeit)")} />
+        <Toggle checked={notifyAchievements} onChange={(v) => void set("notify.achievements", v ? "1" : "0")} label={t("Bei neuen Erfolgen (erst nach dem Spiel)")} />
       </div>
       <div className="dc-settings__sub">
         <Bell /> {t("Mitteilungston")}</div>

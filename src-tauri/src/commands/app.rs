@@ -11,6 +11,8 @@ pub struct AppInfo {
     db_path: String,
     schema_version: i64,
     platform: String,
+    /// Demo-Version (eigene Kennung, Beispieldaten)
+    demo: bool,
 }
 
 /// Basis-Informationen über die App – dient auch als „Lebenszeichen“ des Backends.
@@ -23,6 +25,7 @@ pub fn app_info(app: tauri::AppHandle, db: State<'_, Database>) -> AppResult<App
         db_path: db.path().display().to_string(),
         schema_version: db.schema_version()?,
         platform: format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
+        demo: app.config().identifier == crate::demo::DEMO_IDENTIFIER,
     })
 }
 

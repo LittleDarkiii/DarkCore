@@ -633,6 +633,27 @@ Monate ab der ersten Musik (`music_stats.monthly`). Das Säulendiagramm kürzt B
   stärkster Tag, längste Sitzung, Wochenziel und durchgespielte Spiele.
 - **Export:** Bild, Zwischenablage, Slideshow (eine PNG je Karte). Video folgt später.
 
+### D-084 · Gaming Achievements (1.14.0)
+- **Berechnung:** reine Funktion über die erfassten Sitzungen (`achievements.rs`), dadurch rückwirkend mit echtem Datum.
+  Gespeichert wird nur das Freigeschaltete (`ach_unlocks`, Migration 019). Es bleibt auch nach dem Löschen von Spielen;
+  „Neu berechnen“ entfernt, was sich nicht mehr belegen lässt.
+- **Gegen Laufenlassen:** aktive Zeit, höchstens 8 Std. pro Tag, Spieltage bei Stunden-Erfolgen, Pausen unter 30 Min.
+  gehören zur selben Sitzung, Sitzungen und Spieltage ab 15 Min. Von Hand Eingetragenes zählt nicht.
+- **Aktive Zeit** (`tracker/activity.rs`, `play_sessions.active_secs`): Spiel im Vordergrund und Eingabe in den letzten
+  10 Min. (GetLastInputInfo, XInput, winmm). Keine Hooks, kein Zugriff auf das Spiel. Die normale Spielzeit ändert sich
+  nicht. Alte Sitzungen (NULL) zählen mit ihrer Dauer. Lief das Spiel schon vor DARKCORE: höchstens 2 Std. davon.
+- **Controller ohne lesbare Bewegung:** 60 statt 10 Min. Nachsicht. Unbegrenzt ging nicht: Ein nur angesteckter
+  Flightstick hätte den Schutz abgeschaltet (auf dem Entwicklungs-PC so gemessen).
+- **Nicht nerven:** Meldung erst nach dem Spiel, zusammen mit „Sitzung beendet“; im Spiel nur kurzes Aufleuchten im
+  Mini-Modus. Mit einer Spielzeit-Grenze entfallen „noch …“-Hinweise.
+- **Versteckte Erfolge:** Das Backend liefert Namen und Bedingung erst nach dem Freischalten.
+
+### D-085 · Keine doppelte Zeit nach einem Neustart (1.14.0)
+- **Fehler:** Startete DARKCORE während eines laufenden Spiels neu, entstand eine zweite Sitzung ab Spielstart; die Zeit
+  davor zählte doppelt.
+- **Lösung:** Läuft noch derselbe Spielprozess, geht die vorhandene Sitzung weiter (`sessions::resume_or_start`).
+  Migration 019 entfernt automatisch erfasste Doppelungen mit gleichem Spiel und gleichem Beginn; die längste bleibt.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

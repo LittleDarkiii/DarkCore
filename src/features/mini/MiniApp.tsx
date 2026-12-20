@@ -2,8 +2,9 @@
 // Läuft als eigenes Fenster („mini“) mit derselben Oberfläche, aber ohne Seitenleiste und Seiten.
 // Was angezeigt wird und wie es aussieht, stellst du in den Einstellungen → „Mini-Modus“ ein.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
-import { Check, Loader2, Lock, Maximize2, Pause, Play, SkipBack, SkipForward, Timer, X } from "lucide-react";
+import { Award, Check, Loader2, Lock, Maximize2, Pause, Play, SkipBack, SkipForward, Timer, X } from "lucide-react";
 import { Logo } from "../../components/layout/Logo";
 import { api, isTauri } from "../../lib/api";
 import { applyFont, DEFAULT_FONT, FONT_SETTING } from "../../lib/fonts";
@@ -122,6 +123,37 @@ export function MiniApp() {
       ) : (
         <Items items={items} />
       )}
+      <MiniAchievement />
+    </div>
+  );
+}
+
+/** Neuer Erfolg während eines Spiels: leuchtet kurz auf, ohne Ton und ohne die Fenstergröße zu ändern. */
+function MiniAchievement() {
+  const [names, setNames] = useState<string[]>([]);
+  useEffect(() => {
+    if (!isTauri()) return;
+    const stop = listen<string[]>("achievements://changed", (e) => {
+      const on = useSettings.getState().values["notify.achievements"] !== "0";
+      if (on && useTracker.getState().status.running.length > 0) setNames(e.payload);
+    });
+    // Prüffeld der Demo: auch ohne laufendes Spiel
+    const stopPreview = listen<string[]>("achievements://preview", (e) => setNames(e.payload));
+    return () => {
+      void stop.then((off) => off());
+      void stopPreview.then((off) => off());
+    };
+  }, []);
+  useEffect(() => {
+    if (!names.length) return;
+    const id = window.setTimeout(() => setNames([]), 6000);
+    return () => window.clearTimeout(id);
+  }, [names]);
+  if (!names.length) return null;
+  return (
+    <div className="dc-mini__achievement" role="status">
+      <Award />
+      <span>{names.length === 1 ? names[0] : t("{n} neue Erfolge", { n: names.length })}</span>
     </div>
   );
 }

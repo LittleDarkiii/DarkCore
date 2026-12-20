@@ -1,5 +1,6 @@
 //! Commands für Statistiken, Spielsitzungen und den Spielzeit-Tracker.
 
+use crate::achievements::{self, Achievement};
 use crate::db::sessions::{self, Session};
 use crate::db::{self, Database};
 use crate::error::{AppError, AppResult};
@@ -24,6 +25,26 @@ pub fn games_recap(db: State<'_, Database>, week_start: Option<String>) -> AppRe
         None => crate::recap::last_week_start(chrono::Local::now().date_naive()),
     };
     crate::recap::for_week(&db, day)
+}
+
+/// Alle Erfolge mit Fortschritt; neu erreichte (z. B. „durchgespielt“ im Backlog) werden dabei freigeschaltet.
+#[tauri::command]
+pub async fn list_achievements(db: State<'_, Database>) -> AppResult<Vec<Achievement>> {
+    achievements::sync(&db)?;
+    achievements::list(&db)
+}
+
+/// Die Animation für diese Erfolge wurde gezeigt.
+#[tauri::command]
+pub fn mark_achievements_seen(db: State<'_, Database>, ids: Vec<String>) -> AppResult<()> {
+    achievements::mark_seen(&db, &ids)
+}
+
+/// Erfolge neu aus den vorhandenen Sitzungen berechnen (entfernt nicht mehr belegte).
+#[tauri::command]
+pub async fn recompute_achievements(db: State<'_, Database>) -> AppResult<Vec<Achievement>> {
+    achievements::recompute(&db)?;
+    achievements::list(&db)
 }
 
 /// Spielzeit eines Zeitraums nach Spielen (Klick auf eine Säule). Datum als YYYY-MM-DD, `to` einschließlich.

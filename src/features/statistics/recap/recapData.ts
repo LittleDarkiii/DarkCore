@@ -5,7 +5,7 @@ import type { GameRecap } from "../../../lib/types";
 
 export const GAME_RECAP_SEEN = "games.recapSeen";
 
-export type GameSlide = "intro" | "top" | "highlights" | "goals" | "outro";
+export type GameSlide = "intro" | "top" | "highlights" | "goals" | "achievements" | "outro";
 
 /** Folien je nach vorhandenen Daten. „Ziele & Backlog“ nur mit Wochenziel oder durchgespielten Spielen. */
 export function gameSlides(r: GameRecap, weeklyGoalSecs: number): GameSlide[] {
@@ -13,6 +13,7 @@ export function gameSlides(r: GameRecap, weeklyGoalSecs: number): GameSlide[] {
   if (r.topGames.length) out.push("top");
   if (r.longest) out.push("highlights");
   if (weeklyGoalSecs > 0 || r.completed.length) out.push("goals");
+  if (r.achievements.length) out.push("achievements");
   out.push("outro");
   return out;
 }

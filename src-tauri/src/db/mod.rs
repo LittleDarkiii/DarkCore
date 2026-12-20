@@ -34,7 +34,7 @@ impl Database {
         Self::init(conn, path.to_path_buf())
     }
 
-    #[cfg(test)]
+    /// Für Tests und das Prüffeld der Demo
     pub fn open_in_memory() -> AppResult<Self> {
         Self::init(Connection::open_in_memory()?, PathBuf::from(":memory:"))
     }

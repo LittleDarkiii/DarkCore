@@ -58,6 +58,8 @@ pub struct GameRecap {
     pub longest: Option<LongestSession>,
     /// Durchgespielte Spiele dieser Woche (Backlog)
     pub completed: Vec<i64>,
+    /// In dieser Woche freigeschaltete Erfolge
+    pub achievements: Vec<crate::achievements::WeekUnlock>,
     /// Montag der ersten Woche mit Spielzeit – zum Zurückblättern
     pub first_week: Option<String>,
 }
@@ -137,6 +139,7 @@ pub fn compute<Tz: TimeZone>(rows: &[Row], tz: &Tz, from: NaiveDate) -> GameReca
             started_at: iso(r.started_at),
         }),
         completed: Vec::new(),
+        achievements: Vec::new(),
         first_week: None,
     }
 }
@@ -171,6 +174,7 @@ pub fn for_week(db: &Database, from: NaiveDate) -> AppResult<GameRecap> {
         let rows = stmt.query_map(params![start, end], |r| r.get(0))?;
         rows.collect()
     })?;
+    recap.achievements = crate::achievements::unlocked_between(db, from, from + Duration::days(6))?;
     let first: Option<String> = db.with(|c| c.query_row("SELECT MIN(started_at) FROM play_sessions", [], |r| r.get(0)))?;
     recap.first_week = first
         .as_deref()

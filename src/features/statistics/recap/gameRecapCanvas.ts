@@ -3,6 +3,7 @@ import { formatPlaytime } from "../../../lib/format";
 import { t, tp } from "../../../lib/i18n";
 import type { Game, GameRecap } from "../../../lib/types";
 import { background, drawCover, ellipsis, fitFont, footer, header, heading, loadImage, roundRect, theme, H, W } from "../../music/recap/recapCanvas";
+import { TIER_COLORS } from "../../achievements/achievements";
 import { coverOf, gameLabel } from "../../games/variants";
 import { bestGameDay, gameChangeText, weekdayLabels, type GameSlide } from "./recapData";
 
@@ -125,6 +126,36 @@ export async function renderGameRecap(r: GameRecap, kind: GameExport, games: Gam
       ctx.font = `800 56px ${th.display}`;
       ctx.fillStyle = "#fff";
       r.completed.slice(0, 5).forEach((id, i) => ctx.fillText(ellipsis(ctx, `✓ ${gameLabel(games.find((g) => g.id === id), games) || t("Spiel")}`, W - 180), 90, y + 80 + i * 80));
+    }
+  } else if (kind === "achievements") {
+    heading(ctx, th, t("Erfolge der Woche"), tp(r.achievements.length, "{n} Erfolg freigeschaltet", "{n} Erfolge freigeschaltet"), 330);
+    r.achievements.slice(0, 6).forEach((a, i) => {
+      const y = 620 + i * 180;
+      const [light, dark] = TIER_COLORS[a.tier];
+      const grad = ctx.createLinearGradient(90, y - 65, 90, y + 65);
+      grad.addColorStop(0, light);
+      grad.addColorStop(1, dark);
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const w = (Math.PI / 3) * k - Math.PI / 2;
+        ctx.lineTo(150 + Math.cos(w) * 65, y + Math.sin(w) * 65);
+      }
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.textAlign = "center";
+      ctx.font = `700 56px ${th.ui}`;
+      ctx.fillStyle = "#fff";
+      ctx.fillText("★", 150, y + 20);
+      ctx.textAlign = "left";
+      fitFont(ctx, a.name, W - 350, 800, 58, th.display, 36);
+      ctx.fillStyle = "#fff";
+      ctx.fillText(ellipsis(ctx, a.name, W - 350), 260, y + 20);
+    });
+    if (r.achievements.length > 6) {
+      ctx.font = `500 38px ${th.ui}`;
+      ctx.fillStyle = "rgba(255,255,255,0.65)";
+      ctx.fillText(t("und {n} weitere", { n: r.achievements.length - 6 }), 90, 1700);
     }
   } else if (kind === "outro" && r.topGames[0]) {
     heading(ctx, th, t("Spiel der Woche"), nameOf(r.topGames[0].gameId, games), 330);

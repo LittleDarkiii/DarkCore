@@ -15,6 +15,7 @@ const recap = (patch: Partial<GameRecap> = {}): GameRecap => ({
   topGames: [{ gameId: 1, secs: 7200, sessions: 4, topVariant: null }],
   longest: { gameId: 1, secs: 3600, startedAt: "2026-12-07T18:00:00Z" },
   completed: [],
+  achievements: [],
   firstWeek: "2026-11-30",
   ...patch,
 });
@@ -24,6 +25,7 @@ describe("Spiele-Wochenrückblick", () => {
     expect(gameSlides(recap(), 0)).toEqual(["intro", "top", "highlights", "outro"]);
     expect(gameSlides(recap(), 36000)).toContain("goals");
     expect(gameSlides(recap({ completed: [3] }), 0)).toContain("goals");
+    expect(gameSlides(recap({ achievements: [{ id: "streak-7", name: "Perfekte Woche", tier: "silver", category: "streak" }] }), 0)).toContain("achievements");
     expect(gameSlides(recap({ topGames: [], longest: null }), 0)).toEqual(["intro", "outro"]);
   });
 

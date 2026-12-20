@@ -89,6 +89,11 @@ export async function gameRecapDemo() {
     ],
     longest: { gameId: 1, secs: 4 * 3600, startedAt: "2026-12-12T18:00:00Z" },
     completed: [4],
+    achievements: [
+      { id: "streak-7", name: "Perfekte Woche", tier: "silver" as const, category: "streak" as const },
+      { id: "game-50", name: "Stammspieler", tier: "silver" as const, category: "game" as const },
+      { id: "hidden-4", name: "Bunter Abend", tier: "gold" as const, category: "hidden" as const },
+    ],
     firstWeek: "2026-11-02",
   };
   const { MemoryRouter } = await import("react-router-dom");

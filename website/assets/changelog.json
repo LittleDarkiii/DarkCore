@@ -2,6 +2,16 @@
   "_hinweis": "Änderungen je Version für die Website (Changelog-Seite und „Neu in dieser Version“). Neueste zuerst. Bei jedem Release ergänzen.",
   "versions": [
     {
+      "version": "1.14.0",
+      "date": "2026-12-20",
+      "de": [
+        "Neu: Gaming Achievements. 28 Erfolge aus allen Launchern zusammen, mit Badges, Fortschritt, Verlauf und vier versteckten Erfolgen. Sie gelten auch rückwirkend für deine bisherigen Spielsitzungen. Bloßes Laufenlassen zählt nicht, und gemeldet wird erst nach dem Spiel. Dazu ein Dashboard-Widget für Lieblings-Erfolge und eine neue Karte im Spiele-Wochenrückblick. Behoben: Wurde DARKCORE während eines Spiels neu gestartet, zählte die Zeit davor doppelt. Doppelte Sitzungen werden beim Update entfernt, deine Gesamtspielzeit kann dadurch etwas sinken."
+      ],
+      "en": [
+        "New: gaming achievements. 28 achievements across all your launchers, with badges, progress, history and four hidden ones. They also apply to your past sessions. Just leaving a game running does not count, and you are only notified after you stop playing. Plus a dashboard widget for your favourite achievements and a new card in the weekly gaming recap. Fixed: restarting DARKCORE while a game was running counted the earlier time twice. Duplicate sessions are removed by the update, so your total playtime may drop slightly."
+      ]
+    },
+    {
       "version": "1.13.0",
       "date": "2026-12-17",
       "de": [

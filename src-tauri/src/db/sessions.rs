@@ -82,6 +82,53 @@ pub fn start_tracked(db: &Database, game_id: i64, started_at: DateTime<Utc>) -> 
     })
 }
 
+/// Laufende Sitzung, an die weitergeschrieben wird.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Running {
+    pub id: i64,
+    pub started_at: DateTime<Utc>,
+    /// Bereits gezählte aktive Zeit
+    pub active_secs: i64,
+    /// Zeit vor dem ersten Bemerken (Spiel lief schon, als DARKCORE startete). Bei fortgesetzten Sitzungen 0,
+    /// sonst ließe sich durch wiederholtes Neustarten von DARKCORE aktive Zeit sammeln.
+    pub unseen_secs: i64,
+}
+
+/// Sitzung für ein laufendes Spiel: Läuft noch derselbe Spielprozess (DARKCORE wurde zwischendurch neu
+/// gestartet), geht die vorhandene Sitzung weiter – sonst würde die Zeit davor doppelt zählen.
+pub fn resume_or_start(db: &Database, game_id: i64, started_at: DateTime<Utc>, now: DateTime<Utc>) -> AppResult<Running> {
+    use rusqlite::OptionalExtension;
+    type Last = (i64, String, String, i64, Option<i64>);
+    let last: Option<Last> = db.with(|c| {
+        c.query_row(
+            "SELECT id, started_at, ended_at, duration_secs, active_secs FROM play_sessions
+             WHERE game_id = ?1 AND source = 'tracked' ORDER BY ended_at DESC, id DESC LIMIT 1",
+            [game_id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+        )
+        .optional()
+    })?;
+    let mut start = started_at;
+    if let Some((id, s, e, secs, active)) = last {
+        if let (Some(s), Some(e)) = (parse_iso(&s), parse_iso(&e)) {
+            // Die Startzeit eines Prozesses kann um eine Sekunde schwanken
+            if (s - started_at).num_seconds().abs() <= 2 {
+                return Ok(Running { id, started_at: s, active_secs: active.unwrap_or(secs), unseen_secs: 0 });
+            }
+            // Überschneidung (z. B. ein Hilfsprozess lief schon länger) nicht noch einmal zählen
+            start = start.max(e.min(now));
+        }
+    }
+    let id = start_tracked(db, game_id, start)?;
+    Ok(Running { id, started_at: start, active_secs: 0, unseen_secs: (now - start).num_seconds().max(0) })
+}
+
+/// Aktive Zeit einer laufenden Sitzung speichern (für die Erfolge).
+pub fn set_active(db: &Database, id: i64, active_secs: i64) -> AppResult<()> {
+    db.with(|c| c.execute("UPDATE play_sessions SET active_secs = MIN(?1, duration_secs) WHERE id = ?2", params![active_secs, id]))?;
+    Ok(())
+}
+
 /// Schreibt den aktuellen Stand einer laufenden Sitzung (absturzsicher: bei einem Absturz
 /// von DARKCORE bleibt die Spielzeit bis zum letzten Stand erhalten).
 pub fn update_tracked(db: &Database, id: i64, started_at: DateTime<Utc>, now: DateTime<Utc>) -> AppResult<()> {
@@ -227,6 +274,27 @@ mod tests {
         assert_eq!(s.source, "tracked");
         assert_eq!(s.ended_at, "2026-11-20T19:00:00Z");
         assert_eq!(games::get(&db, g).unwrap().last_played_at.as_deref(), Some("2026-11-20T18:00:00Z"));
+    }
+
+    #[test]
+    fn restarting_darkcore_continues_the_session() {
+        let db = Database::open_in_memory().unwrap();
+        let g = game(&db);
+        let start = t("2026-11-20T18:00:00Z");
+        let a = resume_or_start(&db, g, start, t("2026-11-20T18:00:10Z")).unwrap();
+        update_tracked(&db, a.id, start, t("2026-11-20T19:00:00Z")).unwrap();
+        set_active(&db, a.id, 3000).unwrap();
+        // Neustart: gleicher Spielprozess (Startzeit 1 s daneben)
+        let b = resume_or_start(&db, g, t("2026-11-20T18:00:01Z"), t("2026-11-20T19:05:00Z")).unwrap();
+        assert_eq!(b, Running { id: a.id, started_at: start, active_secs: 3000, unseen_secs: 0 });
+        finish_tracked(&db, b.id, b.started_at, t("2026-11-20T20:00:00Z")).unwrap();
+        assert_eq!(for_stats(&db, None).unwrap().iter().map(|s| s.duration_secs).sum::<i64>(), 2 * 3600);
+        // Anderer Prozess, Startzeit liegt in der letzten Sitzung → keine Überschneidung
+        let c = resume_or_start(&db, g, t("2026-11-20T19:30:00Z"), t("2026-11-20T20:10:00Z")).unwrap();
+        assert_eq!((c.id != a.id, c.started_at), (true, t("2026-11-20T20:00:00Z")));
+        // Ganz neue Sitzung
+        let d = resume_or_start(&db, g, t("2026-11-21T10:00:00Z"), t("2026-11-21T10:00:05Z")).unwrap();
+        assert_eq!((d.started_at, d.unseen_secs), (t("2026-11-21T10:00:00Z"), 5));
     }
 
     #[test]

@@ -23,6 +23,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("migrations/016_music_source.sql"),
     include_str!("migrations/017_music_main_artist.sql"),
     include_str!("migrations/018_variants.sql"),
+    include_str!("migrations/019_achievements.sql"),
 ];
 
 /// Neueste Schema-Version, die diese App-Version kennt.
@@ -57,5 +58,29 @@ mod tests {
         run(&mut conn).unwrap();
         let v: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0)).unwrap();
         assert_eq!(v, latest());
+    }
+
+    #[test]
+    fn duplicate_sessions_after_a_restart_are_cleaned_up() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        for sql in &MIGRATIONS[..18] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", 18).unwrap();
+        conn.execute_batch(
+            "INSERT INTO games (id, name) VALUES (1, 'A'), (2, 'B');
+             INSERT INTO play_sessions (id, game_id, started_at, ended_at, duration_secs, source) VALUES
+               (1, 1, '2026-01-01T10:00:00Z', '2026-01-01T11:00:00Z', 3600, 'tracked'),
+               (2, 1, '2026-01-01T10:00:00Z', '2026-01-01T12:00:00Z', 7200, 'tracked'),
+               (3, 1, '2026-01-01T10:00:00Z', '2026-01-01T11:00:00Z', 3600, 'manual'),
+               (4, 2, '2026-01-01T10:00:00Z', '2026-01-01T11:00:00Z', 3600, 'tracked'),
+               (5, 2, '2026-01-01T10:00:00Z', '2026-01-01T11:00:00Z', 3600, 'tracked'),
+               (6, 1, '2026-01-01T13:00:00Z', '2026-01-01T14:00:00Z', 3600, 'tracked');",
+        )
+        .unwrap();
+        run(&mut conn).unwrap();
+        let mut stmt = conn.prepare("SELECT id FROM play_sessions ORDER BY id").unwrap();
+        let ids: Vec<i64> = stmt.query_map([], |r| r.get(0)).unwrap().map(Result::unwrap).collect();
+        assert_eq!(ids, vec![2, 3, 5, 6]);
     }
 }

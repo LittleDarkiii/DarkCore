@@ -430,6 +430,13 @@
 }
 
 /* ── Spiele-Wochenrückblick (nutzt dieselbe Kartenfolge) ── */
+.dc-recap__list.dc-grecap__ach li {
+  grid-template-columns: 52px minmax(0, 1fr);
+}
+.dc-grecap__ach b {
+  font-family: var(--dc-font-display);
+  font-size: 18px;
+}
 .dc-grecap__cover {
   display: grid;
   place-items: center;

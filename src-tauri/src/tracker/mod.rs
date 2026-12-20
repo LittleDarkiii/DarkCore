@@ -4,8 +4,10 @@
 //! Transparenz & Datenschutz: Es wird nur lokal geprüft, welche Programme laufen. Gespeichert wird
 //! ausschließlich, WELCHES Spiel aus DEINER Bibliothek WANN lief – sonst nichts. Abschaltbar.
 
+mod activity;
 mod matcher;
 
+use crate::achievements;
 use crate::db::{self, Database};
 use crate::events::{self, DcEvent};
 use crate::notify::{self, Priority};
@@ -84,6 +86,55 @@ impl TrackerService {
 struct Active {
     session_id: i64,
     started_at: DateTime<Utc>,
+    /// Aktive Spielzeit (für die Erfolge), siehe activity.rs
+    active: Duration,
+}
+
+/// Erfolge während eines Spiels so oft abgleichen (nur für das Aufleuchten im Mini-Modus)
+const ACHIEVEMENTS_EVERY: Duration = Duration::from_secs(60);
+
+/// Neue Erfolge speichern und der Oberfläche melden.
+fn sync_achievements(app: &AppHandle, db: &Database) {
+    if let Ok(new) = achievements::sync(db) {
+        if !new.is_empty() {
+            let _ = app.emit(achievements::EVENT_CHANGED, new);
+        }
+    }
+}
+
+/// „Erfolg freigeschaltet: A“ bzw. „5 Erfolge freigeschaltet: A, B, C und 2 weitere“
+fn achievements_text(names: &[&str]) -> String {
+    let list = names.iter().take(3).copied().collect::<Vec<_>>().join(", ");
+    match names.len() {
+        1 => trf!("Erfolg freigeschaltet: {list}", "Achievement unlocked: {list}"),
+        n if n > 3 => trf!("{n} Erfolge freigeschaltet: {list} und {} weitere", "{n} achievements unlocked: {list} and {} more", n - 3),
+        n => trf!("{n} Erfolge freigeschaltet: {list}", "{n} achievements unlocked: {list}"),
+    }
+}
+
+/// Mitteilungen nach dem Spiel: Ende der Sitzung und neue Erfolge zusammen in einer.
+pub fn notify_ended(app: &AppHandle, ended: Vec<(String, i64)>, mut unlocked: Vec<&'static str>, at_startup: bool) {
+    for (name, secs) in ended {
+        let mut title = tr!("DARKCORE · Sitzung beendet", "DARKCORE · Session ended").to_string();
+        let mut body = trf!("{name} · {} gespielt", "{name} · played {}", playtime_text(secs));
+        if !unlocked.is_empty() {
+            title += &match unlocked.len() {
+                1 => tr!(" · 1 Erfolg", " · 1 achievement").to_string(),
+                n => trf!(" · {n} Erfolge", " · {n} achievements"),
+            };
+            body = format!("{body}\n{}", achievements_text(&std::mem::take(&mut unlocked)));
+        }
+        notify::show(app, Priority::Normal, "session", title, body);
+    }
+    if !unlocked.is_empty() {
+        let n = unlocked.len();
+        let body = if at_startup && n > 3 {
+            trf!("{n} Erfolge aus deiner bisherigen Spielzeit warten auf dich.", "{n} achievements from your playtime so far are waiting for you.")
+        } else {
+            achievements_text(&unlocked)
+        };
+        notify::show(app, Priority::Normal, "achievement", tr!("DARKCORE · Erfolge", "DARKCORE · Achievements"), body);
+    }
 }
 
 fn own_exe_name() -> String {
@@ -104,7 +155,8 @@ fn playtime_text(secs: i64) -> String {
 }
 
 /// Liest die laufenden Prozesse (nur Name, Pfad, Startzeit) und ordnet sie den Spielen zu.
-fn scan(sys: &mut System, targets: &[GameTarget], own: &str) -> HashMap<i64, u64> {
+/// Zusätzlich: welcher Prozess zu welchem laufenden Spiel gehört (für die aktive Zeit).
+fn scan(sys: &mut System, targets: &[GameTarget], own: &str) -> (HashMap<i64, u64>, HashMap<u32, Vec<i64>>) {
     sys.refresh_processes_specifics(
         ProcessesToUpdate::All,
         true,
@@ -113,16 +165,18 @@ fn scan(sys: &mut System, targets: &[GameTarget], own: &str) -> HashMap<i64, u64
     );
     let procs: Vec<ProcInfo> = sys
         .processes()
-        .values()
-        .map(|p| {
+        .iter()
+        .map(|(pid, p)| {
             let name = p.name().to_string_lossy().to_lowercase();
             let cmd = matcher::is_java(&name).then(|| {
                 p.cmd().iter().map(|a| a.to_string_lossy()).collect::<Vec<_>>().join(" ").replace('/', "\\").to_lowercase()
             });
-            ProcInfo { name, path: p.exe().map(|e| e.display().to_string().to_lowercase()), start_time: p.start_time(), cmd }
+            ProcInfo { pid: pid.as_u32(), name, path: p.exe().map(|e| e.display().to_string().to_lowercase()), start_time: p.start_time(), cmd }
         })
         .collect();
-    matcher::running_games(targets, &procs, own)
+    let running = matcher::running_games(targets, &procs, own);
+    let owners = if running.is_empty() { HashMap::new() } else { matcher::window_owners(targets, &procs, &running) };
+    (running, owners)
 }
 
 fn run(app: AppHandle, shared: Arc<Shared>) {
@@ -132,9 +186,22 @@ fn run(app: AppHandle, shared: Arc<Shared>) {
     let mut last_check: Option<Instant> = None;
     // Spiele-Wochenrückblick: einmal am Tag prüfen, ob eine neue Woche begonnen hat
     let mut recap_checked: Option<chrono::NaiveDate> = None;
+    let mut meter = activity::ActivityMeter::default();
+    let mut owners: HashMap<u32, Vec<i64>> = HashMap::new();
+    let mut achievements_checked: Option<Instant> = None;
 
     loop {
         std::thread::sleep(Duration::from_secs(1));
+        // Aktive Zeit sekündlich messen – nur solange ein Spiel läuft
+        if active.is_empty() {
+            meter.pause();
+        } else if let Some((pid, step)) = meter.tick() {
+            for id in owners.get(&pid).into_iter().flatten() {
+                if let Some(a) = active.get_mut(id) {
+                    a.active += step;
+                }
+            }
+        }
         let due = last_check.is_none_or(|t| t.elapsed() >= INTERVAL);
         let scheduled = {
             let mut at = shared.poke_at.lock().unwrap_or_else(|e| e.into_inner());
@@ -174,44 +241,61 @@ fn run(app: AppHandle, shared: Arc<Shared>) {
             })
             .collect();
 
-        let running = if enabled { scan(&mut sys, &targets, &own) } else { HashMap::new() };
+        let (running, window_owners) = if enabled { scan(&mut sys, &targets, &own) } else { Default::default() };
+        owners = window_owners;
 
         // Beendete Spiele → Sitzung abschließen (und auf Wunsch die Spielzeit melden)
         let notify = db::settings::get(&db, "notify.session").ok().flatten().as_deref() != Some("0");
+        let mut ended: Vec<(String, i64)> = Vec::new();
+        let any_ended = active.keys().any(|id| !running.contains_key(id));
         active.retain(|game_id, a| {
             if running.contains_key(game_id) {
                 return true;
             }
             let played_secs = (now - a.started_at).num_seconds().max(0);
             let kept = db::sessions::finish_tracked(&db, a.session_id, a.started_at, now).unwrap_or(false);
+            let _ = db::sessions::set_active(&db, a.session_id, a.active.as_secs() as i64);
             if kept && notify {
                 let name = db::games::get(&db, *game_id).map(|g| g.name).unwrap_or_else(|_| tr!("Spiel", "Game").into());
-                notify::show(
-                    &app,
-                    Priority::Normal,
-                    "session",
-                    tr!("DARKCORE · Sitzung beendet", "DARKCORE · Session ended"),
-                    trf!("{name} · {} gespielt", "{name} · played {}", playtime_text(played_secs)),
-                );
+                ended.push((name, played_secs));
             }
             events::publish(&app, DcEvent::GameEnded { game_id: *game_id, played_secs });
             false
         });
+
+        // Erfolge: beim Start, nach jedem Spiel und währenddessen einmal pro Minute abgleichen
+        let at_startup = achievements_checked.is_none();
+        if any_ended || achievements_checked.is_none_or(|t| !active.is_empty() && t.elapsed() >= ACHIEVEMENTS_EVERY) {
+            achievements_checked = Some(Instant::now());
+            sync_achievements(&app, &db);
+        }
+        // Gemeldet wird erst, wenn kein Spiel mehr läuft
+        let mut unlocked = Vec::new();
+        if running.is_empty() && (any_ended || at_startup) {
+            unlocked = achievements::take_unnotified(&db).unwrap_or_default();
+            if db::settings::get(&db, achievements::SETTING_NOTIFY).ok().flatten().as_deref() == Some("0") {
+                unlocked.clear();
+            }
+        }
+        notify_ended(&app, ended, unlocked, at_startup);
 
         // Laufende Spiele → neue Sitzung anlegen oder Stand aktualisieren
         for (game_id, start_secs) in &running {
             match active.get(game_id) {
                 Some(a) => {
                     let _ = db::sessions::update_tracked(&db, a.session_id, a.started_at, now);
+                    let _ = db::sessions::set_active(&db, a.session_id, a.active.as_secs() as i64);
                 }
                 None => {
                     // Echte Startzeit des Spielprozesses (auch wenn DARKCORE erst später gestartet wurde)
                     let started_at = DateTime::from_timestamp(*start_secs as i64, 0)
                         .filter(|t| *t <= now)
                         .unwrap_or(now);
-                    if let Ok(session_id) = db::sessions::start_tracked(&db, *game_id, started_at) {
+                    if let Ok(s) = db::sessions::resume_or_start(&db, *game_id, started_at, now) {
+                        let (session_id, started_at) = (s.id, s.started_at);
                         let _ = db::sessions::update_tracked(&db, session_id, started_at, now);
-                        active.insert(*game_id, Active { session_id, started_at });
+                        let before = (s.active_secs + s.unseen_secs.min(activity::MAX_UNSEEN_SECS)).max(0) as u64;
+                        active.insert(*game_id, Active { session_id, started_at, active: Duration::from_secs(before) });
                         events::publish(
                             &app,
                             DcEvent::GameStarted {
@@ -264,6 +348,13 @@ mod tests {
         assert_eq!(playtime_text(4500), "1 Std. 15 Min.");
     }
 
+    #[test]
+    fn achievements_are_summed_up() {
+        assert_eq!(achievements_text(&["A"]), "Erfolg freigeschaltet: A");
+        assert_eq!(achievements_text(&["A", "B"]), "2 Erfolge freigeschaltet: A, B");
+        assert_eq!(achievements_text(&["A", "B", "C", "D", "E"]), "5 Erfolge freigeschaltet: A, B, C und 2 weitere");
+    }
+
     /// Echter Test mit einem laufenden Prozess (ohne die Bibliothek des Nutzers anzufassen):
     /// `cargo test live_detects_real_process -- --ignored --nocapture`
     #[test]
@@ -285,7 +376,7 @@ mod tests {
             match_cmd: None,
         };
         let mut sys = System::new().unwrap();
-        let found = scan(&mut sys, &[target], "darkcore.exe");
+        let (found, _) = scan(&mut sys, &[target], "darkcore.exe");
         child.kill().ok();
         child.wait().ok();
         std::thread::sleep(Duration::from_millis(300));
