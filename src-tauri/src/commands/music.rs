@@ -95,6 +95,8 @@ pub struct WeekRecap {
     pub players: Vec<music::PlayerShare>,
     /// Erste Woche mit Musik (Montag) – zum Zurückblättern
     pub first_week: Option<String>,
+    /// In dieser Woche freigeschaltete Musik-Erfolge
+    pub achievements: Vec<crate::achievements::WeekUnlock>,
 }
 
 /// Rückblick auf eine Woche (`week_start` = beliebiger Tag der Woche, YYYY-MM-DD; ohne = letzte abgeschlossene Woche).
@@ -142,6 +144,7 @@ pub fn music_recap(db: State<'_, Database>, week_start: Option<String>) -> AppRe
         game,
         players,
         first_week,
+        achievements: crate::achievements::unlocked_between(&db, from, to, crate::achievements::Group::Music)?,
     })
 }
 

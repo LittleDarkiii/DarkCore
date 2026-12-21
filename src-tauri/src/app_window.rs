@@ -94,7 +94,8 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     let menu = Menu::with_items(app, &[&open, &mini, &separator, &quit])?;
 
     let mut tray = TrayIconBuilder::with_id("darkcore")
-        .tooltip("DARKCORE")
+        // Demo (eigene Kennung, Bernstein-Icon) auch am Tooltip erkennbar
+        .tooltip(if app.config().identifier == crate::demo::DEMO_IDENTIFIER { "DARKCORE Demo" } else { "DARKCORE" })
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {

@@ -137,8 +137,78 @@ const SCENARIOS: &[Scenario] = &[
         },
     },
     Scenario {
+        id: "music-artist",
+        title: "Musik: 12 Stunden Sleep Token an 4 Tagen",
+        expected: &["album-5", "artist-10"],
+        build: |b| {
+            (1..=4).try_for_each(|d| (0..36).try_for_each(|i| b.listen(&format!("Song {}", i % 6), "Sleep Token", "Even In Arcadia", d, 10 * 60 + 5 * i, 5, None)))
+        },
+    },
+    Scenario {
+        id: "music-streak",
+        title: "Musik: 7 Tage hintereinander je 20 Minuten",
+        expected: &["music-streak-7"],
+        build: |b| (1..=7).try_for_each(|d| b.listen("Emergence", "Sleep Token", "Even In Arcadia", d, 18 * 60, 20, None)),
+    },
+    Scenario {
+        id: "music-artists",
+        title: "Musik: 50 verschiedene Künstler",
+        expected: &["artists-50"],
+        build: |b| (0..50).try_for_each(|i| b.listen("Song", &format!("Künstler {}", i + 1), "", 2 * (i / 5) + 1, 18 * 60 + 12 * (i % 5), 12, None)),
+    },
+    Scenario {
+        id: "music-loop",
+        title: "Musik: ein Song 10 Tage lang je 10 Stunden in Dauerschleife",
+        expected: &["music-hidden-1", "music-streak-7", "song-50"],
+        build: |b| (1..=10).try_for_each(|d| (0..150).try_for_each(|i| b.listen("Loop", "Sleep Token", "", d, 10 * 60 + 4 * i, 4, None))),
+    },
+    Scenario {
+        id: "music-gaming",
+        title: "Musik: 25 Stunden beim Zocken",
+        expected: &["music-gaming-25"],
+        build: |b| {
+            let g = b.game("Elden Ring", "steam")?;
+            (0..10).try_for_each(|d| {
+                (0..30).try_for_each(|i| b.listen(&format!("Song {}", i % 12), &format!("Künstler {}", i % 6), &format!("Album {}", i % 6), 2 * d + 1, 18 * 60 + 5 * i, 5, Some(g)))
+            })
+        },
+    },
+    Scenario {
+        id: "music-night",
+        title: "Musik, versteckt: 5 Nächte",
+        expected: &["music-hidden-2"],
+        build: |b| (0..5).try_for_each(|i| b.listen(&format!("Song {i}"), "Sleep Token", "", 2 * i + 1, 60, 20, None)),
+    },
+    Scenario {
+        id: "music-all",
+        title: "Musik: alles freischalten (24 Erfolge)",
+        expected: &[
+            "music-total-50", "music-total-250", "music-total-1000", "music-total-2500", "artist-10", "artist-50", "artist-100", "artist-250", "album-5",
+            "album-25", "album-50", "song-50", "song-200", "song-500", "artists-50", "artists-250", "artists-500", "music-streak-7", "music-streak-30",
+            "music-streak-100", "music-gaming-25", "music-gaming-100", "music-hidden-1", "music-hidden-2",
+        ],
+        build: |b| {
+            let g = b.game("Elden Ring", "steam")?;
+            b.bulk(|b| {
+                for d in 1..=260 {
+                    if d <= 5 {
+                        b.listen("Nachtsong", "Nachtband", "", d, 60, 20, None)?;
+                    }
+                    // Lieblingssong 10-mal, dann das Album (zusammen 2 Std. 40 Min.)
+                    (0..10).try_for_each(|i| b.listen("Emergence", "Sleep Token", "Even In Arcadia", d, 8 * 60 + 4 * i, 4, None))?;
+                    (0..6).try_for_each(|i| b.listen(&format!("Track {i}"), "Sleep Token", "Even In Arcadia", d, 9 * 60 + 20 * i, 20, None))?;
+                    // Zwei neue Künstler pro Tag
+                    (0..2).try_for_each(|i| b.listen("Song", &format!("Neu {d}-{i}"), "", d, 11 * 60 + 12 * i, 12, None))?;
+                    // Rest des Tages beim Zocken
+                    (0..14).try_for_each(|i| b.listen(&format!("Game {}", i % 7), &format!("Band {}", i % 5), "", d, 12 * 60 + 30 * i, 30, Some(g)))?;
+                }
+                Ok(())
+            })
+        },
+    },
+    Scenario {
         id: "all",
-        title: "Alles freischalten (28 Erfolge)",
+        title: "Spiele: alles freischalten (28 Erfolge)",
         expected: &[
             "game-10", "game-50", "game-100", "game-250", "total-25", "total-100", "total-500", "total-1000", "games-3", "games-10",
             "games-25", "sessions-10", "sessions-50", "sessions-250", "streak-3", "streak-7", "streak-14", "streak-30", "launchers-2",
@@ -188,6 +258,28 @@ impl Builder<'_> {
         self.play_at(game, self.at(days_ago, hour), mins, active_mins)
     }
 
+    /// Gehörter Song: `days_ago`, Beginn in Minuten nach Mitternacht (lokale Zeit)
+    #[allow(clippy::too_many_arguments)]
+    fn listen(&self, title: &str, artist: &str, album: &str, days_ago: i64, minute: i64, mins: i64, game: Option<i64>) -> AppResult<()> {
+        let start = self.at(days_ago, 0) + Duration::minutes(minute);
+        self.db.with(|c| {
+            c.execute(
+                "INSERT INTO music_plays (title, artist, album, started_at, listened_secs, duration_secs, game_id, source)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?5, ?6, 'Spotify')",
+                params![title, artist, album, iso(start), mins * 60, game],
+            )
+        })?;
+        Ok(())
+    }
+
+    /// Viele Einträge auf einmal (eine Transaktion statt Tausender einzelner Schreibvorgänge)
+    fn bulk(&self, f: impl FnOnce(&Self) -> AppResult<()>) -> AppResult<()> {
+        self.db.with(|c| c.execute_batch("BEGIN"))?;
+        let result = f(self);
+        self.db.with(|c| c.execute_batch(if result.is_ok() { "COMMIT" } else { "ROLLBACK" }))?;
+        result
+    }
+
     fn play_at(&self, game: i64, start: DateTime<Utc>, mins: i64, active_mins: Option<i64>) -> AppResult<()> {
         self.db.with(|c| {
             c.execute(
@@ -201,7 +293,7 @@ impl Builder<'_> {
 }
 
 fn clear(db: &Database) -> AppResult<()> {
-    db.with(|c| c.execute_batch("DELETE FROM play_sessions; DELETE FROM ach_unlocks; DELETE FROM games;"))?;
+    db.with(|c| c.execute_batch("DELETE FROM play_sessions; DELETE FROM music_plays; DELETE FROM ach_unlocks; DELETE FROM games;"))?;
     db::settings::set(db, "achievements.showcase", "[]")
 }
 
@@ -231,7 +323,10 @@ fn check_all() -> AppResult<Vec<CheckResult>> {
         .iter()
         .map(|s| {
             let got = apply(&db, s)?;
-            Ok(CheckResult { id: s.id, title: s.title, ok: got == s.expected, expected: names(s.expected), unlocked: names(&got) })
+            let (mut a, mut e) = (got.clone(), s.expected.to_vec());
+            a.sort_unstable();
+            e.sort_unstable();
+            Ok(CheckResult { id: s.id, title: s.title, ok: a == e, expected: names(s.expected), unlocked: names(&got) })
         })
         .collect()
 }
@@ -277,7 +372,6 @@ pub async fn demo_game_ended(app: AppHandle, db: State<'_, Database>) -> AppResu
 pub async fn demo_restore(app: AppHandle, db: State<'_, Database>) -> AppResult<()> {
     demo_only(&app)?;
     clear(&db)?;
-    db.with(|c| c.execute("DELETE FROM music_plays", []))?;
     crate::demo::seed(&db, Utc::now())
 }
 

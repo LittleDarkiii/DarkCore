@@ -24,8 +24,15 @@
     "windows": {
       "nsis": {
         "installerHooks": "installer/hooks-demo.nsh",
-        "startMenuFolder": "DARKCORE Demo"
+        "startMenuFolder": "DARKCORE Demo",
+        "installerIcon": "icons-demo/icon.ico"
       }
-    }
+    },
+    "icon": [
+      "icons-demo/32x32.png",
+      "icons-demo/128x128.png",
+      "icons-demo/128x128@2x.png",
+      "icons-demo/icon.ico"
+    ]
   }
 }

@@ -10,6 +10,10 @@ export const DEMO: WeekRecap = {
   year: 2026,
   prevTotalSecs: 9 * 3600,
   firstWeek: "2026-11-02",
+  achievements: [
+    { id: "artist-10", name: "Fan", tier: "bronze", category: "artist" },
+    { id: "music-streak-7", name: "Jeden Tag Musik", tier: "bronze", category: "musicStreak" },
+  ],
   game: { gameId: 1, name: "Elden Ring", coverFile: null, musicSecs: 3 * 3600 + 1200, playSecs: 11 * 3600 },
   players: [
     { name: "Spotifast", secs: 8 * 3600 },

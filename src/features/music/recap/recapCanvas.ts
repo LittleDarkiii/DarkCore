@@ -1,5 +1,6 @@
 // Wochenrückblick als Bild zeichnen (1080 × 1920, Story-Format) – für „Als Bild speichern“,
 // „In Zwischenablage“ und den Slideshow-Export. Alles passiert lokal im Browser-Canvas.
+import { drawAchievements } from "../../achievements/RecapAchievements";
 import { coverUrl } from "../../../lib/api";
 import { LOCALE, t } from "../../../lib/i18n";
 import type { WeekRecap } from "../../../lib/types";
@@ -225,6 +226,8 @@ export async function renderRecap(r: WeekRecap, kind: ExportKind, artistImages: 
       ctx.fillText(t("{time} gespielt", { time: recapTime(r.game.playSecs) }), W / 2, 1620);
     }
     ctx.textAlign = "left";
+  } else if (kind === "achievements") {
+    drawAchievements(ctx, th, r.achievements);
   } else if (kind === "outro") {
     heading(ctx, th, t("Fazit"), t("Deine Woche"), 330);
     let y = 640;

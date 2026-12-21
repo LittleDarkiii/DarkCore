@@ -1,5 +1,7 @@
 // Command Palette (Strg+K): schnell zu Bereichen, Spielen, Projekten, Schnellzugriffen und Aktionen.
 // Pfeiltasten wählen, Enter führt aus, Strg+Enter die zweite Aktion (z. B. Spiel starten), Esc schließt.
+import { openPartner } from "../games/PartnerCard";
+import { partnersForLibrary } from "../games/partners";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
@@ -137,6 +139,16 @@ function Palette({ onClose }: { onClose: () => void }) {
         run: () => void import("@tauri-apps/api/window").then(({ getCurrentWindow }) => getCurrentWindow().close()),
       },
     ];
+    for (const p of partnersForLibrary(games, values)) {
+      out.push({
+        id: `a:partner-${p.id}`,
+        group: "actions",
+        label: t("{name} öffnen", { name: p.name }),
+        hint: t("Empfehlung"),
+        keywords: ["empfehlung", "valorant", "league", "lol", "tracker", p.short],
+        run: () => openPartner(p),
+      });
+    }
     for (const n of availableNavItems(values)) {
       out.push({ id: `p:${n.id}`, group: "pages", label: n.label, hint: t("Öffnen"), keywords: [n.id, n.summary], run: go(n.path) });
     }

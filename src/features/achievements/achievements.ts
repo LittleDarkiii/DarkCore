@@ -1,13 +1,23 @@
 // Erfolge: reine Hilfsfunktionen (ohne React, testbar).
 import { formatPlaytime } from "../../lib/format";
 import { t, tp } from "../../lib/i18n";
-import type { Achievement, AchievementCategory, AchievementTier } from "../../lib/types";
+import type { Achievement, AchievementCategory, AchievementGroup, AchievementTier, Settings } from "../../lib/types";
+import { isModuleEnabled } from "../../lib/modules";
 
 /** Ausgewählte Lieblings-Erfolge (JSON-Liste von IDs) */
 export const SHOWCASE_SETTING = "achievements.showcase";
 export const MAX_SHOWCASE = 5;
 
-export const CATEGORIES: AchievementCategory[] = ["game", "total", "games", "sessions", "streak", "launchers", "completed", "hidden"];
+export const CATEGORIES: Record<AchievementGroup, AchievementCategory[]> = {
+  games: ["game", "total", "games", "sessions", "streak", "launchers", "completed", "hidden"],
+  music: ["musicTotal", "artist", "album", "song", "artists", "musicStreak", "musicGaming", "hidden"],
+};
+
+export const GROUP_LABEL: Record<AchievementGroup, string> = { games: t("Spiele"), music: t("Musik") };
+
+/** Musik-Erfolge nur mit eingeschaltetem Musik-Modul */
+export const visibleAchievements = (list: Achievement[], values: Settings) =>
+  isModuleEnabled(values, "music") ? list : list.filter((a) => a.group !== "music");
 
 export const CATEGORY_LABEL: Record<AchievementCategory, string> = {
   game: t("Stunden in einem Spiel"),
@@ -18,7 +28,17 @@ export const CATEGORY_LABEL: Record<AchievementCategory, string> = {
   launchers: t("Verschiedene Launcher"),
   completed: t("Durchgespielt"),
   hidden: t("Versteckte Erfolge"),
+  musicTotal: t("Musik insgesamt"),
+  artist: t("Ein Künstler"),
+  album: t("Ein Album"),
+  song: t("Ein Song"),
+  artists: t("Verschiedene Künstler"),
+  musicStreak: t("Tage in Folge mit Musik"),
+  musicGaming: t("Musik beim Zocken"),
 };
+
+/** Was bei Musik-Erfolgen im Feld `subject` steht */
+export const SUBJECT_LABEL: Partial<Record<AchievementCategory, string>> = { artist: t("Künstler"), album: t("Album"), song: t("Song") };
 
 export const TIER_LABEL: Record<AchievementTier, string> = { bronze: t("Bronze"), silver: t("Silber"), gold: t("Gold"), core: "Core" };
 
@@ -30,7 +50,8 @@ export const TIER_COLORS: Record<AchievementTier, [string, string]> = {
   core: ["#ff5555", "#8c1616"],
 };
 
-const isTime = (a: Pick<Achievement, "category">) => a.category === "game" || a.category === "total";
+const TIME: AchievementCategory[] = ["game", "total", "musicTotal", "artist", "album", "musicGaming"];
+const isTime = (a: Pick<Achievement, "category">) => TIME.includes(a.category);
 
 /** Wert mit Einheit, z. B. „12 Std. 30 Min.“ oder „7“ */
 export const amount = (a: Pick<Achievement, "category">, n: number) => (isTime(a) ? formatPlaytime(n) : String(n));
@@ -40,6 +61,17 @@ export function remaining(a: Achievement): string {
   if (a.unlockedAt || a.category === "hidden") return "";
   const left = a.target - a.value;
   switch (a.category) {
+    case "musicTotal":
+    case "artist":
+    case "album":
+    case "musicGaming":
+      return t("noch {time}", { time: formatPlaytime(Math.ceil(left / 60) * 60) });
+    case "song":
+      return tp(left, "noch {n}-mal hören", "noch {n}-mal hören");
+    case "artists":
+      return tp(left, "noch {n} Künstler", "noch {n} Künstler");
+    case "musicStreak":
+      return t("aktuell {n} von {total} Tagen am Stück", { n: a.value, total: a.target });
     case "game":
     case "total":
       // Angefangene Minuten aufrunden, damit nie „noch 0 Min.“ steht
@@ -60,7 +92,8 @@ export function remaining(a: Achievement): string {
 
 /** Die nächsten erreichbaren Erfolge: je Bereich nur die nächste Stufe, der größte Fortschritt zuerst. */
 export function upcoming(list: Achievement[], count: number): Achievement[] {
-  const next = CATEGORIES.filter((c) => c !== "hidden").flatMap((c) => list.find((a) => a.category === c && !a.unlockedAt) ?? []);
+  const all = [...CATEGORIES.games, ...CATEGORIES.music];
+  const next = all.filter((c) => c !== "hidden").flatMap((c) => list.find((a) => a.category === c && !a.unlockedAt) ?? []);
   return next
     .filter((a) => a.percent > 0)
     .sort((a, b) => b.percent - a.percent)

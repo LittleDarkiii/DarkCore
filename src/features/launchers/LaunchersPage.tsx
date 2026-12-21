@@ -8,6 +8,10 @@ import { errorText } from "../../lib/format";
 import { toast } from "../../lib/store/toasts";
 import type { LauncherInfo } from "../../lib/types";
 import { ScanGamesDialog } from "../games/ScanGamesDialog";
+import { PartnerLink } from "../games/PartnerCard";
+import { partnersForLibrary } from "../games/partners";
+import { useGames } from "../../lib/store/games";
+import { useSettings } from "../../lib/store/settings";
 import "./launchers.css";
 import { t } from "../../lib/i18n";
 
@@ -98,6 +102,10 @@ export function LaunchersPage() {
 }
 
 function LauncherCard({ launcher: l, onChanged }: { launcher: LauncherInfo; onChanged: () => Promise<void> }) {
+  // Empfehlung für Riot-Spiele (RadTrack), nur wenn ein passendes Spiel in der Bibliothek ist
+  const games = useGames((s) => s.games);
+  const values = useSettings((s) => s.values);
+  const riotPartner = l.id === "riot" ? partnersForLibrary(games, values)[0] : undefined;
   const run = async (fn: () => Promise<void>, ok?: string) => {
     try {
       await fn();
@@ -130,6 +138,7 @@ function LauncherCard({ launcher: l, onChanged }: { launcher: LauncherInfo; onCh
           </span>
         </div>
       </div>
+      {l.id === "riot" && riotPartner && <PartnerLink partner={riotPartner} />}
       {l.exePath && (
         <p className="dc-launcher__path" title={l.exePath}>
           {l.exePath}

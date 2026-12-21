@@ -18,6 +18,9 @@ const ROWS: Row[] = [
   ["streak", "silver", "Perfekte Woche", "7 Tage in Folge gespielt", 5, 7, 0, 0, null],
   ["hidden", "silver", "Nachteule", "An 5 Tagen zwischen 0 und 4 Uhr losgespielt", 5, 5, 0, 0, "2026-12-01T01:20:00Z"],
   ["hidden", "gold", "", "", 0, 0, 0, 0, null],
+  ["musicTotal", "bronze", "Ohren auf", "50 Stunden Musik insgesamt", 98 * H, 50 * H, 0, 0, "2026-12-15T21:00:00Z"],
+  ["artist", "bronze", "Fan", "10 Stunden einen Künstler gehört", 19 * H, 10 * H, 0, 0, "2026-12-12T20:00:00Z"],
+  ["artist", "silver", "Superfan", "50 Stunden einen Künstler gehört", 19 * H, 50 * H, 0, 0, null],
 ];
 
 export function seedAchievements(): void {
@@ -34,12 +37,16 @@ export function seedAchievements(): void {
     daysTarget,
     gameId: null,
     gameName: category === "game" ? "Elden Ring" : null,
+    group: category === "artist" || category === "musicTotal" ? "music" : "games",
+    subject: category === "artist" ? "Sleep Token" : null,
+    art: null,
     unlockedAt,
     seen: category !== "hidden",
   }));
   useAchievements.setState({ list });
   useSettings.setState({
     values: {
+      "module.music": "1",
       "dashboard.layout": JSON.stringify({ version: 1, widgets: [{ id: "achievements", enabled: true, span: 4 }] }),
     },
   });

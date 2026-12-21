@@ -174,7 +174,7 @@ pub fn for_week(db: &Database, from: NaiveDate) -> AppResult<GameRecap> {
         let rows = stmt.query_map(params![start, end], |r| r.get(0))?;
         rows.collect()
     })?;
-    recap.achievements = crate::achievements::unlocked_between(db, from, from + Duration::days(6))?;
+    recap.achievements = crate::achievements::unlocked_between(db, from, from + Duration::days(6), crate::achievements::Group::Games)?;
     let first: Option<String> = db.with(|c| c.query_row("SELECT MIN(started_at) FROM play_sessions", [], |r| r.get(0)))?;
     recap.first_week = first
         .as_deref()

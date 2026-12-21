@@ -92,6 +92,10 @@ struct Active {
 
 /// Erfolge während eines Spiels so oft abgleichen (nur für das Aufleuchten im Mini-Modus)
 const ACHIEVEMENTS_EVERY: Duration = Duration::from_secs(60);
+/// Ohne Spiel (Musik-Erfolge entstehen auch beim bloßen Hören) so oft abgleichen
+const MUSIC_ACHIEVEMENTS_EVERY: Duration = Duration::from_secs(15 * 60);
+/// Tag der letzten Mitteilung über Erfolge ohne Spiel – höchstens eine pro Tag
+const SETTING_IDLE_NOTIFIED: &str = "achievements.idleNotified";
 
 /// Neue Erfolge speichern und der Oberfläche melden.
 fn sync_achievements(app: &AppHandle, db: &Database) {
@@ -189,6 +193,7 @@ fn run(app: AppHandle, shared: Arc<Shared>) {
     let mut meter = activity::ActivityMeter::default();
     let mut owners: HashMap<u32, Vec<i64>> = HashMap::new();
     let mut achievements_checked: Option<Instant> = None;
+    let mut idle_checked: Option<Instant> = None;
 
     loop {
         std::thread::sleep(Duration::from_secs(1));
@@ -278,6 +283,22 @@ fn run(app: AppHandle, shared: Arc<Shared>) {
             }
         }
         notify_ended(&app, ended, unlocked, at_startup);
+
+        // Ohne Spiel: alle 15 Minuten abgleichen (z. B. Musik-Erfolge), höchstens eine Mitteilung am Tag.
+        // Was danach noch dazukommt, wird beim nächsten Spielende oder am nächsten Tag gemeldet.
+        if running.is_empty() && idle_checked.is_none_or(|t| t.elapsed() >= MUSIC_ACHIEVEMENTS_EVERY) {
+            idle_checked = Some(Instant::now());
+            sync_achievements(&app, &db);
+            let day = today.format("%Y-%m-%d").to_string();
+            let on = db::settings::get(&db, achievements::SETTING_NOTIFY).ok().flatten().as_deref() != Some("0");
+            if on && db::settings::get(&db, SETTING_IDLE_NOTIFIED).ok().flatten().as_deref() != Some(day.as_str()) {
+                let names = achievements::take_unnotified(&db).unwrap_or_default();
+                if !names.is_empty() {
+                    let _ = db::settings::set(&db, SETTING_IDLE_NOTIFIED, &day);
+                    notify_ended(&app, Vec::new(), names, false);
+                }
+            }
+        }
 
         // Laufende Spiele → neue Sitzung anlegen oder Stand aktualisieren
         for (game_id, start_secs) in &running {

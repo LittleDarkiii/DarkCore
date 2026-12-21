@@ -459,12 +459,29 @@ export interface MusicStats {
   hours: number[][];
 }
 
-export type AchievementCategory = "game" | "total" | "games" | "sessions" | "streak" | "launchers" | "completed" | "hidden";
+export type AchievementCategory =
+  | "game"
+  | "total"
+  | "games"
+  | "sessions"
+  | "streak"
+  | "launchers"
+  | "completed"
+  | "hidden"
+  | "musicTotal"
+  | "artist"
+  | "album"
+  | "song"
+  | "artists"
+  | "musicStreak"
+  | "musicGaming";
+export type AchievementGroup = "games" | "music";
 export type AchievementTier = "bronze" | "silver" | "gold" | "core";
 
 /** Erfolg mit Fortschritt. Versteckte haben weder Namen noch Werte, solange sie gesperrt sind. */
 export interface Achievement {
   id: string;
+  group: AchievementGroup;
   category: AchievementCategory;
   tier: AchievementTier;
   name: string | null;
@@ -478,6 +495,10 @@ export interface Achievement {
   gameId: number | null;
   /** Name beim Freischalten (bleibt, auch wenn das Spiel gelöscht wurde) */
   gameName: string | null;
+  /** Musik: Künstler, Album oder Song */
+  subject: string | null;
+  /** Musik: Album-Cover */
+  art: string | null;
   unlockedAt: string | null;
   seen: boolean;
 }
@@ -525,6 +546,8 @@ export interface WeekRecap {
   players: { name: string; secs: number }[];
   /** Montag der ersten Woche mit Musik */
   firstWeek: string | null;
+  /** In dieser Woche freigeschaltete Musik-Erfolge */
+  achievements: GameRecap["achievements"];
 }
 
 export interface ModuleState {

@@ -1,5 +1,5 @@
 // Badge eines Erfolgs: Sechseck in der Farbe der Stufe mit dem Symbol des Bereichs.
-import { BadgeCheck, CalendarCheck, Flame, Gamepad2, HelpCircle, Hourglass, Library, Rocket, Sparkles, type LucideIcon } from "lucide-react";
+import { BadgeCheck, CalendarCheck, CalendarHeart, Disc3, Flame, Gamepad2, Headphones, Headset, HelpCircle, Hourglass, Library, Mic, Music, Rocket, Sparkles, Users, type LucideIcon } from "lucide-react";
 import type { AchievementCategory, AchievementTier } from "../../lib/types";
 import { TIER_COLORS } from "./achievements";
 import "./achievements.css";
@@ -13,6 +13,13 @@ const ICONS: Record<AchievementCategory, LucideIcon> = {
   launchers: Rocket,
   completed: BadgeCheck,
   hidden: Sparkles,
+  musicTotal: Headphones,
+  artist: Mic,
+  album: Disc3,
+  song: Music,
+  artists: Users,
+  musicStreak: CalendarHeart,
+  musicGaming: Headset,
 };
 
 export function AchievementBadge({

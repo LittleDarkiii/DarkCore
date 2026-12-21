@@ -351,3 +351,9 @@
 .dc-achdemo .is-bad > svg {
   color: var(--dc-accent-hover);
 }
+
+.dc-ach__detailbadge {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-4);
+}

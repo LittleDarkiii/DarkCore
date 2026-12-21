@@ -15,6 +15,20 @@ pub struct AppInfo {
     demo: bool,
 }
 
+/// Empfehlungen des Entwicklers (z. B. RadTrack). Nur diese Adressen lassen sich öffnen – keine beliebigen URLs.
+const PARTNER_URLS: &[(&str, &str)] = &[("radtrack", "https://radtrack.live")];
+
+/// Website einer Empfehlung im Browser öffnen.
+#[tauri::command]
+pub fn open_partner(id: String) -> AppResult<()> {
+    let url = PARTNER_URLS
+        .iter()
+        .find(|(p, _)| *p == id)
+        .map(|(_, url)| *url)
+        .ok_or_else(|| crate::error::AppError::NotFound(id))?;
+    crate::launcher::open_url(url)
+}
+
 /// Basis-Informationen über die App – dient auch als „Lebenszeichen“ des Backends.
 #[tauri::command]
 pub fn app_info(app: tauri::AppHandle, db: State<'_, Database>) -> AppResult<AppInfo> {

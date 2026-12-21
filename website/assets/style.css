@@ -449,3 +449,12 @@ p { margin: 0; }
 .notfound h1 { margin-top: 12px; font-size: clamp(24px, 4vw, 34px); }
 .notfound p { margin: 14px auto 28px; max-width: 520px; color: var(--text-2); }
 .notfound__actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+
+/* ── Empfehlungen ──────────────────────────────── */
+.section--partners { padding-top: 0; }
+.partner { display: grid; grid-template-columns: 180px 1fr auto; gap: 24px; align-items: center; padding: 24px 28px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); text-decoration: none; transition: border-color .2s, background .2s, transform .2s; }
+.partner:hover { border-color: var(--border-strong); background: var(--card-hover); transform: translateY(-2px); }
+.partner__name { font-family: var(--display); font-size: 22px; font-weight: 700; letter-spacing: .04em; }
+.partner__text { color: var(--text-2); font-size: 15px; }
+.partner__link { color: var(--accent); font-weight: 600; white-space: nowrap; }
+@media (max-width: 760px) { .partner { grid-template-columns: 1fr; gap: 10px; } }

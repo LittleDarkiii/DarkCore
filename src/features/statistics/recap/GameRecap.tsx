@@ -13,7 +13,7 @@ import { useGames } from "../../../lib/store/games";
 import { useSetting, useSettings } from "../../../lib/store/settings";
 import { toast } from "../../../lib/store/toasts";
 import type { Game, GameRecap } from "../../../lib/types";
-import { AchievementBadge } from "../../achievements/AchievementBadge";
+import { AchievementsSlide } from "../../achievements/RecapAchievements";
 import { coverOf, gameLabel } from "../../games/variants";
 import { shiftWeek, weekRange } from "../../music/recap/recap";
 import { parseGoals } from "../goals";
@@ -351,25 +351,7 @@ function Slide({
       </div>
     );
   }
-  if (kind === "achievements") {
-    const shown = recap.achievements.slice(0, 6);
-    const more = recap.achievements.length - shown.length;
-    return (
-      <div className="dc-recap__slide">
-        <span className="dc-recap__eyebrow">{t("Erfolge der Woche")}</span>
-        <h2>{tp(recap.achievements.length, "{n} Erfolg freigeschaltet", "{n} Erfolge freigeschaltet")}</h2>
-        <ul className="dc-recap__list dc-grecap__ach">
-          {shown.map((a, i) => (
-            <li key={a.id} style={{ animationDelay: `${150 + i * 140}ms` }}>
-              <AchievementBadge category={a.category} tier={a.tier} size={52} />
-              <b>{a.name}</b>
-            </li>
-          ))}
-        </ul>
-        {more > 0 && <p className="dc-recap__muted">{t("und {n} weitere", { n: more })}</p>}
-      </div>
-    );
-  }
+  if (kind === "achievements") return <AchievementsSlide list={recap.achievements} />;
   const top = recap.topGames[0];
   if (!top) {
     return (

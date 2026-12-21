@@ -1,4 +1,5 @@
 // Einstellungen – alle allgemeinen Optionen, Datensicherung, Datenbank und App-Infos.
+import { PartnersSettingsCard } from "../games/PartnerCard";
 import { PageHeader } from "../../components/ui";
 import { TemperatureCard } from "./TemperatureCard";
 import { BackupCard } from "./BackupCard";
@@ -23,6 +24,7 @@ const SECTIONS = [
   { id: "set-backup", label: t("Datensicherung") },
   { id: "set-system", label: t("Datenbank & Updates") },
   { id: "set-feedback", label: t("Feedback") },
+  { id: "set-partners", label: t("Empfehlungen") },
 ];
 
 export function SettingsPage() {
@@ -61,6 +63,8 @@ export function SettingsPage() {
         <UpdateCard />
         <div id="set-feedback" className="dc-settings__anchor" />
         <FeedbackCard className="dc-settings__wide" />
+        <div id="set-partners" className="dc-settings__anchor" />
+        <PartnersSettingsCard />
       </div>
     </>
   );

@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { nextStreak } from "../../lib/store/achievements";
 import type { Achievement } from "../../lib/types";
-import { parseShowcase, remaining, showcase, unlockedByDate, upcoming } from "./achievements";
+import { parseShowcase, remaining, showcase, unlockedByDate, upcoming, visibleAchievements } from "./achievements";
 
 const a = (id: string, patch: Partial<Achievement> = {}): Achievement => ({
   id,
+  group: "games",
   category: "games",
   tier: "bronze",
   name: id,
@@ -16,18 +17,29 @@ const a = (id: string, patch: Partial<Achievement> = {}): Achievement => ({
   daysTarget: 0,
   gameId: null,
   gameName: null,
+  subject: null,
+  art: null,
   unlockedAt: null,
   seen: false,
   ...patch,
 });
 
 describe("Erfolge", () => {
+  it("blendet Musik-Erfolge ohne Musik-Modul aus", () => {
+    const list = [a("g"), a("m", { group: "music", category: "artist" })];
+    expect(visibleAchievements(list, { "module.music": "1" }).map((x) => x.id)).toEqual(["g", "m"]);
+    expect(visibleAchievements(list, { "module.music": "0" }).map((x) => x.id)).toEqual(["g"]);
+  });
+
   it("sagt, was noch fehlt", () => {
     const hours = { category: "game" as const, target: 36000, daysTarget: 3 };
     expect(remaining(a("x", { ...hours, value: 25200, days: 3 }))).toBe("noch 3 Std.");
     expect(remaining(a("x", { ...hours, value: 35990, days: 3 }))).toBe("noch 1 Min.");
     expect(remaining(a("x", { ...hours, value: 40000, days: 1 }))).toBe("noch 2 Spieltage");
     expect(remaining(a("x", { value: 9 }))).toBe("noch 1 Spiel");
+    expect(remaining(a("x", { category: "artist", target: 36000, value: 30000 }))).toBe("noch 1 Std. 40 Min.");
+    expect(remaining(a("x", { category: "song", target: 50, value: 48 }))).toBe("noch 2-mal hören");
+    expect(remaining(a("x", { category: "musicStreak", target: 7, value: 3 }))).toBe("aktuell 3 von 7 Tagen am Stück");
     expect(remaining(a("x", { category: "hidden" }))).toBe("");
     expect(remaining(a("x", { unlockedAt: "2026-01-01T00:00:00Z" }))).toBe("");
   });

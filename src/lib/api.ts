@@ -86,6 +86,7 @@ export const coverUrl = (path: string): string => convertFileSrc(path.split(/[\\
 export const api = {
   // App & Einstellungen
   appInfo: () => invoke<AppInfo>("app_info"),
+  openPartner: (id: string) => invoke<void>("open_partner", { id }),
   // Fenster: Mini-Modus und Hauptfenster
   miniToggle: () => invoke<boolean>("mini_toggle"),
   miniClose: () => invoke<void>("mini_close"),

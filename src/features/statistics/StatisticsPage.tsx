@@ -24,6 +24,9 @@ import { toast } from "../../lib/store/toasts";
 import { useTracker } from "../../lib/store/tracker";
 import type { PlaySession, Stats } from "../../lib/types";
 import { GameCover } from "../games/GameCover";
+import { PartnerLink } from "../games/PartnerCard";
+import { partnerFor } from "../games/partners";
+import { useSettings } from "../../lib/store/settings";
 import { ManualSessionDialog } from "./ManualSessionDialog";
 import { PlaytimeChart } from "./PlaytimeChart";
 import { RunningNow } from "./RunningNow";
@@ -143,6 +146,7 @@ function Tile({ label, value, sub }: { label: string; value: string; sub?: strin
 
 function TopGames({ stats }: { stats: Stats }) {
   const games = useGames((s) => s.games);
+  const values = useSettings((s) => s.values);
   const top = stats.perGame.slice(0, 6);
   const max = top[0]?.secs ?? 1;
   return (
@@ -161,7 +165,9 @@ function TopGames({ stats }: { stats: Stats }) {
                 </Link>
                 <Meter size="sm" percent={(item.secs / max) * 100} warnAt={101} />
                 <span className="dc-topgames__meta">
-                  {t("{sessions} Sitzungen · {share} % deiner Spielzeit", { sessions: item.sessions, share })}</span>
+                  {t("{sessions} Sitzungen · {share} % deiner Spielzeit", { sessions: item.sessions, share })}
+                  {game && partnerFor(game, values) && <PartnerLink partner={partnerFor(game, values)!} />}
+                </span>
               </div>
               <span className="dc-topgames__time">{formatPlaytime(item.secs)}</span>
             </li>

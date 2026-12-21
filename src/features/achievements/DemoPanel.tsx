@@ -23,10 +23,23 @@ const SCENARIO_BUTTONS = [
   ["idle", "Nur laufen gelassen"],
 ] as const;
 
+const MUSIC_BUTTONS = [
+  ["music-artist", "12 Std. Sleep Token"],
+  ["music-streak", "7 Tage Musik"],
+  ["music-artists", "50 Künstler"],
+  ["music-gaming", "25 Std. beim Zocken"],
+  ["music-loop", "Dauerschleife"],
+  ["music-night", "Versteckt: Nacht"],
+  ["music-all", "Alle 24"],
+] as const;
+
 const GAME_SECS = 10;
 
 const sample = (id: string, name: string, description: string, category: Achievement["category"], tier: Achievement["tier"]): Achievement => ({
   id,
+  group: "games",
+  subject: null,
+  art: null,
   name,
   description,
   category,
@@ -146,6 +159,18 @@ export default function DemoPanel() {
           <p>Ersetzt die Spiele der Demo durch das Szenario. Danach siehst du Badges, Fortschritt, Verlauf und Dashboard dazu.</p>
           <div className="dc-achdemo__row">
             {SCENARIO_BUTTONS.map(([id, label]) => (
+              <Button key={id} size="sm" variant="secondary" icon={<Play />} disabled={busy} onClick={() => void run(id)()}>
+                {label}
+              </Button>
+            ))}
+          </div>
+        </section>
+
+        <section>
+          <h4>3b. Musik-Erfolge freischalten</h4>
+          <p>Ersetzt die Musik der Demo durch das Szenario. Danach oben auf der Seite auf „Musik“ umschalten.</p>
+          <div className="dc-achdemo__row">
+            {MUSIC_BUTTONS.map(([id, label]) => (
               <Button key={id} size="sm" variant="secondary" icon={<Play />} disabled={busy} onClick={() => void run(id)()}>
                 {label}
               </Button>

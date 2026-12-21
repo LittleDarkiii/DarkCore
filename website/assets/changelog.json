@@ -2,6 +2,16 @@
   "_hinweis": "Änderungen je Version für die Website (Changelog-Seite und „Neu in dieser Version“). Neueste zuerst. Bei jedem Release ergänzen.",
   "versions": [
     {
+      "version": "1.15.0",
+      "date": "2026-12-21",
+      "de": [
+        "Neu: Musik-Erfolge. 24 Erfolge rund um deine Musik, zum Beispiel Stunden mit einem Künstler oder Album, Lieblingssongs, Tage in Folge und Musik beim Zocken, dazu zwei versteckte. Sie gelten auch rückwirkend, Dauerschleifen zählen nur begrenzt. Auf der Seite „Erfolge“ schaltest du zwischen Spielen und Musik um, und der Musik-Wochenrückblick zeigt deine neuen Erfolge. Außerdem: Empfehlungen des Entwicklers, die zu deinen Spielen passen, zum Beispiel RadTrack für VALORANT. Sie sind ausblendbar und laden nichts aus dem Netz."
+      ],
+      "en": [
+        "New: music achievements. 24 achievements around your music, such as hours with one artist or album, favourite songs, days in a row and music while gaming, plus two hidden ones. They also apply to past listening, and endless loops only count up to a limit. Switch between games and music on the Achievements page, and the weekly music recap shows your new achievements. Also new: recommendations from the developer that match your games, such as RadTrack for VALORANT. They can be hidden and load nothing from the web."
+      ]
+    },
+    {
       "version": "1.14.0",
       "date": "2026-12-20",
       "de": [

@@ -119,6 +119,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app::app_info,
+            commands::app::open_partner,
             commands::app::mini_toggle,
             commands::app::mini_close,
             commands::app::mini_is_open,

@@ -1,6 +1,7 @@
 // Musik-Wochenrückblick: Hinweis im Musik-Tab und animierte Kartenfolge (wie eine Story).
 // Export als Bild (Zusammenfassung), in die Zwischenablage oder als Slideshow (eine PNG je Karte).
 // Ein echtes Video kommt später – die Karten sind dafür schon im Story-Format (1080 × 1920) gebaut.
+import { AchievementsSlide } from "../../achievements/RecapAchievements";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
@@ -281,6 +282,7 @@ export function Slide({ kind, recap, images }: { kind: SlideId; recap: WeekRecap
       </div>
     );
   }
+  if (kind === "achievements") return <AchievementsSlide list={recap.achievements} />;
   if (kind === "game" && recap.game) {
     const g = recap.game;
     return (

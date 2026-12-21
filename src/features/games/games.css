@@ -998,3 +998,92 @@
   font-weight: 600;
   white-space: nowrap;
 }
+
+/* Partner-Hinweis im Spielprofil */
+.dc-partner__body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dc-space-3) var(--dc-space-5);
+}
+.dc-partner__body p {
+  flex: 1 1 360px;
+  margin: 0;
+  color: var(--dc-text-secondary);
+}
+.dc-partner__body b {
+  color: var(--dc-text-primary);
+}
+.dc-partner__note {
+  display: block;
+  margin-top: var(--dc-space-3);
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-muted);
+}
+
+/* Partner: Widget, kleiner Link, Einstellungen */
+.dc-partner--widget {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-3);
+}
+.dc-partner--widget .dc-partner__note {
+  margin-top: 0;
+}
+.dc-partner__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.dc-partner__hide {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-muted);
+  cursor: pointer;
+}
+.dc-partner__hide:hover {
+  color: var(--dc-text-secondary);
+}
+.dc-partner__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: var(--dc-space-2);
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: var(--dc-text-xs);
+  color: var(--dc-accent-hover);
+  cursor: pointer;
+}
+.dc-partner__link svg {
+  width: 11px;
+  height: 11px;
+}
+.dc-partner__link:hover {
+  text-decoration: underline;
+}
+.dc-launcher > .dc-partner__link {
+  margin: 0 0 var(--dc-space-2);
+}
+.dc-partner__list {
+  margin: var(--dc-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.dc-partner__list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dc-space-3);
+  font-size: var(--dc-text-sm);
+}
+.dc-partner__list small {
+  color: var(--dc-text-muted);
+}

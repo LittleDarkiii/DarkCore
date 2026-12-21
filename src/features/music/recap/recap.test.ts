@@ -12,6 +12,7 @@ const recap = (patch: Partial<WeekRecap> = {}): WeekRecap =>
     game: null,
     players: [],
     firstWeek: "2026-11-30",
+    achievements: [],
     stats: {
       from: "2026-12-07",
       to: "2026-12-13",
@@ -36,6 +37,7 @@ describe("Musik-Wochenrückblick", () => {
   it("wählt die Folien nach vorhandenen Daten", () => {
     expect(slidesFor(recap())).toEqual(["intro", "songs", "artists", "outro"]);
     expect(slidesFor(recap({ game: { gameId: 1, name: "G", coverFile: null, musicSecs: 60, playSecs: 120 } }))).toContain("game");
+    expect(slidesFor(recap({ achievements: [{ id: "artist-10", name: "Fan", tier: "bronze", category: "artist" }] }))).toContain("achievements");
   });
 
   it("vergleicht mit der Vorwoche", () => {

@@ -10,13 +10,17 @@ import { useAchievements } from "../../lib/store/achievements";
 import { useGames } from "../../lib/store/games";
 import { useSetting, useSettings } from "../../lib/store/settings";
 import { toast } from "../../lib/store/toasts";
-import type { Achievement } from "../../lib/types";
+import type { Achievement, AchievementGroup } from "../../lib/types";
+import { isModuleEnabled } from "../../lib/modules";
+import { AlbumArt } from "../music/MusicArt";
 import { GOAL_KEYS } from "../statistics/goals";
 import { AchievementBadge } from "./AchievementBadge";
 import {
   amount,
   CATEGORIES,
   CATEGORY_LABEL,
+  GROUP_LABEL,
+  SUBJECT_LABEL,
   MAX_SHOWCASE,
   parseShowcase,
   remaining,
@@ -33,6 +37,9 @@ export function AchievementsPage() {
   const list = useAchievements((s) => s.list);
   const [openId, setOpenId] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
+  const [group, setGroup] = useState<AchievementGroup>("games");
+  const music = useSettings((s) => isModuleEnabled(s.values, "music"));
+  const shownGroup: AchievementGroup = music ? group : "games";
   const [demo, setDemo] = useState(import.meta.env.DEV && !isTauri());
   useEffect(() => {
     if (isTauri()) api.appInfo().then((i) => setDemo(i.demo)).catch(() => undefined);
@@ -55,11 +62,26 @@ export function AchievementsPage() {
       <PageHeader
         eyebrow={t("Übersicht")}
         title={t("Erfolge")}
-        description={t("Aus allen Launchern zusammen, berechnet aus deinen erfassten Spielsitzungen – auch rückwirkend.")}
+        description={
+          shownGroup === "music"
+            ? t("Aus allen Playern zusammen, berechnet aus deiner gehörten Musik – auch rückwirkend.")
+            : t("Aus allen Launchern zusammen, berechnet aus deinen erfassten Spielsitzungen – auch rückwirkend.")
+        }
         actions={
-          <Button variant="secondary" icon={<RefreshCw />} disabled={!isTauri()} onClick={() => setAsking(true)}>
+          <>
+            {music && (
+              <div className="dc-segmented" role="radiogroup" aria-label={t("Bereich")}>
+                {(["games", "music"] as const).map((g) => (
+                  <button key={g} type="button" role="radio" aria-checked={shownGroup === g} className={shownGroup === g ? "is-active" : undefined} onClick={() => setGroup(g)}>
+                    {GROUP_LABEL[g]}
+                  </button>
+                ))}
+              </div>
+            )}
+            <Button variant="secondary" icon={<RefreshCw />} disabled={!isTauri()} onClick={() => setAsking(true)}>
             {t("Neu berechnen")}
           </Button>
+          </>
         }
       />
       {demo && (
@@ -67,7 +89,7 @@ export function AchievementsPage() {
           <DemoPanel />
         </Suspense>
       )}
-      {list ? <Content list={list} onOpen={setOpenId} /> : !isTauri() && <EmptyState icon={<Award />} title={t("Nur in der App verfügbar")} />}
+      {list ? <Content key={shownGroup} group={shownGroup} list={list.filter((a) => a.group === shownGroup)} onOpen={setOpenId} /> : !isTauri() && <EmptyState icon={<Award />} title={t("Nur in der App verfügbar")} />}
       {open && <Detail a={open} onClose={() => setOpenId(null)} />}
       <ConfirmDialog
         open={asking}
@@ -83,7 +105,7 @@ export function AchievementsPage() {
   );
 }
 
-function Content({ list, onOpen }: { list: Achievement[]; onOpen: (id: string) => void }) {
+function Content({ group, list, onOpen }: { group: AchievementGroup; list: Achievement[]; onOpen: (id: string) => void }) {
   // Mit einer Spielzeit-Grenze keine Anreize zum Weiterspielen zeigen
   const limit = useSetting(GOAL_KEYS.kind) === "limit";
   const done = unlockedByDate(list);
@@ -133,7 +155,7 @@ function Content({ list, onOpen }: { list: Achievement[]; onOpen: (id: string) =
       )}
 
       <Card title={t("Alle Erfolge")} icon={<Award />}>
-        {CATEGORIES.map((c) => (
+        {CATEGORIES[group].map((c) => (
           <section key={c} className="dc-ach__group">
             <h4>{CATEGORY_LABEL[c]}</h4>
             <div className="dc-ach__grid">
@@ -168,14 +190,20 @@ function Content({ list, onOpen }: { list: Achievement[]; onOpen: (id: string) =
             ))}
           </ol>
         ) : (
-          <p className="dc-text-secondary">{t("Noch keine Erfolge – spiel ein Spiel aus deiner Bibliothek, DARKCORE zählt mit.")}</p>
+          <p className="dc-text-secondary">
+            {group === "music"
+              ? t("Noch keine Musik-Erfolge – hör einfach Musik, DARKCORE zählt mit.")
+              : t("Noch keine Erfolge – spiel ein Spiel aus deiner Bibliothek, DARKCORE zählt mit.")}
+          </p>
         )}
       </Card>
 
       <p className="dc-ach__rules">
         <ShieldCheck />
         <span>
-          {t(
+          {group === "music" ? t(
+            "Musik zählt auch im Hintergrund. Gegen Dauerschleifen zählen höchstens 10 Stunden pro Tag und je Song höchstens 10 Wiedergaben am Tag. Ein Künstler zählt ab 10 Minuten, ein Musiktag ab 15 Minuten.",
+          ) : t(
             "Gezählt wird nur aktive Spielzeit: Das Spiel ist im Vordergrund und du hast in den letzten Minuten etwas bedient (gespeichert wird nur die Dauer). Ältere Sitzungen ohne diese Messung zählen mit ihrer Dauer. Höchstens 8 Stunden pro Tag, Sitzungen ab 15 Minuten. Von Hand eingetragene Zeit zählt nicht. Deshalb können die Werte von den Statistiken abweichen.",
           )}
         </span>
@@ -206,7 +234,10 @@ function Detail({ a, onClose }: { a: Achievement; onClose: () => void }) {
   return (
     <Modal open title={a.name ?? "???"} onClose={onClose} width={460}>
       <div className="dc-ach__detail">
-        <AchievementBadge category={a.category} tier={a.tier} locked={!done} size={96} />
+        <span className="dc-ach__detailbadge">
+          <AchievementBadge category={a.category} tier={a.tier} locked={!done} size={96} />
+          {a.art && <AlbumArt file={a.art} size={64} />}
+        </span>
         <span className="dc-ach__tier">{TIER_LABEL[a.tier]}</span>
         <p>{a.description}</p>
         <dl>
@@ -218,7 +249,13 @@ function Detail({ a, onClose }: { a: Achievement; onClose: () => void }) {
               <dd>{a.days >= a.daysTarget ? a.days : `${a.days} / ${a.daysTarget}`}</dd>
             </>
           )}
-          {gameName && (
+          {a.subject && (
+            <>
+              <dt>{SUBJECT_LABEL[a.category] ?? t("Am meisten")}</dt>
+              <dd>{a.subject}</dd>
+            </>
+          )}
+          {a.group === "games" && gameName && (
             <>
               <dt>{t("Spiel")}</dt>
               <dd>{game ? <Link to={`/games/${game.id}`}>{gameName}</Link> : gameName}</dd>

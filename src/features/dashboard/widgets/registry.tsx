@@ -2,7 +2,7 @@
 // Das Layout (welche Widgets, Reihenfolge, Breite) wird separat gespeichert – siehe layout.ts.
 // Das Customization Studio nutzt dieses Register zum Verschieben, Ein-/Ausblenden und für die Größe.
 import type { ComponentType, ReactNode } from "react";
-import { Award, Clock, Cpu, Target, Dices, FolderKanban, Gamepad2, HardDrive, NotebookPen, Radar, Star, Timer, Trophy, Zap, Link2, Workflow } from "lucide-react";
+import { Award, Clock, Cpu, ThumbsUp, Target, Dices, FolderKanban, Gamepad2, HardDrive, NotebookPen, Radar, Star, Timer, Trophy, Zap, Link2, Workflow } from "lucide-react";
 import { RandomGameWidget } from "./RandomGameWidget";
 import { StorageWidget } from "./StorageWidget";
 import { TopGamesWidget } from "./TopGamesWidget";
@@ -17,6 +17,9 @@ import { FavoritesWidget } from "./FavoritesWidget";
 import { NotesWidget } from "./NotesWidget";
 import { PlaytimeWidget } from "./PlaytimeWidget";
 import { AchievementsWidget } from "./AchievementsWidget";
+import { PartnerWidget } from "../../games/PartnerCard";
+import { partnersForLibrary } from "../../games/partners";
+import type { Game } from "../../../lib/types";
 import { GoalsWidget } from "./GoalsWidget";
 import { QuickAccessWidget } from "./QuickAccessWidget";
 import { RecentGamesWidget } from "./RecentGamesWidget";
@@ -76,6 +79,8 @@ export interface WidgetDefinition {
   options?: WidgetOption[];
   /** Gehört zu einem zuschaltbaren Modul → nur verfügbar, wenn das Modul eingeschaltet ist. */
   module?: ModuleId;
+  /** Nur zeigen, wenn es etwas zu zeigen gibt (z. B. Empfehlung mit passendem Spiel) */
+  visible?: (values: Settings, games: Game[]) => boolean;
 }
 
 export const SPAN_LABEL: Record<WidgetSpan, string> = { 3: "S", 4: "M", 6: "L", 8: "XL", 12: t("Voll") };
@@ -113,6 +118,16 @@ export const WIDGETS: WidgetDefinition[] = [
     allowedSpans: [4, 6, 8],
     defaultEnabled: false,
     component: AchievementsWidget,
+  },
+  {
+    id: "partners",
+    title: t("Empfehlung"),
+    description: t("Empfehlungen, die zu deinen Spielen passen (z. B. RadTrack bei VALORANT)"),
+    icon: <ThumbsUp />,
+    defaultSpan: 6,
+    allowedSpans: [4, 6, 8, 12],
+    component: PartnerWidget,
+    visible: (values, games) => partnersForLibrary(games, values).length > 0,
   },
   {
     id: "system",

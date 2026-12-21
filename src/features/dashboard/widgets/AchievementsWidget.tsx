@@ -3,13 +3,16 @@ import { t } from "../../../lib/i18n";
 import { useAchievements } from "../../../lib/store/achievements";
 import { useSetting } from "../../../lib/store/settings";
 import { AchievementBadge } from "../../achievements/AchievementBadge";
-import { showcase, SHOWCASE_SETTING } from "../../achievements/achievements";
+import { showcase, SHOWCASE_SETTING, visibleAchievements } from "../../achievements/achievements";
+import { useSettings } from "../../../lib/store/settings";
 
 /** Lieblings-Erfolge im Dashboard (auswählen auf der Seite „Erfolge“; ohne Auswahl die neuesten). */
 export function AchievementsWidget() {
-  const list = useAchievements((s) => s.list);
+  const all = useAchievements((s) => s.list);
+  const values = useSettings((s) => s.values);
   const raw = useSetting(SHOWCASE_SETTING);
-  if (!list) return null;
+  if (!all) return null;
+  const list = visibleAchievements(all, values);
   const shown = showcase(list, raw);
   const done = list.filter((a) => a.unlockedAt).length;
   return (

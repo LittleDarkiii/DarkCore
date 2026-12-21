@@ -654,6 +654,25 @@ Monate ab der ersten Musik (`music_stats.monthly`). Das Säulendiagramm kürzt B
 - **Lösung:** Läuft noch derselbe Spielprozess, geht die vorhandene Sitzung weiter (`sessions::resume_or_start`).
   Migration 019 entfernt automatisch erfasste Doppelungen mit gleichem Spiel und gleichem Beginn; die längste bleibt.
 
+### D-086 · Musik-Erfolge (1.15.0)
+- **24 Erfolge** im selben System wie die Spiele-Erfolge (`achievements.rs`, Gruppe „Musik“), rückwirkend aus
+  `music_plays`: Musik insgesamt, ein Künstler, ein Album, ein Song, verschiedene Künstler, Tage in Folge, Musik beim
+  Zocken, 2 versteckte.
+- **Gegen Dauerschleifen:** höchstens 10 Std. pro Tag, je Song höchstens 10 Wiedergaben am Tag; Künstler ab 10 Min.,
+  Musiktag ab 15 Min. Hören im Hintergrund zählt (anders als beim Spielen).
+- **Mitteilungen:** Musik-Erfolge entstehen auch ohne Spiel. Der Tracker gleicht dann alle 15 Min. ab und meldet
+  höchstens einmal am Tag (`achievements.idleNotified`), nie während eines Spiels.
+- Bei Musik-Erfolgen steht in `ach_unlocks.game_name` der Künstler, das Album oder der Song, dazu das Cover
+  (Migration 020). Ohne Musik-Modul sind Musik-Erfolge ausgeblendet, bleiben aber gespeichert.
+
+### D-087 · Empfehlungen des Entwicklers (1.15.0)
+- RadTrack (VALORANT/LoL-Tracker) erscheint nur, wenn ein passendes Spiel in der Bibliothek ist: Spielprofil,
+  Dashboard-Widget, Suche, „Meistgespielt“, Riot-Launcher, Einstellungen → Empfehlungen.
+- Gekennzeichnet als Empfehlung des Entwicklers (keine Kooperation, kein Geld). Kein Bild, nichts nachgeladen, kein
+  Tracking; geöffnet wird nur eine fest eingetragene Adresse (`open_partner`). Überall ausblendbar.
+- Demo-Version mit Bernstein-Icon (`icons-demo`) und Tooltip „DARKCORE Demo“, damit sie nicht mit der echten App
+  verwechselt wird.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

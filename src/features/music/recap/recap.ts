@@ -5,7 +5,7 @@ import type { WeekRecap } from "../../../lib/types";
 
 export const RECAP_SEEN_SETTING = "music.recapSeen";
 
-export type SlideId = "intro" | "songs" | "artists" | "game" | "outro";
+export type SlideId = "intro" | "songs" | "artists" | "game" | "achievements" | "outro";
 
 /** Folien in Reihenfolge. „Spiel der Woche“ nur, wenn beim Zocken Musik lief. */
 export function slidesFor(r: WeekRecap): SlideId[] {
@@ -13,6 +13,7 @@ export function slidesFor(r: WeekRecap): SlideId[] {
   if (r.stats.topTracks.length) out.push("songs");
   if (r.stats.topArtists.length) out.push("artists");
   if (r.game) out.push("game");
+  if (r.achievements?.length) out.push("achievements");
   out.push("outro");
   return out;
 }

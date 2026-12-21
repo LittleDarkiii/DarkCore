@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { GameAutomationsCard } from "../command/GameAutomationsCard";
 import { GameProjectsCard } from "../projects/GameProjectsCard";
 import { GameMusicCard } from "../music/GameMusicCard";
+import { PartnerCard } from "./PartnerCard";
 import { BacklogControls } from "./BacklogControls";
 import { TrackingSwitch } from "./TrackingSwitch";
 import { VariantsCard } from "./VariantsCard";
@@ -208,6 +209,7 @@ function Profile({ game }: { game: Game }) {
         </Card>
 
         <VariantsCard game={game} stats={stats} />
+        <PartnerCard game={game} />
 
         <Card title={t("Backlog")} icon={<ListTodo />} className="dc-profile-grid__wide">
           <BacklogControls game={game} />

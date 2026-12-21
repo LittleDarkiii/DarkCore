@@ -3,6 +3,7 @@ import { Card, ErrorBoundary } from "../../components/ui";
 import { useSetting, useSettings } from "../../lib/store/settings";
 import { Hero } from "./Hero";
 import { LAYOUT_SETTING_KEY, parseLayout } from "./layout";
+import { useGames } from "../../lib/store/games";
 import { isWidgetAvailable, resolveOptions, widgetById } from "./widgets/registry";
 import "./dashboard.css";
 
@@ -10,13 +11,14 @@ export function DashboardPage() {
   const raw = useSetting(LAYOUT_SETTING_KEY);
   const layout = useMemo(() => parseLayout(raw), [raw]);
   const values = useSettings((s) => s.values);
+  const games = useGames((s) => s.games);
 
   return (
     <>
       <Hero />
       <div className="dc-widgets">
         {layout.widgets
-          .filter((w) => w.enabled && isWidgetAvailable(w.id, values))
+          .filter((w) => w.enabled && isWidgetAvailable(w.id, values) && (widgetById.get(w.id)!.visible?.(values, games) ?? true))
           .map((entry) => {
             const def = widgetById.get(entry.id)!;
             const Widget = def.component;

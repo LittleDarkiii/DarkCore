@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { t } from "../../lib/i18n";
 import { useAchievements } from "../../lib/store/achievements";
-import { useSetting } from "../../lib/store/settings";
+import { useSetting, useSettings } from "../../lib/store/settings";
+import { visibleAchievements } from "./achievements";
 import { useTracker } from "../../lib/store/tracker";
 import type { Achievement } from "../../lib/types";
 import { AchievementBadge } from "./AchievementBadge";
@@ -19,6 +20,7 @@ export function AchievementUnlock() {
   const markSeen = useAchievements((s) => s.markSeen);
   const playing = useTracker((s) => s.status.running.length > 0);
   const enabled = useSetting("notify.achievements", "1") !== "0";
+  const values = useSettings((s) => s.values);
   const [shown, setShown] = useState<Achievement[] | null>(null);
   const [visible, setVisible] = useState(document.visibilityState === "visible");
 
@@ -36,12 +38,17 @@ export function AchievementUnlock() {
 
   useEffect(() => {
     if (shown || playing || !visible) return;
-    const fresh = list?.filter((a) => a.unlockedAt && !a.seen) ?? [];
+    const unseen = list?.filter((a) => a.unlockedAt && !a.seen) ?? [];
+    // Musik-Erfolge bei ausgeschaltetem Musik-Modul still als gesehen markieren
+    const allowed = new Set(visibleAchievements(unseen, values).map((a) => a.id));
+    const silent = unseen.filter((a) => !allowed.has(a.id));
+    if (silent.length) markSeen(silent.map((a) => a.id));
+    const fresh = unseen.filter((a) => allowed.has(a.id));
     if (!fresh.length) return;
     const batch = fresh.length >= SUMMARY_FROM || !enabled ? fresh : fresh.slice(0, 1);
     if (enabled) setShown(batch);
     markSeen(batch.map((a) => a.id));
-  }, [list, playing, visible, shown, enabled, markSeen]);
+  }, [list, playing, visible, shown, enabled, markSeen, values]);
 
   useEffect(() => {
     if (!shown) return;
