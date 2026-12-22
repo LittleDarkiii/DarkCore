@@ -19,6 +19,7 @@ import { ProjectsPage } from "../features/projects/ProjectsPage";
 import { MonitorPage } from "../features/monitor/MonitorPage";
 import { ToolsPage } from "../features/tools/ToolsPage";
 import { WatchdogPage } from "../features/watchdog/WatchdogPage";
+import { QuizPage } from "../features/quiz/QuizPage";
 import { MusicPage } from "../features/music/MusicPage";
 import { useTimers } from "../lib/store/timers";
 import { SettingsPage } from "../features/settings/SettingsPage";
@@ -49,6 +50,7 @@ const PAGES: Record<string, ComponentType> = {
   tools: ToolsPage,
   watchdog: WatchdogPage,
   music: MusicPage,
+  quiz: QuizPage,
   settings: SettingsPage,
 };
 

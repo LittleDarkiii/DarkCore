@@ -23,7 +23,7 @@ function useHide() {
   };
 }
 
-const NOTE = () => t("Empfehlung des DARKCORE-Entwicklers: keine Kooperation, kein Geld, keine Daten.");
+const NOTE = () => t("Empfehlung des DARKCORE-Entwicklers, ohne Bezahlung. Der Link ist ein Ref-Link: RadTrack zählt damit Besuche und Anmeldungen über DARKCORE.");
 
 function PartnerBody({ partner }: { partner: Partner }) {
   return (
@@ -101,7 +101,7 @@ export function PartnersSettingsCard() {
   return (
     <Card title={t("Empfehlungen")} icon={<ThumbsUp />}>
       <p className="dc-text-secondary">
-        {t("Tools, die der DARKCORE-Entwickler selbst gut findet. Sie erscheinen nur, wenn ein passendes Spiel in deiner Bibliothek ist – ohne Bilder, ohne nachgeladene Inhalte und ohne Tracking. Keine Kooperation, kein Geld.")}
+        {t("Tools, die der DARKCORE-Entwickler selbst gut findet, ohne Bezahlung. Sie erscheinen nur, wenn ein passendes Spiel in deiner Bibliothek ist, und laden nichts aus dem Netz. Öffnest du einen Ref-Link, zählt der Anbieter Besuche und Anmeldungen über DARKCORE.")}
       </p>
       <Toggle
         checked={on}

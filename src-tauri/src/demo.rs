@@ -180,6 +180,7 @@ pub fn seed(db: &Database, now: DateTime<Utc>) -> AppResult<()> {
         ("goals.weeklyHours", "15"),
         ("goals.dailyMinutes", "120"),
         ("module.music", "1"),
+        ("module.quiz", "1"),
         ("update.auto", "0"),
     ] {
         db::settings::set(db, k, v)?;

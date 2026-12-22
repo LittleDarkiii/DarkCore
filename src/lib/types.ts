@@ -404,7 +404,14 @@ export interface AutoCoverReport {
 
 // ── Module (COMMAND, Systemwächter) ─────────────────────────
 
-export type ModuleId = "command" | "watchdog" | "music";
+export type ModuleId = "command" | "watchdog" | "music" | "quiz";
+
+/** Quiz: Rekorde und zuletzt gestellte Fragen */
+export interface QuizState {
+  best: { quiz: string; runs: number; best: number; total: number; lastAt: string }[];
+  /** Frage → wann zuletzt gestellt */
+  seen: Record<string, string>;
+}
 
 // ── Modul Musik ─────────────────────────────────────────────
 

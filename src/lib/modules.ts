@@ -2,7 +2,7 @@
 // Der Zustand steht in den Einstellungen („module.<id>“ = "1"). Fehlt er, ist das Modul AUS.
 // Geschaltet wird nur über `setModuleEnabled` – das Backend startet/stoppt dabei die Hintergrund-Dienste.
 import type { LucideIcon } from "lucide-react";
-import { Headphones, Radar, Workflow } from "lucide-react";
+import { CircleQuestionMark, Headphones, Radar, Workflow } from "lucide-react";
 import { api, isTauri } from "./api";
 import { useSettings } from "./store/settings";
 import type { ModuleId, Settings } from "./types";
@@ -55,6 +55,18 @@ export const MODULES: ModuleInfo[] = [
       t("„Läuft gerade“-Widget und Musik beim Zocken im Spielprofil"),
     ],
     background: t("Liest alle 5 Sekunden, was Spotify oder ein anderer Player an Windows meldet – ohne Konto, nichts verlässt deinen PC."),
+  },
+  {
+    id: "quiz",
+    name: t("Quiz"),
+    tagline: t("Fragen über Spiele, deine Musik und dein Gaming"),
+    icon: CircleQuestionMark,
+    features: [
+      t("Minecraft, VALORANT, Fortnite und Gaming allgemein"),
+      t("Persönliche Quiz aus deiner Spielzeit, deinen Erfolgen und deiner Musik"),
+      t("Rekorde und Ergebnis als Bild teilen"),
+    ],
+    background: t("Läuft nur, solange die Seite offen ist. Alles bleibt auf deinem PC."),
   },
 ];
 

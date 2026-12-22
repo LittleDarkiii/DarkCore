@@ -1,4 +1,4 @@
-//! Zuschaltbare Module (COMMAND, Systemwächter, Musik).
+//! Zuschaltbare Module (COMMAND, Systemwächter, Musik, Quiz).
 //!
 //! - Der Zustand jedes Moduls steht in den Einstellungen (`module.<id>` = "1" / "0").
 //!   Fehlt der Eintrag, ist das Modul **aus** – auch bei Nutzern, die DARKCORE schon lange verwenden.
@@ -23,16 +23,18 @@ pub enum ModuleId {
     Command,
     Watchdog,
     Music,
+    Quiz,
 }
 
 impl ModuleId {
-    pub const ALL: [ModuleId; 3] = [ModuleId::Command, ModuleId::Watchdog, ModuleId::Music];
+    pub const ALL: [ModuleId; 4] = [ModuleId::Command, ModuleId::Watchdog, ModuleId::Music, ModuleId::Quiz];
 
     pub fn key(self) -> &'static str {
         match self {
             ModuleId::Command => "command",
             ModuleId::Watchdog => "watchdog",
             ModuleId::Music => "music",
+            ModuleId::Quiz => "quiz",
         }
     }
 
@@ -67,6 +69,8 @@ fn start_service(app: &AppHandle, id: ModuleId) -> Option<Box<dyn ModuleService>
         ModuleId::Watchdog => watchdog::WatchdogService::start(app.clone()).map(|s| Box::new(s) as Box<dyn ModuleService>),
         // Liest alle 5 s, was in Spotify läuft, und speichert gehörte Songs
         ModuleId::Music => music::MusicService::start(app.clone()).map(|s| Box::new(s) as Box<dyn ModuleService>),
+        // Nur eine Seite, kein Hintergrund-Dienst
+        ModuleId::Quiz => None,
     }
 }
 

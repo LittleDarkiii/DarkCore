@@ -1,5 +1,6 @@
 // Empfehlungen des Entwicklers (z. B. RadTrack für VALORANT und League of Legends).
-// Keine Kooperation, kein Geld, kein Tracking: Text und Link stehen fest im Code, nachgeladen wird nichts.
+// Ohne Bezahlung. Text und Link stehen fest im Code, nachgeladen wird nichts. RadTrack ist ein Ref-Link: Der Anbieter
+// zählt damit Besuche und Anmeldungen – das muss in der Oberfläche dabeistehen.
 // Sichtbar nur für Spieler, zu denen die Empfehlung passt (passendes Spiel in der Bibliothek).
 // Ausblendbar je Empfehlung und ganz abschaltbar (Einstellungen → Empfehlungen).
 import { t } from "../../lib/i18n";
@@ -31,9 +32,9 @@ export const PARTNERS: Partner[] = [
   {
     id: "radtrack",
     name: "RadTrack",
-    text: t("Deine Matches im Detail: Scoreboards mit Rundenansicht, 2D-Replay und Coaching-Hinweise nach dem Spiel. Kostenlos und ohne Werbung."),
+    text: t("Deine Matches im Detail: Scoreboards mit Rundenansicht, 2D-Replay und Coaching-Hinweise nach dem Spiel. Grundfunktionen kostenlos, ohne Werbung."),
     short: t("Matches im Detail"),
-    url: "radtrack.live",
+    url: "radtrack.live/r/darkcore",
     fits: (g) => (g.source === "riot" && RIOT_PRODUCTS.includes(g.externalId ?? "")) || RIOT_NAMES.includes(norm(g.name)),
   },
 ];

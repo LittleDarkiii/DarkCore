@@ -47,6 +47,7 @@ export function seedAchievements(): void {
   useSettings.setState({
     values: {
       "module.music": "1",
+      "module.quiz": "1",
       "dashboard.layout": JSON.stringify({ version: 1, widgets: [{ id: "achievements", enabled: true, span: 4 }] }),
     },
   });

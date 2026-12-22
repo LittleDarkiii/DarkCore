@@ -120,7 +120,7 @@ DarkCore/
 │     ├─ i18n.rs             Sprache für Mitteilungen und Fehlermeldungen (tr!/trf!)
 │     ├─ error.rs            Einheitlicher Fehlertyp (Meldung in der aktiven Sprache)
 │     ├─ commands/           Ein Modul pro Bereich (games, stats, music, projects, feedback …)
-│     ├─ db/                 Verbindung, migrations/001–020, Repositories
+│     ├─ db/                 Verbindung, migrations/001–021, Repositories
 │     ├─ monitor/            Messung (sampler, gpu, temperature, processes) + Verlauf (recorder)
 │     ├─ tracker/            Spielzeit-Erkennung
 │     ├─ modules/            command/ (Engine, Auslöser), watchdog/, music/

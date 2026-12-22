@@ -16,7 +16,7 @@ pub struct AppInfo {
 }
 
 /// Empfehlungen des Entwicklers (z. B. RadTrack). Nur diese Adressen lassen sich öffnen – keine beliebigen URLs.
-const PARTNER_URLS: &[(&str, &str)] = &[("radtrack", "https://radtrack.live")];
+const PARTNER_URLS: &[(&str, &str)] = &[("radtrack", "https://radtrack.live/r/darkcore")];
 
 /// Website einer Empfehlung im Browser öffnen.
 #[tauri::command]

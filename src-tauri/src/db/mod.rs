@@ -8,6 +8,7 @@ pub mod notes;
 pub mod perf;
 pub mod project_extras;
 pub mod projects;
+pub mod quiz;
 pub mod sessions;
 pub mod settings;
 pub mod shortcuts;

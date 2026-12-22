@@ -12,6 +12,7 @@ pub mod music;
 pub mod monitor;
 pub mod performance;
 pub mod projects;
+pub mod quiz;
 pub mod stats;
 pub mod system;
 pub mod tools;

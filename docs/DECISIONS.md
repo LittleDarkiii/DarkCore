@@ -670,8 +670,20 @@ Monate ab der ersten Musik (`music_stats.monthly`). Das Säulendiagramm kürzt B
   Dashboard-Widget, Suche, „Meistgespielt“, Riot-Launcher, Einstellungen → Empfehlungen.
 - Gekennzeichnet als Empfehlung des Entwicklers (keine Kooperation, kein Geld). Kein Bild, nichts nachgeladen, kein
   Tracking; geöffnet wird nur eine fest eingetragene Adresse (`open_partner`). Überall ausblendbar.
+- **Seit 1.16.0 Ref-Link** (`radtrack.live/r/darkcore`): RadTrack zählt darüber Besuche und Anmeldungen. Deshalb steht
+  das überall dabei, und „kein Tracking“ sowie „kostenlos“ (es gibt dort jetzt ein Abo) sind aus den Texten raus.
 - Demo-Version mit Bernstein-Icon (`icons-demo`) und Tooltip „DARKCORE Demo“, damit sie nicht mit der echten App
   verwechselt wird.
+
+### D-088 · Modul Quiz (1.16.0, Wunsch aus dem Feedback)
+- **Zuschaltbares Modul** ohne Hintergrund-Dienst, standardmäßig aus. Seite unter „Bibliothek“.
+- **Spiele-Quiz:** 145 selbst geschriebene Fragen (Minecraft, VALORANT, Fortnite, Gaming) in `features/quiz/questions`,
+  DE und EN in einer Zeile, mit fester Kennung. Nur Fakten, die nicht mit dem nächsten Patch veralten. Keine Logos,
+  Bilder oder Sounds, Hinweis „inoffiziell“.
+- **Persönliche Quiz:** reine Funktionen (`personal.ts`) über vorhandene Statistiken, Erfolge und Musik. „Was mehr?“ nur
+  bei mindestens 15 % Abstand; gesperrte versteckte Erfolge kommen nicht vor.
+- **Gespeichert** (Migration 021): Ergebnisse und wann eine Frage zuletzt kam, damit neue Fragen Vorrang haben.
+- **Später:** eigene Quiz-Erfolge, Persönlichkeitstests.
 
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
