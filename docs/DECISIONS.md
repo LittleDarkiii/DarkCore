@@ -724,6 +724,13 @@ Monate ab der ersten Musik (`music_stats.monthly`). Das Säulendiagramm kürzt B
 - **Vorschau** nur in der Demo (`season.preview = christmas-special`), dazu Prüfszenarien. „Alles prüfen“ rechnet mit einem
   festen Tag, sonst lägen Ende Dezember auch andere Szenarien in den Feiertagen.
 
+### D-092 · Link zum DARKCORE-Discord
+- **Website (DE/EN):** Fußzeile, Download-Bereich und FAQ „Fehler melden“. **App:** Zeile in *Einstellungen → Feedback*
+  (ab der nächsten Version nach 1.18.0).
+- **Nur ein Link:** kein Widget, kein Logo, nichts von Discord nachgeladen. Die Datenschutzseiten nennen, was beim Klick passiert.
+- **Adresse fest im Rust-Code** (`DISCORD_URL`, `open_discord` ohne Parameter). Nicht in `PARTNER_URLS`: Der Discord ist
+  keine Empfehlung und nicht ausblendbar. Ändert sich die Einladung, müssen App und Website angepasst werden.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

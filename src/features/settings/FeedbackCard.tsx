@@ -1,11 +1,12 @@
 // Feedback: Feature-Wunsch, Fehlerbericht oder sonstiges Feedback direkt aus DARKCORE an die Website schicken.
 // Übertragen werden nur Kategorie, Text, die freiwillige Kontaktangabe, DARKCORE-Version und Sprache.
-import { CheckCircle2, MessageSquarePlus, Send } from "lucide-react";
+import { CheckCircle2, MessageCircle, MessageSquarePlus, Send } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button, Card, Field } from "../../components/ui";
 import { api, isTauri } from "../../lib/api";
 import { errorText } from "../../lib/format";
 import { t } from "../../lib/i18n";
+import { toast } from "../../lib/store/toasts";
 import type { FeedbackCategory } from "../../lib/types";
 
 export const FEEDBACK_LIMITS = { messageMin: 10, messageMax: 2000, contactMax: 120 };
@@ -51,6 +52,10 @@ export function FeedbackCard({ className }: { className?: string }) {
     } finally {
       setBusy(false);
     }
+  }
+
+  function openDiscord() {
+    if (isTauri()) void api.openDiscord().catch((e) => toast.error(errorText(e)));
   }
 
   function again() {
@@ -146,6 +151,13 @@ export function FeedbackCard({ className }: { className?: string }) {
           </div>
         </form>
       )}
+      {/* Außerhalb des Formulars: bleibt auch nach dem Abschicken sichtbar */}
+      <div className="dc-feedback__discord">
+        <p>{t("Du willst mitreden oder hast eine Frage? Auf dem DARKCORE-Discord erreichst du den Entwickler und andere Nutzer.")}</p>
+        <Button size="sm" variant="secondary" icon={<MessageCircle />} disabled={!isTauri()} onClick={openDiscord}>
+          {t("{name} öffnen", { name: "Discord" })}
+        </Button>
+      </div>
     </Card>
   );
 }

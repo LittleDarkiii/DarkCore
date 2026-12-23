@@ -88,6 +88,7 @@ export const api = {
   // App & Einstellungen
   appInfo: () => invoke<AppInfo>("app_info"),
   openPartner: (id: string) => invoke<void>("open_partner", { id }),
+  openDiscord: () => invoke<void>("open_discord"),
   // Fenster: Mini-Modus und Hauptfenster
   miniToggle: () => invoke<boolean>("mini_toggle"),
   miniClose: () => invoke<void>("mini_close"),

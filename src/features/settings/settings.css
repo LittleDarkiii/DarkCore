@@ -589,6 +589,22 @@
   color: var(--dc-text-secondary);
   font-size: var(--dc-text-sm);
 }
+.dc-feedback__discord {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dc-space-3) var(--dc-space-4);
+  flex-wrap: wrap;
+  margin-top: var(--dc-space-4);
+  padding-top: var(--dc-space-4);
+  border-top: 1px solid var(--dc-border);
+}
+.dc-feedback__discord p {
+  flex: 1 1 260px;
+  margin: 0;
+  color: var(--dc-text-secondary);
+  font-size: var(--dc-text-sm);
+}
 
 /* Hintergrund & Mini-Modus */
 .dc-settings__note {

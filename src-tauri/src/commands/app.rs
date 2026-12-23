@@ -29,6 +29,15 @@ pub fn open_partner(id: String) -> AppResult<()> {
     crate::launcher::open_url(url)
 }
 
+/// Einladung zum DARKCORE-Discord (läuft nie ab). Fest eingetragen, die Oberfläche kann keine andere Adresse übergeben.
+const DISCORD_URL: &str = "https://discord.gg/qD6BzHfPTU";
+
+/// DARKCORE-Discord im Browser öffnen.
+#[tauri::command]
+pub fn open_discord() -> AppResult<()> {
+    crate::launcher::open_url(DISCORD_URL)
+}
+
 /// Basis-Informationen über die App – dient auch als „Lebenszeichen“ des Backends.
 #[tauri::command]
 pub fn app_info(app: tauri::AppHandle, db: State<'_, Database>) -> AppResult<AppInfo> {
