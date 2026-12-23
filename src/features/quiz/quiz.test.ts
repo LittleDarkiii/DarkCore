@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Achievement, Game, MusicStats, Stats } from "../../lib/types";
 import { BANK, questionsOf, type GameQuizId } from "./bank";
-import { bankRound, mixedRound, ROUND, type Question } from "./engine";
+import { bankRound, MAX_SAME_KIND, mixedRound, ROUND, type Question } from "./engine";
 import { gamingQuestions, musicQuestions } from "./personal";
+import { PICTURES } from "./pictures";
+import { flagUrl, ICONS, TONES } from "./QuizArt";
+import { COLORS, FIXED, SPRITES } from "./sprites";
 
 const QUIZZES = Object.keys(BANK) as GameQuizId[];
 
@@ -15,7 +18,7 @@ function valid(q: Question) {
 
 describe("Fragenkatalog", () => {
   it("hat den versprochenen Umfang", () => {
-    expect(QUIZZES.map((q) => BANK[q].length)).toEqual([40, 40, 25, 40]);
+    expect(QUIZZES.map((q) => BANK[q].length)).toEqual([66, 63, 43, 70]);
   });
 
   it("jede Frage ist in beiden Sprachen vollständig und eindeutig", () => {
@@ -36,6 +39,43 @@ describe("Fragenkatalog", () => {
   });
 });
 
+describe("Bilder", () => {
+  const known = (spec: string) => {
+    const [kind, name, extra] = spec.split(":") as [string, string, string | undefined];
+    if (kind === "s") return !!SPRITES[name] && (!extra || extra in COLORS);
+    if (kind === "b") return name in COLORS;
+    if (kind === "f") return !!flagUrl(name);
+    if (kind === "c") return /^#[0-9a-f]{6}$/.test(name);
+    return kind === "i" && name in ICONS && !!extra && extra in TONES;
+  };
+  it("jede Frage hat ein gültiges Bild, Antwortbilder gibt es für alle vier", () => {
+    for (const quiz of QUIZZES) {
+      expect(Object.keys(PICTURES[quiz]).sort()).toEqual(BANK[quiz].map((r) => r[0]).sort());
+      for (const [id, row] of Object.entries(PICTURES[quiz])) {
+        expect([1, 5], `${quiz}:${id}`).toContain(row.length);
+        for (const spec of row) expect(known(spec!), `${quiz}:${id} ${spec}`).toBe(true);
+      }
+    }
+  });
+  it("die Farbe der Frage verrät nicht die richtige Antwort", () => {
+    for (const quiz of QUIZZES) {
+      for (const [id, [question, right, ...wrong]] of Object.entries(PICTURES[quiz])) {
+        const tone = question.split(":")[2];
+        if (!right || !tone || tone === "n") continue;
+        const same = (spec: string) => spec.split(":")[2] === tone;
+        expect(question === right || (same(right) && !wrong.some((w) => same(w!))), `${quiz}:${id}`).toBe(false);
+      }
+    }
+  });
+  it("Pixelbilder sind 12 × 12 und nutzen nur bekannte Farben", () => {
+    for (const [name, [color, rows]] of Object.entries(SPRITES)) {
+      expect(color in COLORS, name).toBe(true);
+      expect(rows.map((r) => r.length), name).toEqual(Array(12).fill(12));
+      expect([...rows.join("")].filter((c) => !"._Xxo".includes(c) && !(c in FIXED)), name).toEqual([]);
+    }
+  });
+});
+
 describe("Runde", () => {
   it("zieht ungesehene Fragen vor und mischt die Antworten vollständig", () => {
     const all = questionsOf("fortnite", "de");
@@ -44,6 +84,29 @@ describe("Runde", () => {
     expect(round).toHaveLength(ROUND);
     expect(round.some((q) => q.id in seen)).toBe(false);
     for (const q of round) expect([...q.answers].sort()).toEqual([q.right, ...q.wrong].sort());
+  });
+
+  it("bringt erst jede Frage einmal, danach neu gemischte Runden", () => {
+    const all = questionsOf("minecraft", "de");
+    const seen: Record<string, string> = {};
+    const play = (n: number) => {
+      const ids = bankRound(all, seen).map((q) => q.id);
+      ids.forEach((id) => (seen[id] = `2026-12-${String(n + 1).padStart(2, "0")}T10:00:00Z`));
+      return ids;
+    };
+    const first = Array.from({ length: 6 }, (_, i) => play(i));
+    expect(new Set(first.flat()).size).toBe(60);
+    play(6);
+    const later = Array.from({ length: 6 }, (_, i) => play(i + 7));
+    // keine spätere Runde ist eine frühere noch einmal
+    for (const r of later) for (const f of first) expect(r.filter((id) => f.includes(id)).length).toBeLessThan(ROUND);
+    // die gerade gespielte Runde kommt nicht gleich wieder
+    for (let i = 1; i < later.length; i++) expect(later[i]!.some((id) => later[i - 1]!.includes(id))).toBe(false);
+  });
+
+  it("stellt höchstens drei gleichartige Fragen", () => {
+    const all = questionsOf("valorant", "de");
+    for (let i = 0; i < 50; i++) expect(bankRound(all, {}).filter((q) => q.kind === "from").length).toBeLessThanOrEqual(MAX_SAME_KIND);
   });
 
   it("wechselt bei persönlichen Fragen die Art", () => {
@@ -65,18 +128,29 @@ const music = (n: number): MusicStats =>
 
 describe("Persönliche Fragen", () => {
   it("Musik: nur gültige Fragen, bei zu wenig Daten keine", () => {
-    const q = musicQuestions(music(8), music(8));
+    const images = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`Band ${i}`, `b${i}.jpg`]));
+    const q = musicQuestions({ all: music(8), week: music(8), images });
     expect(q.length).toBeGreaterThanOrEqual(ROUND);
     q.forEach(valid);
     expect(new Set(q.map((x) => x.kind))).toContain("cover");
-    expect(musicQuestions(music(3), null)).toEqual([]);
+    // Kennungen passen in die Datenbank, jede Frage hat ein Bild, Cover bleiben bis zur Antwort unscharf
+    expect(new Set(q.map((x) => x.id)).size).toBe(q.length);
+    expect(q.every((x) => x.id.length <= 80 && x.pic)).toBe(true);
+    expect(q.filter((x) => x.pic?.kind === "file").every((x) => x.hidePic)).toBe(true);
+    // Antwortbilder nur vollständig
+    const withPics = q.filter((x) => x.answerPics);
+    expect(withPics.length).toBeGreaterThan(0);
+    for (const x of withPics) expect(Object.keys(x.answerPics!).sort()).toEqual([x.right, ...x.wrong].sort());
+    const oneMissing = musicQuestions({ all: music(4), images: { "Band 0": "b0.jpg" } });
+    expect(oneMissing.filter((x) => x.kind === "artist").some((x) => x.answerPics)).toBe(false);
+    expect(musicQuestions({ all: music(3) })).toEqual([]);
   });
 
   it("Musik: bei Gleichstand keine „Was mehr?“-Frage", () => {
     const m = music(6);
     m.topArtists.forEach((a) => (a.secs = 1000));
     m.topTracks.forEach((s) => (s.plays = 5));
-    expect(musicQuestions(m, null).some((q) => q.kind.startsWith("most"))).toBe(false);
+    expect(musicQuestions({ all: m }).some((q) => q.kind.startsWith("most"))).toBe(false);
   });
 
   it("Gaming: Spielzeit, längste Sitzung und Erfolge ohne versteckte", () => {

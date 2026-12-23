@@ -10,8 +10,14 @@ pub fn quiz_state(db: State<'_, Database>) -> AppResult<QuizState> {
     quiz::state(&db)
 }
 
-/// Runde beendet: Ergebnis und gestellte Fragen speichern.
+/// Frage beantwortet: gilt sofort als gesehen, auch wenn die Runde abgebrochen wird.
 #[tauri::command]
-pub fn quiz_finish(db: State<'_, Database>, quiz: String, score: i64, total: i64, question_ids: Vec<String>) -> AppResult<()> {
-    quiz::finish(&db, &quiz, score, total, &question_ids, &iso(chrono::Utc::now()))
+pub fn quiz_seen(db: State<'_, Database>, question_id: String) -> AppResult<()> {
+    quiz::mark_seen(&db, &question_id, &iso(chrono::Utc::now()))
+}
+
+/// Runde beendet: Ergebnis speichern.
+#[tauri::command]
+pub fn quiz_finish(db: State<'_, Database>, quiz: String, score: i64, total: i64) -> AppResult<()> {
+    quiz::finish(&db, &quiz, score, total, &iso(chrono::Utc::now()))
 }

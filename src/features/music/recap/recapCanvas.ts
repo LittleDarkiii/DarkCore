@@ -126,7 +126,7 @@ export function footer(ctx: CanvasRenderingContext2D, th: Theme) {
   ctx.font = `500 28px ${th.ui}`;
   ctx.fillStyle = "rgba(255,255,255,0.45)";
   ctx.textAlign = "center";
-  ctx.fillText(t("Erstellt mit DARKCORE · darkcore-website.vercel.app"), W / 2, H - 90);
+  ctx.fillText(t("Erstellt mit DARKCORE · darkcore.radtrack.live"), W / 2, H - 90);
   ctx.textAlign = "left";
 }
 

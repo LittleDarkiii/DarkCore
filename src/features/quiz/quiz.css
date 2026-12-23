@@ -22,14 +22,48 @@
   background: var(--dc-bg-card);
   border: 1px solid var(--dc-border);
   border-radius: var(--dc-radius-md);
+  overflow: hidden;
   transition: border-color var(--dc-dur) var(--dc-ease);
 }
 .dc-quiztile:hover {
   border-color: var(--dc-border-strong);
 }
+.dc-quiztile__banner {
+  position: relative;
+  display: block;
+  height: 120px;
+  margin: calc(-1 * var(--dc-space-5)) calc(-1 * var(--dc-space-5)) var(--dc-space-2);
+  overflow: hidden;
+}
+.dc-quiztile__banner > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+.dc-quiztile__banner > .dc-quizpic.is-scene {
+  height: 100%;
+  margin: 0;
+  border-radius: 0;
+}
+.dc-quiztile__banner .dc-quizpic__main > * {
+  width: 78px;
+  height: 78px;
+}
+.dc-quiztile__icon {
+  position: absolute;
+  left: var(--dc-space-4);
+  bottom: var(--dc-space-3);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--dc-radius-sm);
+  background: var(--dc-bg-card);
+}
 .dc-quiztile__icon svg {
-  width: 28px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
   color: var(--dc-accent);
 }
 .dc-quiztile h3,
@@ -110,22 +144,97 @@
     transform: scaleX(0);
   }
 }
-.dc-quizround__art {
-  display: block;
-  width: 200px;
-  height: 200px;
-  margin: var(--dc-space-5) auto 0;
-  border-radius: var(--dc-radius-lg);
+/* Bilder: groß über der Frage, klein an den Antworten */
+.dc-quizpic {
+  display: grid;
+  place-items: center;
   overflow: hidden;
+  flex-shrink: 0;
 }
-.dc-quizround__art img {
+.dc-quizpic.is-scene {
+  position: relative;
+  width: 100%;
+  height: 190px;
+  margin-top: var(--dc-space-4);
+  border-radius: var(--dc-radius-lg);
+}
+.dc-quizpic__main,
+.dc-quizpic__echo {
+  display: grid;
+  place-items: center;
+}
+.dc-quizpic__main > * {
+  width: 116px;
+  height: 116px;
+  filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.45));
+}
+.dc-quizpic__echo {
+  position: absolute;
+  opacity: 0.13;
+}
+.dc-quizpic__echo > * {
+  width: 150px;
+  height: 150px;
+}
+.dc-quizpic__echo.is-left {
+  left: 4%;
+  top: -18px;
+  transform: rotate(-14deg);
+}
+.dc-quizpic__echo.is-right {
+  right: 4%;
+  bottom: -30px;
+  transform: rotate(12deg);
+}
+.dc-quizpic.is-file.is-scene {
+  width: 190px;
+  margin-inline: auto;
+}
+.dc-quizpic.is-file.is-tall.is-scene {
+  width: 150px;
+  height: 200px;
+}
+.dc-quizpic img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+.dc-quizpic.is-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--dc-radius-sm);
+}
+.dc-quizpic.is-thumb.is-tall {
+  width: 36px;
+  height: 48px;
+}
+.dc-quizpic.is-round {
+  border-radius: 50%;
+}
+.dc-quizpic.is-thumb > svg,
+.dc-quizanswer .dc-quizpic svg {
+  width: 32px;
+  height: 32px;
+}
+.dc-quizpic .dc-quizpic__flag {
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: 4px;
+}
+.dc-quizpic__swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+.dc-quizpic.is-file img,
+.dc-quizpic.is-badge > * {
   transition: filter var(--dc-dur-slow) var(--dc-ease);
 }
-.dc-quizround__art img.is-blurred {
+.dc-quizpic.is-blurred.is-file img {
   filter: blur(16px);
+}
+.dc-quizpic.is-blurred.is-badge > * {
+  filter: blur(14px) grayscale(1);
 }
 .dc-quizround__answers {
   display: grid;
@@ -146,7 +255,7 @@
   text-align: left;
   cursor: pointer;
 }
-.dc-quizanswer span {
+.dc-quizanswer > span:not(.dc-quizpic) {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -155,7 +264,7 @@
   flex-shrink: 0;
   color: var(--dc-text-secondary);
 }
-.dc-quizanswer svg {
+.dc-quizanswer > svg {
   flex-shrink: 0;
   width: 18px;
   height: 18px;
@@ -170,7 +279,7 @@
   border-color: var(--dc-success);
   background: color-mix(in srgb, var(--dc-success) 14%, transparent);
 }
-.dc-quizanswer.is-right svg {
+.dc-quizanswer.is-right > svg {
   color: var(--dc-success);
 }
 .dc-quizanswer.is-wrong {
@@ -222,6 +331,9 @@
 .dc-quizresult__wrong {
   margin-top: var(--dc-space-6);
 }
+.dc-quizresult__wrong h3 {
+  margin: 0 0 var(--dc-space-3);
+}
 .dc-quizresult__wrong ul {
   display: flex;
   flex-direction: column;
@@ -231,6 +343,11 @@
   list-style: none;
 }
 .dc-quizresult__wrong li {
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-4);
+}
+.dc-quizresult__wrong li > div {
   display: flex;
   flex-direction: column;
   gap: 2px;

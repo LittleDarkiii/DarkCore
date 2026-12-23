@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Blocks, Crosshair, Gamepad2, Headphones, Play, Tent, Trophy, UserRound, type LucideIcon } from "lucide-react";
 import { Button, PageHeader, Toggle } from "../../components/ui";
-import { api, isTauri } from "../../lib/api";
+import { api, coverUrl, isTauri } from "../../lib/api";
 import { errorText } from "../../lib/format";
 import { t, tp } from "../../lib/i18n";
 import { useModuleEnabled } from "../../lib/modules";
@@ -14,6 +14,7 @@ import { BANK, questionsOf, type GameQuizId } from "./bank";
 import { bankRound, mixedRound, type Prepared, type Question } from "./engine";
 import { loadGaming, loadMusic } from "./load";
 import { MIN_PERSONAL } from "./personal";
+import { QuizPic } from "./QuizArt";
 import { QuizRound } from "./QuizRound";
 import "./quiz.css";
 
@@ -26,6 +27,9 @@ const GAME_QUIZZES: { id: GameQuizId; title: string; icon: LucideIcon; matches: 
   { id: "fortnite", title: "Fortnite", icon: Tent, matches: ["fortnite"] },
   { id: "gaming", title: t("Gaming allgemein"), icon: Gamepad2, matches: [] },
 ];
+
+/** Motiv auf der Kachel, wenn es kein eigenes Cover gibt */
+const TILE_ART: Record<QuizId, string> = { minecraft: "b:grass", valorant: "i:Crosshair:r", fortnite: "i:Cloud:b", gaming: "i:Joystick:r", music: "i:Music:p", personal: "i:Trophy:y" };
 
 interface Running {
   id: QuizId;
@@ -66,16 +70,29 @@ export function QuizPage() {
     return [...GAME_QUIZZES].sort((a, b) => Number(owned(b)) - Number(owned(a)));
   }, [games]);
 
+  /** Cover aus deiner Bibliothek oder Musik; ohne passendes Bild null */
+  const coverOf = (id: QuizId): string | null => {
+    const matches = GAME_QUIZZES.find((q) => q.id === id)?.matches ?? [];
+    if (id === "music" || id === "personal") {
+      const pic = personal?.[id].find((q) => q.kind === "cover")?.pic;
+      return pic?.kind === "file" ? pic.file : null;
+    }
+    return games.find((g) => g.coverPath && matches.some((m) => g.name.toLowerCase().includes(m)))?.coverPath ?? null;
+  };
+
   const start = (id: QuizId, title: string) => {
-    const questions = id === "music" || id === "personal" ? mixedRound(personal?.[id] ?? []) : bankRound(questionsOf(id), state.seen);
+    const questions = id === "music" || id === "personal" ? mixedRound(personal?.[id] ?? [], state.seen) : bankRound(questionsOf(id), state.seen);
     setRunning({ id, title, questions });
   };
 
+  const markSeen = useCallback((id: string) => {
+    if (isTauri()) void api.quizSeen(id).catch((e) => toast.error(errorText(e)));
+  }, []);
+
   const finish = async (score: number) => {
     if (!running || !isTauri()) return;
-    const fixed = running.id !== "music" && running.id !== "personal";
     try {
-      await api.quizFinish(running.id, score, running.questions.length, fixed ? running.questions.map((q) => q.id) : []);
+      await api.quizFinish(running.id, score, running.questions.length);
       await reload();
     } catch (e) {
       toast.error(errorText(e));
@@ -91,19 +108,28 @@ export function QuizPage() {
         questions={running.questions}
         timer={timer}
         best={best ? { score: best.best, total: best.total } : null}
+        cover={coverOf(running.id)}
+        onSeen={markSeen}
         onFinish={finish}
         onAgain={() => start(running.id, running.title)}
-        onExit={() => setRunning(null)}
+        onExit={() => {
+          setRunning(null);
+          void reload();
+        }}
       />
     );
   }
 
   const tile = (id: QuizId, title: string, Icon: LucideIcon, text: string, missing: string | null) => {
     const best = state.best.find((b) => b.quiz === id);
+    const cover = coverOf(id);
     return (
       <article key={id} className="dc-quiztile">
-        <span className="dc-quiztile__icon">
-          <Icon />
+        <span className="dc-quiztile__banner">
+          {cover ? <img src={coverUrl(cover)} alt="" draggable={false} /> : <QuizPic pic={{ kind: "motif", spec: TILE_ART[id] }} size="scene" />}
+          <span className="dc-quiztile__icon">
+            <Icon />
+          </span>
         </span>
         <h3>{title}</h3>
         <p>{missing ?? text}</p>

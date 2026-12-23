@@ -192,6 +192,7 @@ pub fn run() {
             commands::watchdog::clear_notifications,
             commands::modules::set_module_enabled,
             commands::quiz::quiz_state,
+            commands::quiz::quiz_seen,
             commands::quiz::quiz_finish,
             commands::games::list_games,
             commands::games::get_game,

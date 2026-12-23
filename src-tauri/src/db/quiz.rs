@@ -47,23 +47,26 @@ pub fn state(db: &Database) -> AppResult<QuizState> {
     })
 }
 
-/// Runde speichern. `question_ids` nur bei Quiz mit festen Fragen (persönliche entstehen jedes Mal neu).
-pub fn finish(db: &Database, quiz: &str, score: i64, total: i64, question_ids: &[String], now: &str) -> AppResult<()> {
+/// Frage als gesehen merken, damit neue Fragen Vorrang haben.
+pub fn mark_seen(db: &Database, id: &str, now: &str) -> AppResult<()> {
+    if id.is_empty() || id.len() > 80 {
+        return Err(AppError::Invalid(tr!("Ungültige Quizfrage", "Invalid quiz question").into()));
+    }
+    db.with(|c| {
+        c.execute("INSERT INTO quiz_seen (question_id, seen_at) VALUES (?1, ?2) ON CONFLICT(question_id) DO UPDATE SET seen_at = ?2", params![id, now]).map(|_| ())
+    })
+}
+
+/// Ergebnis einer Runde speichern.
+pub fn finish(db: &Database, quiz: &str, score: i64, total: i64, now: &str) -> AppResult<()> {
     let valid = QUIZZES.contains(&quiz)
         && (1..=MAX_QUESTIONS as i64).contains(&total)
-        && (0..=total).contains(&score)
-        && question_ids.len() <= MAX_QUESTIONS
-        && question_ids.iter().all(|id| !id.is_empty() && id.len() <= 80);
+        && (0..=total).contains(&score);
     if !valid {
         return Err(AppError::Invalid(tr!("Ungültiges Quiz-Ergebnis", "Invalid quiz result").into()));
     }
     db.with(|c| {
-        let tx = c.unchecked_transaction()?;
-        tx.execute("INSERT INTO quiz_runs (quiz, score, total, played_at) VALUES (?1, ?2, ?3, ?4)", params![quiz, score, total, now])?;
-        for id in question_ids {
-            tx.execute("INSERT INTO quiz_seen (question_id, seen_at) VALUES (?1, ?2) ON CONFLICT(question_id) DO UPDATE SET seen_at = ?2", params![id, now])?;
-        }
-        tx.commit()
+        c.execute("INSERT INTO quiz_runs (quiz, score, total, played_at) VALUES (?1, ?2, ?3, ?4)", params![quiz, score, total, now]).map(|_| ())
     })
 }
 
@@ -75,10 +78,14 @@ mod tests {
     fn keeps_the_best_run_and_seen_questions() {
         let db = Database::open_in_memory().unwrap();
         assert!(state(&db).unwrap().best.is_empty());
-        finish(&db, "minecraft", 7, 10, &["minecraft:a".into()], "2026-12-22T10:00:00Z").unwrap();
-        finish(&db, "minecraft", 9, 10, &["minecraft:b".into()], "2026-12-22T11:00:00Z").unwrap();
-        finish(&db, "minecraft", 4, 10, &["minecraft:a".into()], "2026-12-22T12:00:00Z").unwrap();
-        finish(&db, "music", 5, 10, &[], "2026-12-22T09:00:00Z").unwrap();
+        finish(&db, "minecraft", 7, 10, "2026-12-22T10:00:00Z").unwrap();
+        finish(&db, "minecraft", 9, 10, "2026-12-22T11:00:00Z").unwrap();
+        finish(&db, "minecraft", 4, 10, "2026-12-22T12:00:00Z").unwrap();
+        finish(&db, "music", 5, 10, "2026-12-22T09:00:00Z").unwrap();
+        mark_seen(&db, "minecraft:a", "2026-12-22T10:00:00Z").unwrap();
+        mark_seen(&db, "minecraft:b", "2026-12-22T11:00:00Z").unwrap();
+        mark_seen(&db, "minecraft:a", "2026-12-22T12:00:00Z").unwrap();
+        assert!(mark_seen(&db, "", "x").is_err() && mark_seen(&db, &"x".repeat(81), "x").is_err());
         let s = state(&db).unwrap();
         assert_eq!(s.best.len(), 2);
         assert_eq!(s.best[0], QuizBest { quiz: "minecraft".into(), runs: 3, best: 9, total: 10, last_at: "2026-12-22T12:00:00Z".into() });
@@ -90,7 +97,7 @@ mod tests {
     fn rejects_nonsense() {
         let db = Database::open_in_memory().unwrap();
         for (quiz, score, total) in [("x", 1, 10), ("music", 11, 10), ("music", -1, 10), ("music", 0, 0), ("music", 1, 99)] {
-            assert!(finish(&db, quiz, score, total, &[], "2026-12-22T09:00:00Z").is_err());
+            assert!(finish(&db, quiz, score, total, "2026-12-22T09:00:00Z").is_err());
         }
     }
 }

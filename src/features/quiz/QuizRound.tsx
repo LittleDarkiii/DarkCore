@@ -3,11 +3,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { ArrowRight, Check, ClipboardCopy, Download, RotateCcw, X } from "lucide-react";
 import { Button, Card, PageHeader } from "../../components/ui";
-import { api, coverUrl, isTauri } from "../../lib/api";
+import { api, isTauri } from "../../lib/api";
 import { errorText } from "../../lib/format";
 import { t } from "../../lib/i18n";
 import { toast } from "../../lib/store/toasts";
 import { TIME_LIMIT_SECS, type Prepared } from "./engine";
+import { QuizPic } from "./QuizArt";
 import { renderQuizResult } from "./resultImage";
 
 interface Props {
@@ -16,6 +17,10 @@ interface Props {
   timer: boolean;
   /** Rekord vor dieser Runde */
   best: { score: number; total: number } | null;
+  /** Eigenes Cover als Hintergrund für das geteilte Bild */
+  cover: string | null;
+  /** Frage beantwortet: ab jetzt gilt sie als gesehen, auch wenn die Runde abgebrochen wird */
+  onSeen: (id: string) => void;
   onFinish: (score: number) => Promise<void>;
   onAgain: () => void;
   onExit: () => void;
@@ -29,7 +34,7 @@ export function verdict(score: number, total: number): string {
   return t("Nächstes Mal klappt es besser.");
 }
 
-export function QuizRound({ title, questions, timer, best, onFinish, onAgain, onExit }: Props) {
+export function QuizRound({ title, questions, timer, best, cover, onSeen, onFinish, onAgain, onExit }: Props) {
   const [index, setIndex] = useState(0);
   /** Gegebene Antworten; null = Zeit abgelaufen */
   const [given, setGiven] = useState<(string | null)[]>([]);
@@ -42,6 +47,11 @@ export function QuizRound({ title, questions, timer, best, onFinish, onAgain, on
 
   const answer = useCallback((value: string | null) => setGiven((g) => (g.length > index ? g : [...g, value])), [index]);
   const next = useCallback(() => setIndex((i) => i + 1), []);
+
+  const seenId = answered ? q?.id : undefined;
+  useEffect(() => {
+    if (seenId) onSeen(seenId);
+  }, [seenId, onSeen]);
 
   useEffect(() => {
     if (!done || finished.current) return;
@@ -71,7 +81,7 @@ export function QuizRound({ title, questions, timer, best, onFinish, onAgain, on
     return () => window.removeEventListener("keydown", onKey);
   }, [q, answered, answer]);
 
-  if (done) return <Result title={title} questions={questions} given={given} score={score} best={previousBest} onAgain={onAgain} onExit={onExit} />;
+  if (done) return <Result title={title} questions={questions} given={given} score={score} best={previousBest} cover={cover} onAgain={onAgain} onExit={onExit} />;
 
   const picked = given[index];
   return (
@@ -98,11 +108,7 @@ export function QuizRound({ title, questions, timer, best, onFinish, onAgain, on
             <span key={index} style={{ animationDuration: `${TIME_LIMIT_SECS}s`, animationPlayState: answered ? "paused" : "running" }} />
           </span>
         )}
-        {q!.art && (
-          <span className="dc-quizround__art">
-            <img src={coverUrl(q!.art)} alt="" draggable={false} className={answered ? undefined : "is-blurred"} />
-          </span>
-        )}
+        {q!.pic && <QuizPic key={q!.id} pic={q!.pic} size="scene" hidden={q!.hidePic && !answered} />}
         <h2>{q!.text}</h2>
         <div className="dc-quizround__answers">
           {q!.answers.map((a, i) => {
@@ -110,6 +116,7 @@ export function QuizRound({ title, questions, timer, best, onFinish, onAgain, on
             return (
               <button key={a} className={`dc-quizanswer${state}`} disabled={answered} onClick={() => answer(a)}>
                 <kbd>{i + 1}</kbd>
+                {q!.answerPics?.[a] && <QuizPic pic={q!.answerPics[a]} size="thumb" />}
                 <span>{a}</span>
                 {answered && a === q!.right && <Check aria-label={t("Richtig")} />}
                 {answered && a === picked && a !== q!.right && <X aria-label={t("Falsch")} />}
@@ -134,7 +141,7 @@ export function QuizRound({ title, questions, timer, best, onFinish, onAgain, on
   );
 }
 
-function Result({ title, questions, given, score, best, onAgain, onExit }: { title: string; questions: Prepared[]; given: (string | null)[]; score: number; best: Props["best"]; onAgain: () => void; onExit: () => void }) {
+function Result({ title, questions, given, score, best, cover, onAgain, onExit }: { title: string; questions: Prepared[]; given: (string | null)[]; score: number; best: Props["best"]; cover: string | null; onAgain: () => void; onExit: () => void }) {
   const [busy, setBusy] = useState(false);
   const total = questions.length;
   const wrong = questions.flatMap((q, i) => (given[i] === q.right ? [] : [{ q, answer: given[i] ?? null }]));
@@ -144,7 +151,7 @@ function Result({ title, questions, given, score, best, onAgain, onExit }: { tit
   const share = async (how: "file" | "clipboard") => {
     setBusy(true);
     try {
-      const blob = await renderQuizResult(title, score, total, verdict(score, total));
+      const blob = await renderQuizResult(title, score, total, verdict(score, total), cover);
       if (how === "clipboard") {
         await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
         toast.success(t("Bild in die Zwischenablage kopiert – z. B. in Discord einfügen"));
@@ -192,11 +199,14 @@ function Result({ title, questions, given, score, best, onAgain, onExit }: { tit
             <ul>
               {wrong.map(({ q, answer }) => (
                 <li key={q.id}>
-                  <span>{q.text}</span>
-                  <b>{q.right}</b>
-                  <small>
-                    {answer ? t("Deine Antwort: {answer}", { answer }) : t("Zeit abgelaufen.")} · {q.why}
-                  </small>
+                  {(q.answerPics?.[q.right] ?? q.pic) && <QuizPic pic={(q.answerPics?.[q.right] ?? q.pic)!} size="thumb" />}
+                  <div>
+                    <span>{q.text}</span>
+                    <b>{q.right}</b>
+                    <small>
+                      {answer ? t("Deine Antwort: {answer}", { answer }) : t("Zeit abgelaufen.")} · {q.why}
+                    </small>
+                  </div>
                 </li>
               ))}
             </ul>

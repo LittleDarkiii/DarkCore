@@ -4,6 +4,9 @@ import type { Game } from "../../lib/types";
 import type { Question } from "./engine";
 import { gamingQuestions, musicQuestions } from "./personal";
 
+/** Mehr Künstlerbilder sucht das Backend nicht auf einmal */
+const MAX_ARTISTS = 12;
+
 const day = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 /** Letzte abgeschlossene Woche (Montag bis Sonntag) */
@@ -16,8 +19,18 @@ export async function loadMusic(): Promise<Question[]> {
   if (!isTauri()) return [];
   try {
     const now = new Date();
-    const [all, week] = await Promise.all([api.musicStats("2020-01-01", day(now)), api.musicStats(...lastWeek(now)).catch(() => null)]);
-    return musicQuestions(all, week);
+    // Die Statistik liefert je Zeitraum die Top 10. Die letzten sechs Monate einzeln bringen deutlich mehr verschiedene Songs.
+    const months = Array.from({ length: 6 }, (_, i) => [day(new Date(now.getFullYear(), now.getMonth() - i - 1, 1)), day(new Date(now.getFullYear(), now.getMonth() - i, 0))] as const);
+    const earlier = Promise.all(months.map(([from, to]) => api.musicStats(from, to).catch(() => null)));
+    const [all, month, week] = await Promise.all([
+      api.musicStats("2020-01-01", day(now)),
+      api.musicStats(day(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29)), day(now)).catch(() => null),
+      api.musicStats(...lastWeek(now)).catch(() => null),
+    ]);
+    // Dieselben Künstler wie auf der Musikseite, gleiche Regeln: Zwischenspeicher, Deezer nur wenn eingeschaltet
+    const names = [...new Set([all, month, week].flatMap((s) => s?.topArtists.map((a) => a.artist) ?? []))].slice(0, MAX_ARTISTS);
+    const images = await api.musicArtistImages(names).catch(() => []);
+    return musicQuestions({ all, month, week, earlier: (await earlier).filter((s) => s !== null), images: Object.fromEntries(images.map((x) => [x.artist, x.image])) });
   } catch {
     return [];
   }

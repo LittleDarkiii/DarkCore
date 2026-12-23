@@ -685,6 +685,17 @@ Monate ab der ersten Musik (`music_stats.monthly`). Das Säulendiagramm kürzt B
 - **Gespeichert** (Migration 021): Ergebnisse und wann eine Frage zuletzt kam, damit neue Fragen Vorrang haben.
 - **Später:** eigene Quiz-Erfolge, Persönlichkeitstests.
 
+### D-089 · Quiz: mehr Wechsel und Bilder (1.17.0)
+- **242 Fragen** statt 145. Reihenfolge: ungesehene zuerst, dann gemischt aus der älteren Hälfte der gesehenen. Vorher kamen
+  nach einem Durchgang immer dieselben Zehnergruppen zusammen. Höchstens drei gleichartige Fragen je Runde (`MAX_SAME_KIND`).
+- **Gesehen ab der Antwort** (`quiz_seen`), nicht erst am Rundenende, und auch bei persönlichen Fragen (kurze feste Kennung).
+  Musikfragen nutzen zusätzlich die letzten 30 Tage und die letzten sechs Monate.
+- **Bilder zeichnet die App selbst** (`sprites.ts`, `QuizArt.tsx`, Zuordnung in `pictures.ts`), dazu eigene Cover, Künstlerbilder
+  und Badges. Keine Grafiken aus den Spielen: Riot verbietet das in Apps ausdrücklich. Flaggen: Paket `flag-icons` (MIT).
+- **Kein Bild verrät die Antwort:** Cover und Badges sind bis zur Antwort unscharf, Antwortbilder gibt es nur für alle vier.
+- **Bilder zum Teilen** nennen `darkcore.radtrack.live`. Die App selbst (Feedback, Cover, Updates) spricht weiter direkt mit
+  Vercel und GitHub, damit sie nicht von einer fremden Domain abhängt und Feedback nicht über einen weiteren Anbieter läuft.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

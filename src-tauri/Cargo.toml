@@ -1,6 +1,6 @@
 [package]
 name = "darkcore"
-version = "1.16.0"
+version = "1.17.0"
 description = "DARKCORE – Gaming Command Center"
 edition = "2021"
 
