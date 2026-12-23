@@ -19,7 +19,9 @@ const SCENARIO_BUTTONS = [
   ["completed", "Durchgespielt"],
   ["night", "Versteckt: Nacht"],
   ["comeback", "Versteckt: Comeback"],
-  ["all", "Alle 28"],
+  ["christmas", "Versteckt: Weihnachten"],
+  ["newyear", "Versteckt: Silvester"],
+  ["all", "Alle 30"],
   ["idle", "Nur laufen gelassen"],
 ] as const;
 

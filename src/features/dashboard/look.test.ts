@@ -39,6 +39,8 @@ describe("Dashboard-Aussehen", () => {
     expect(parseBackground("file:abc.png")).toEqual({ kind: "file", file: "abc.png" });
     expect(parseBackground("file:..\\..\\x.png")).toEqual({ kind: "none" });
     expect(parseBackground("file:C:/x.png")).toEqual({ kind: "none" });
+    expect(parseBackground("special:christmas")).toEqual({ kind: "special", id: "christmas" });
+    expect(parseBackground("special:anderes")).toEqual({ kind: "none" });
     expect(parseBackground("game:abc")).toEqual({ kind: "none" });
     expect(parseBackground(undefined)).toEqual({ kind: "none" });
   });

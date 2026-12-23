@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { installScrollGuard } from "../../lib/scrollGuard";
 import { DashBackground } from "../../features/dashboard/DashBackground";
+import { SeasonLayer } from "../../features/season/SeasonLayer";
 import { AchievementUnlock } from "../../features/achievements/AchievementUnlock";
 import { CommandPalette } from "../../features/palette/CommandPalette";
 import { useSettings } from "../../lib/store/settings";
@@ -32,6 +33,7 @@ export function AppShell() {
       <div className="dc-shell__body">
         <Sidebar />
         <main className="dc-main" ref={mainRef}>
+          <SeasonLayer />
           {loaded && !connected && (
             <div className="dc-banner">
               {error

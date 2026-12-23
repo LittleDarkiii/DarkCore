@@ -32,7 +32,7 @@
   border-color: var(--dc-border-strong);
 }
 .dc-launcher.is-running {
-  border-color: rgba(224, 68, 68, 0.5);
+  border-color: color-mix(in srgb, var(--dc-accent) 50%, transparent);
 }
 .dc-launcher__head {
   display: flex;

@@ -27,6 +27,7 @@ import { StatisticsPage } from "../features/statistics/StatisticsPage";
 import { useGames } from "../lib/store/games";
 import { useSetting, useSettings } from "../lib/store/settings";
 import { applyTheme } from "../lib/theme";
+import { useSeason, useSeasonClockRunner } from "../features/season/useSeason";
 import { applyFont, DEFAULT_FONT, FONT_SETTING } from "../lib/fonts";
 import { useAchievements } from "../lib/store/achievements";
 import { useTracker } from "../lib/store/tracker";
@@ -64,6 +65,8 @@ export function App() {
   const theme = useSetting("ui.theme", "darkcore");
   const motion = useSetting("ui.motion", "1") !== "0";
   const font = useSetting(FONT_SETTING, DEFAULT_FONT);
+  useSeasonClockRunner();
+  const season = useSeason();
 
   // Minimiert friert DARKCORE die Oberfläche ein (Energiesparmodus). Danach verpasste Änderungen nachladen.
   useEffect(() => {
@@ -77,10 +80,10 @@ export function App() {
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, []);
 
-  // Akzentfarbe, Design und Animationen sofort anwenden (auch bei Änderungen im Customization Studio)
+  // Akzentfarbe, Design, Animationen und Saison-Modus sofort anwenden (auch bei Änderungen im Customization Studio)
   useEffect(() => {
-    applyTheme({ accent, theme, motion });
-  }, [accent, theme, motion]);
+    applyTheme({ accent, theme, motion, season });
+  }, [accent, theme, motion, season]);
 
   // Schriftart (eigene Dateien werden vom Backend geladen; fehlt die Datei, bleibt der Standard)
   useEffect(() => {

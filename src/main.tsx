@@ -3,7 +3,9 @@ import { createRoot } from "react-dom/client";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { App } from "./app/App";
 import { MiniApp } from "./features/mini/MiniApp";
+import { SEASON_PREVIEW_SETTING } from "./features/season/seasons";
 import { isTauri } from "./lib/api";
+import { useSettings } from "./lib/store/settings";
 import "./styles/global.css";
 
 /** Das Mini-Fenster („mini“) nutzt dieselbe Oberfläche, zeigt aber nur den Mini-Modus. */
@@ -15,6 +17,12 @@ function isMiniWindow(): boolean {
   } catch {
     return false;
   }
+}
+
+// Nur beim Entwickeln: Saison-Modus über „?season=christmas“ (auch zusammen mit „?mini“)
+if (import.meta.env.DEV && !isTauri()) {
+  const preview = new URLSearchParams(window.location.search).get("season");
+  if (preview) useSettings.setState((s) => ({ values: { ...s.values, [SEASON_PREVIEW_SETTING]: preview } }));
 }
 
 const root = createRoot(document.getElementById("root")!);

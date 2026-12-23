@@ -70,7 +70,7 @@ export function AchievementUnlock() {
     >
       <span className="dc-unlock__badges">
         {shown.slice(0, 3).map((a) => (
-          <AchievementBadge key={a.id} category={a.category} tier={a.tier} size={52} />
+          <AchievementBadge key={a.id} id={a.id} category={a.category} tier={a.tier} size={52} />
         ))}
       </span>
       <span className="dc-unlock__text" role="status">

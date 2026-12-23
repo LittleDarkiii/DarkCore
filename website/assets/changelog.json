@@ -2,6 +2,30 @@
   "_hinweis": "Änderungen je Version für die Website (Changelog-Seite und „Neu in dieser Version“). Neueste zuerst. Bei jedem Release ergänzen.",
   "versions": [
     {
+      "version": "1.18.0",
+      "date": "2026-12-23",
+      "de": [
+        "Neu: Saison-Modi. DARKCORE schmückt sich zu Weihnachten, Silvester, Ostern und Halloween von selbst, auf allen Seiten und im Mini-Modus",
+        "Weihnachten mit Schneefall und Lichterketten, Silvester mit Feuerwerk in Gold, Ostern mit versteckten Eiern, Halloween mit Kürbissen und Nebel",
+        "Danach verschwindet die Deko automatisch und deine eigene Akzentfarbe ist wieder da",
+        "Weihnachts-Special vom 24. bis 26. Dezember, jedes Jahr wieder: Im Dashboard liegt ein Geschenk für dich",
+        "Dazu ein Weihnachts-Quiz mit 31 Fragen (Modul Quiz) und eine festliche Ausgabe von „Was spiele ich heute?“",
+        "Zwei neue versteckte Erfolge",
+        "Während ein Spiel läuft, stehen die Partikel still",
+        "Abschaltbar unter Einstellungen, Allgemein: „Saison-Modi automatisch“"
+      ],
+      "en": [
+        "New: season themes. DARKCORE decorates itself for Christmas, New Year, Easter and Halloween, on every page and in mini mode",
+        "Christmas with falling snow and fairy lights, New Year with golden fireworks, Easter with hidden eggs, Halloween with pumpkins and fog",
+        "Afterwards the decorations disappear by themselves and your own accent colour is back",
+        "Christmas special from 24 to 26 December, every year: there's a present for you on the dashboard",
+        "Plus a Christmas quiz with 31 questions (Quiz module) and a festive edition of “What should I play today?”",
+        "Two new hidden achievements",
+        "The particles pause while a game is running",
+        "Can be switched off in Settings, General: “Automatic season themes”"
+      ]
+    },
+    {
       "version": "1.17.0",
       "date": "2026-12-23",
       "de": [

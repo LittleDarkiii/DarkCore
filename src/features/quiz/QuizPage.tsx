@@ -1,6 +1,6 @@
 // Quiz: Spiele-Quiz mit festen Fragen und persönliche Quiz aus deinen eigenen Daten.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Blocks, Crosshair, Gamepad2, Headphones, Play, Tent, Trophy, UserRound, type LucideIcon } from "lucide-react";
+import { Blocks, Crosshair, Gamepad2, Headphones, Play, Tent, TreePine, Trophy, UserRound, type LucideIcon } from "lucide-react";
 import { Button, PageHeader, Toggle } from "../../components/ui";
 import { api, coverUrl, isTauri } from "../../lib/api";
 import { errorText } from "../../lib/format";
@@ -8,6 +8,7 @@ import { t, tp } from "../../lib/i18n";
 import { useModuleEnabled } from "../../lib/modules";
 import { useGames } from "../../lib/store/games";
 import { useSetting, useSettings } from "../../lib/store/settings";
+import { useSpecial } from "../season/useSeason";
 import { toast } from "../../lib/store/toasts";
 import type { QuizState } from "../../lib/types";
 import { BANK, questionsOf, type GameQuizId } from "./bank";
@@ -29,7 +30,7 @@ const GAME_QUIZZES: { id: GameQuizId; title: string; icon: LucideIcon; matches: 
 ];
 
 /** Motiv auf der Kachel, wenn es kein eigenes Cover gibt */
-const TILE_ART: Record<QuizId, string> = { minecraft: "b:grass", valorant: "i:Crosshair:r", fortnite: "i:Cloud:b", gaming: "i:Joystick:r", music: "i:Music:p", personal: "i:Trophy:y" };
+const TILE_ART: Record<QuizId, string> = { minecraft: "b:grass", valorant: "i:Crosshair:r", fortnite: "i:Cloud:b", gaming: "i:Joystick:r", christmas: "i:TreePine:g", music: "i:Music:p", personal: "i:Trophy:y" };
 
 interface Running {
   id: QuizId;
@@ -44,7 +45,9 @@ export function QuizPage() {
   const set = useSettings((s) => s.set);
   const [state, setState] = useState<QuizState>({ best: [], seen: {} });
   const [personal, setPersonal] = useState<{ music: Question[]; personal: Question[] } | null>(null);
+  // Eine laufende Runde bleibt offen, auch wenn das Special um Mitternacht endet
   const [running, setRunning] = useState<Running | null>(null);
+  const special = useSpecial();
 
   const reload = useCallback(async () => {
     if (!isTauri()) return;
@@ -169,6 +172,14 @@ export function QuizPage() {
         description={t("Zehn Fragen pro Runde, über Spiele oder über dich selbst.")}
         actions={<Toggle checked={timer} onChange={(v) => void set(TIMER_SETTING, v ? "1" : "0")} label={t("15 Sekunden pro Frage")} />}
       />
+      {special === "christmas" && (
+        <>
+          <h2 className="dc-quiz__heading">{t("Weihnachts-Special")}</h2>
+          <div className="dc-quiz__grid">
+            {tile("christmas", t("Weihnachts-Quiz"), TreePine, t("Fragen rund um Weihnachten und Gaming. Nur bis zum 26. Dezember."), null)}
+          </div>
+        </>
+      )}
       <h2 className="dc-quiz__heading">{t("Über dich")}</h2>
       <div className="dc-quiz__grid">
         {tile("personal", t("Dein Gaming"), UserRound, t("Spielzeit, Sitzungen und Erfolge. Jedes Mal neu aus deinen Daten."), personalMissing)}

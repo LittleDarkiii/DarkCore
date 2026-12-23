@@ -9,7 +9,7 @@ use crate::db::games::{self, GameInput};
 use crate::db::sessions::{self, iso};
 use crate::db::{self, Database};
 use crate::error::{AppError, AppResult};
-use chrono::{DateTime, Duration, Local, NaiveDate, TimeZone, Utc};
+use chrono::{DateTime, Datelike, Duration, Local, NaiveDate, TimeZone, Utc};
 use rusqlite::params;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
@@ -102,6 +102,27 @@ const SCENARIOS: &[Scenario] = &[
         title: "Versteckt: 3 Spiele an einem Tag",
         expected: &["games-3", "hidden-4"],
         build: |b| (0..3).try_for_each(|i| b.play(b.game(&format!("Testspiel {}", i + 1), "steam")?, 1, 12 + 2 * i, 30, None)),
+    },
+    Scenario {
+        id: "christmas",
+        title: "Versteckt: am 25.12. eine halbe Stunde gespielt",
+        expected: &["hidden-5"],
+        build: |b| b.play_at(b.game("Stardew Valley", "steam")?, b.on(12, 25, 15), 30, None),
+    },
+    Scenario {
+        id: "newyear",
+        title: "Versteckt: ins neue Jahr hineingespielt",
+        expected: &["hidden-6"],
+        build: |b| b.play_at(b.game("Rocket League", "epic")?, b.on(12, 31, 23), 90, None),
+    },
+    Scenario {
+        id: "holidays-missed",
+        title: "Am 23.12., 27.12. und 30.12. gespielt",
+        expected: &[],
+        build: |b| {
+            let g = b.game("Stardew Valley", "steam")?;
+            [23, 27, 30].into_iter().try_for_each(|d| b.play_at(g, b.on(12, d, 15), 60, None))
+        },
     },
     Scenario {
         id: "idle",
@@ -208,11 +229,12 @@ const SCENARIOS: &[Scenario] = &[
     },
     Scenario {
         id: "all",
-        title: "Spiele: alles freischalten (28 Erfolge)",
+        title: "Spiele: alles freischalten (30 Erfolge)",
         expected: &[
             "game-10", "game-50", "game-100", "game-250", "total-25", "total-100", "total-500", "total-1000", "games-3", "games-10",
             "games-25", "sessions-10", "sessions-50", "sessions-250", "streak-3", "streak-7", "streak-14", "streak-30", "launchers-2",
             "launchers-3", "launchers-5", "completed-1", "completed-5", "completed-10", "hidden-1", "hidden-2", "hidden-3", "hidden-4",
+            "hidden-5", "hidden-6",
         ],
         build: |b| {
             let sources = ["steam", "epic", "gog", "ubisoft", "ea"];
@@ -231,6 +253,8 @@ const SCENARIOS: &[Scenario] = &[
             }
             b.play(back, 260, 18, 60, None)?;
             b.play(back, 10, 23, 30, None)?;
+            b.play_at(back, b.on(12, 25, 15), 30, None)?;
+            b.play_at(back, b.on(12, 31, 23), 90, None)?;
             others.iter().take(10).try_for_each(|g| games::set_backlog(b.db, *g, Some("completed"), None))
         },
     },
@@ -252,6 +276,12 @@ impl Builder<'_> {
     fn at(&self, days_ago: i64, hour: i64) -> DateTime<Utc> {
         let day = (self.today - Duration::days(days_ago)).and_hms_opt(hour as u32, 0, 0).expect("gültige Stunde");
         Local.from_local_datetime(&day).earliest().map_or_else(|| Utc.from_utc_datetime(&day), |t| t.with_timezone(&Utc))
+    }
+
+    /// Fester Kalendertag im Vorjahr (für die Feiertage), zur vollen Stunde
+    fn on(&self, month: u32, day: u32, hour: i64) -> DateTime<Utc> {
+        let date = NaiveDate::from_ymd_opt(self.today.year() - 1, month, day).expect("gültiges Datum");
+        self.at((self.today - date).num_days(), hour)
     }
 
     fn play(&self, game: i64, days_ago: i64, hour: i64, mins: i64, active_mins: Option<i64>) -> AppResult<()> {
@@ -298,9 +328,9 @@ fn clear(db: &Database) -> AppResult<()> {
 }
 
 /// Szenario auf leerem Stand anwenden. Gibt die IDs der freigeschalteten Erfolge zurück.
-fn apply(db: &Database, s: &Scenario) -> AppResult<Vec<&'static str>> {
+fn apply(db: &Database, s: &Scenario, today: NaiveDate) -> AppResult<Vec<&'static str>> {
     clear(db)?;
-    (s.build)(&Builder { db, today: Local::now().date_naive() })?;
+    (s.build)(&Builder { db, today })?;
     achievements::sync(db)?;
     Ok(achievements::list(db)?.into_iter().filter(|a| a.unlocked_at.is_some()).map(|a| a.id).collect())
 }
@@ -318,11 +348,13 @@ pub struct CheckResult {
 /// Alle Szenarien in einer Datenbank im Arbeitsspeicher durchrechnen – die Demo-Daten bleiben unberührt.
 fn check_all() -> AppResult<Vec<CheckResult>> {
     let db = Database::open_in_memory()?;
+    // Fester Tag: Sonst lägen rund um Weihnachten auch andere Szenarien in den Feiertagen
+    let today = NaiveDate::from_ymd_opt(2026, 6, 15).expect("gültiges Datum");
     let names = |ids: &[&'static str]| ids.iter().map(|id| achievements::name_of(id)).collect();
     SCENARIOS
         .iter()
         .map(|s| {
-            let got = apply(&db, s)?;
+            let got = apply(&db, s, today)?;
             let (mut a, mut e) = (got.clone(), s.expected.to_vec());
             a.sort_unstable();
             e.sort_unstable();
@@ -350,7 +382,7 @@ pub async fn demo_check(app: AppHandle) -> AppResult<Vec<CheckResult>> {
 pub async fn demo_run(app: AppHandle, db: State<'_, Database>, id: String) -> AppResult<Vec<&'static str>> {
     demo_only(&app)?;
     let s = SCENARIOS.iter().find(|s| s.id == id).ok_or_else(|| AppError::NotFound(id))?;
-    let names: Vec<_> = apply(&db, s)?.into_iter().map(achievements::name_of).collect();
+    let names: Vec<_> = apply(&db, s, Local::now().date_naive())?.into_iter().map(achievements::name_of).collect();
     let _ = app.emit(EVENT_CHANGED, &names);
     if !names.is_empty() {
         let _ = app.emit(EVENT_PREVIEW, &names);

@@ -15,8 +15,11 @@ export const LOOK_KEYS = {
   bgEverywhere: "dash.bg.everywhere",
 } as const;
 
+/** Mitgelieferte Hintergrundbilder, die man sich freischaltet (Bilder in wallpapers.ts) */
+export type WallpaperId = "christmas";
+
 export type GreetingMode = "auto" | "custom" | "off";
-export type Background = { kind: "none" } | { kind: "game"; gameId: number } | { kind: "file"; file: string };
+export type Background = { kind: "none" } | { kind: "game"; gameId: number } | { kind: "file"; file: string } | { kind: "special"; id: WallpaperId };
 
 export interface DashboardLook {
   showHero: boolean;
@@ -46,6 +49,7 @@ export function parseBackground(v: string | undefined): Background {
   if (kind === "game" && Number.isInteger(Number(arg)) && Number(arg) > 0) return { kind: "game", gameId: Number(arg) };
   // Nur ein einfacher Dateiname aus dem Cover-Ordner – nie ein Pfad
   if (kind === "file" && arg && !/[\\/:]/.test(arg)) return { kind: "file", file: arg };
+  if (kind === "special" && arg === "christmas") return { kind: "special", id: arg };
   return { kind: "none" };
 }
 

@@ -428,7 +428,7 @@ select.dc-input option {
   height: 24px;
   padding: 0 4px 0 var(--dc-space-2);
   background: var(--dc-accent-soft);
-  border: 1px solid rgba(224, 68, 68, 0.3);
+  border: 1px solid color-mix(in srgb, var(--dc-accent) 30%, transparent);
   border-radius: var(--dc-radius-sm);
   font-size: var(--dc-text-xs);
   font-weight: 600;

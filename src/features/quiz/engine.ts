@@ -8,7 +8,7 @@ export const TIME_LIMIT_SECS = 15;
 export type Pic =
   | { kind: "motif"; spec: string }
   | { kind: "file"; file: string; shape?: "tall" | "round" }
-  | { kind: "badge"; category: AchievementCategory; tier: AchievementTier };
+  | { kind: "badge"; id: string; category: AchievementCategory; tier: AchievementTier };
 
 export interface Question {
   id: string;

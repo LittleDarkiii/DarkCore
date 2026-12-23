@@ -556,6 +556,10 @@
   background-size: cover;
   cursor: pointer;
 }
+.dc-dashlook__covers button.is-wide {
+  grid-column: span 3;
+  aspect-ratio: 16 / 9;
+}
 .dc-dashlook__covers button:hover {
   border-color: var(--dc-border-strong);
 }

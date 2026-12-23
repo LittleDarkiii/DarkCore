@@ -8,7 +8,7 @@ plus drei kleine Vercel-Funktionen in `api/` (`download`, `release`, `feedback`)
   Interne Links immer absolut schreiben (`/impressum`, `/en/privacy`), dann ist der Schrägstrich am Ende egal.
 
 - Farben und Schriften wie in der App (`src/styles/tokens.css`). Die Schriften liegen in `assets/fonts/` und werden **nicht** von Google geladen.
-- Keine Cookies, kein Tracking über Websites hinweg. Skripte: `assets/download.js` (Versionsanzeige), `assets/site.js`
+- Keine Cookies, kein Tracking über Websites hinweg. Skripte: `assets/download.js` (Versionsanzeige), `assets/season.js` (Saison-Deko nach Datum), `assets/site.js`
   (mobiles Menü, Screenshots, „Neu“-Hinweise, Changelog), Vercel Web Analytics und ein kleines Inline-Skript in `index.html` für die Sprachwahl.
 - **Sprachen:** Deutsch (`/`, `/changelog`, `/impressum`, `/datenschutz`) und Englisch (`/en/`, `/en/changelog`, `/en/imprint`, `/en/privacy`).
   Umschalter DE | EN oben rechts. Wer von außen mit nicht-deutscher Browsersprache auf `/` kommt, landet einmalig auf `/en/`;

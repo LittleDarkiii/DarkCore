@@ -3,6 +3,7 @@
 import { LANG, type Lang } from "../../lib/i18n";
 import type { Pic, Question } from "./engine";
 import { PICTURES } from "./pictures";
+import { CHRISTMAS } from "./questions/christmas";
 import { FORTNITE } from "./questions/fortnite";
 import { GAMING } from "./questions/gaming";
 import { MINECRAFT } from "./questions/minecraft";
@@ -21,9 +22,9 @@ export type Row = [
   whyEn: string,
 ];
 
-export type GameQuizId = "minecraft" | "valorant" | "fortnite" | "gaming";
+export type GameQuizId = "minecraft" | "valorant" | "fortnite" | "gaming" | "christmas";
 
-export const BANK: Record<GameQuizId, Row[]> = { minecraft: MINECRAFT, valorant: VALORANT, fortnite: FORTNITE, gaming: GAMING };
+export const BANK: Record<GameQuizId, Row[]> = { minecraft: MINECRAFT, valorant: VALORANT, fortnite: FORTNITE, gaming: GAMING, christmas: CHRISTMAS };
 
 const GROUPS = new Set(["from", "role", "map", "ult"]);
 

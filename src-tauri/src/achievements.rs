@@ -17,7 +17,7 @@ use crate::db::sessions::{iso, parse_iso};
 use crate::db::Database;
 use crate::error::AppResult;
 use crate::i18n::is_en;
-use chrono::{DateTime, Duration, NaiveDate, TimeZone, Timelike, Utc};
+use chrono::{DateTime, Datelike, Duration, NaiveDate, TimeZone, Timelike, Utc};
 use rusqlite::params;
 use serde::Serialize;
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -131,6 +131,8 @@ const CATALOG: &[Def] = &[
     def("hidden-2", C::Hidden, Silver, 5, 0, "Frühaufsteher", "Early Bird"),
     def("hidden-3", C::Hidden, Gold, 1, 0, "Comeback", "Comeback"),
     def("hidden-4", C::Hidden, Gold, 3, 0, "Bunter Abend", "Variety Night"),
+    def("hidden-5", C::Hidden, Gold, 1, 0, "Frohe Weihnachten", "Merry Christmas"),
+    def("hidden-6", C::Hidden, Gold, 1, 0, "Guten Rutsch", "Happy New Year"),
     def("music-total-50", C::MusicTotal, Bronze, 50 * H, 0, "Ohren auf", "Ears Open"),
     def("music-total-250", C::MusicTotal, Silver, 250 * H, 0, "Musikliebhaber", "Music Lover"),
     def("music-total-1000", C::MusicTotal, Gold, 1000 * H, 0, "Soundtrack des Lebens", "Soundtrack of Life"),
@@ -188,6 +190,8 @@ impl Def {
             (C::Hidden, "hidden-1") => tr!("An 5 Tagen zwischen 0 und 4 Uhr losgespielt", "Started playing between midnight and 4 am on 5 days").into(),
             (C::Hidden, "hidden-2") => tr!("An 5 Tagen zwischen 5 und 8 Uhr losgespielt", "Started playing between 5 and 8 am on 5 days").into(),
             (C::Hidden, "hidden-3") => tr!("Nach mindestens 90 Tagen Pause zu einem Spiel zurückgekehrt", "Returned to a game after a break of at least 90 days").into(),
+            (C::Hidden, "hidden-5") => tr!("An Weihnachten gespielt (24. bis 26. Dezember, ab 15 Minuten)", "Played at Christmas (24 to 26 December, 15 minutes or more)").into(),
+            (C::Hidden, "hidden-6") => tr!("Zum Jahreswechsel gespielt (31. Dezember oder 1. Januar, ab 15 Minuten)", "Played at the turn of the year (31 December or 1 January, 15 minutes or more)").into(),
             (C::Hidden, "music-hidden-1") => tr!("Denselben Song 10-mal an einem Tag gehört", "Listened to the same song 10 times in one day").into(),
             (C::Hidden, "music-hidden-2") => {
                 tr!("An 5 Tagen zwischen 0 und 4 Uhr Musik gehört (je ab 15 Minuten)", "Listened to music between midnight and 4 am on 5 days (15 minutes or more each)").into()
@@ -239,6 +243,8 @@ struct GameState {
     /// Laufende (zusammengefasste) Sitzung
     session_secs: i64,
     session_start: Option<DateTime<Utc>>,
+    /// Davon innerhalb der Feiertage (siehe HOLIDAYS)
+    session_holiday: [i64; HOLIDAYS.len()],
     /// Ende der letzten Sitzung, die lang genug war (für „Comeback“)
     before: Option<DateTime<Utc>>,
     played: bool,
@@ -257,6 +263,27 @@ struct Totals {
     early: HashSet<NaiveDate>,
     comeback: i64,
     variety: i64,
+    /// Wann an den Feiertagen genug gespielt war (siehe HOLIDAYS)
+    holiday_at: [Option<DateTime<Utc>>; HOLIDAYS.len()],
+}
+
+/// Erfolge, die es nur an bestimmten Tagen gibt: Kennung, erster Tag (Monat, Tag), Anzahl Tage.
+/// Dieselben Tage stehen für die Oberfläche in src/features/season/seasons.ts.
+const HOLIDAYS: [(&str, u32, u32, i64); 2] = [("hidden-5", 12, 24, 3), ("hidden-6", 12, 31, 2)];
+
+/// Wie viel von `from` bis `to` in den Feiertagen liegt (Ortszeit), und wann dieser Teil endet.
+fn holiday_overlap<Tz: TimeZone>(from: DateTime<Utc>, to: DateTime<Utc>, (_, month, day, days): (&str, u32, u32, i64), tz: &Tz) -> Option<(i64, DateTime<Utc>)> {
+    let midnight = |d: NaiveDate| tz.from_local_datetime(&d.and_hms_opt(0, 0, 0)?).earliest().map(|t| t.with_timezone(&Utc));
+    let year = from.with_timezone(tz).year();
+    // Vorjahr: Silvester reicht über den Jahreswechsel
+    [year - 1, year].into_iter().find_map(|y| {
+        let first = NaiveDate::from_ymd_opt(y, month, day)?;
+        let (start, end) = (midnight(first)?, midnight(first + Duration::days(days))?);
+        let last = to.min(end);
+        let secs = (last - from.max(start)).num_seconds();
+        // Eine Sekunde vor Mitternacht, damit das Datum im Verlauf noch zum Feiertag gehört
+        (secs > 0).then(|| (secs, last.min(end - Duration::seconds(1))))
+    })
 }
 
 impl Totals {
@@ -272,9 +299,14 @@ impl Totals {
             (_, "hidden-2") => self.early.len() as i64,
             (_, "hidden-3") => self.comeback,
             (_, "hidden-4") => self.variety,
+            (C::Hidden, id) => i64::from(self.holiday(id).is_some()),
             _ => 0,
         };
         (v, if d.days > 0 { self.days.len() as i64 } else { 0 })
+    }
+
+    fn holiday(&self, id: &str) -> Option<DateTime<Utc>> {
+        HOLIDAYS.iter().position(|h| h.0 == id).and_then(|i| self.holiday_at[i])
     }
 }
 
@@ -338,6 +370,7 @@ fn compute<Tz: TimeZone>(plays: &[Play], completed: &[(i64, DateTime<Utc>)], tz:
                 g.before = g.cursor;
             }
             g.session_secs = 0;
+            g.session_holiday = Default::default();
             g.session_start = Some(p.start);
         }
         g.cursor = Some(end);
@@ -356,6 +389,14 @@ fn compute<Tz: TimeZone>(plays: &[Play], completed: &[(i64, DateTime<Utc>)], tz:
         *dt += total_credit;
         t.secs += total_credit;
 
+        for (i, h) in HOLIDAYS.into_iter().enumerate() {
+            if let Some((secs, at)) = holiday_overlap(from, end, h, tz) {
+                g.session_holiday[i] += secs.min(raw);
+                if g.session_holiday[i] >= MIN_SESSION {
+                    t.holiday_at[i].get_or_insert(at);
+                }
+            }
+        }
         if *dg >= MIN_SESSION {
             g.days.insert(day);
         }
@@ -405,7 +446,7 @@ fn compute<Tz: TimeZone>(plays: &[Play], completed: &[(i64, DateTime<Utc>)], tz:
                 (v, n, None)
             };
             if value >= d.target && days >= d.days {
-                unlocked.insert(d.id, (end, game));
+                unlocked.insert(d.id, (t.holiday(d.id).unwrap_or(end), game));
             }
         }
     }
@@ -860,7 +901,7 @@ mod tests {
     #[test]
     fn ids_are_unique() {
         let ids: HashSet<_> = CATALOG.iter().map(|d| d.id).collect();
-        assert_eq!((ids.len(), CATALOG.len()), (52, 52));
+        assert_eq!((ids.len(), CATALOG.len()), (54, 54));
         assert_eq!(CATALOG.iter().filter(|d| d.group() == Group::Music).count(), 24);
     }
 
@@ -935,6 +976,34 @@ mod tests {
         assert!(state(&back[..1], "hidden-3").at.is_none());
         let variety: Vec<Play> = (0..3).map(|i| play(i, t("2026-01-01T12:00:00Z") + Duration::hours(i), 30)).collect();
         assert!(state(&variety, "hidden-4").at.is_some());
+    }
+
+    #[test]
+    fn holidays_count_only_in_their_days() {
+        let at = |start: &str, mins: i64, id: &str| state(&[play(1, t(start), mins)], id).at;
+        let xmas = |start, mins| at(start, mins, "hidden-5");
+        assert_eq!(xmas("2026-12-24T00:00:00Z", 20), Some(t("2026-12-24T00:20:00Z")));
+        assert_eq!(xmas("2027-12-26T20:00:00Z", 20), Some(t("2027-12-26T20:20:00Z"))); // jedes Jahr
+        assert_eq!(xmas("2026-12-24T10:00:00Z", 14), None);
+        assert_eq!(xmas("2026-12-23T20:00:00Z", 60), None);
+        assert_eq!(xmas("2026-12-27T00:00:00Z", 60), None);
+        // Über Mitternacht zählt nur der Teil am Feiertag, das Datum bleibt im Zeitraum
+        assert_eq!(xmas("2026-12-23T23:00:00Z", 70), None);
+        assert_eq!(xmas("2026-12-23T23:00:00Z", 80), Some(t("2026-12-24T00:20:00Z")));
+        assert_eq!(xmas("2026-12-26T23:30:00Z", 120), Some(t("2026-12-26T23:59:59Z")));
+
+        let eve = |start, mins| at(start, mins, "hidden-6");
+        assert_eq!(eve("2026-12-31T23:50:00Z", 20), Some(t("2027-01-01T00:10:00Z")));
+        assert!(eve("2027-01-01T20:00:00Z", 20).is_some());
+        assert_eq!(eve("2027-01-02T00:00:00Z", 60), None);
+        assert_eq!(eve("2026-12-30T20:00:00Z", 60), None);
+        assert_eq!(xmas("2026-12-31T20:00:00Z", 60), None);
+
+        // Nur laufen gelassen zählt nicht, ein Neustart unterbricht nicht
+        let idle = [Play { active: Some(300), ..play(1, t("2026-12-25T10:00:00Z"), 300) }];
+        assert_eq!(state(&idle, "hidden-5").at, None);
+        let restart = [play(1, t("2026-12-25T10:00:00Z"), 10), play(1, t("2026-12-25T10:12:00Z"), 10)];
+        assert!(state(&restart, "hidden-5").at.is_some());
     }
 
     #[test]

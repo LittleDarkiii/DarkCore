@@ -2,6 +2,7 @@ import { NavLink } from "react-router-dom";
 import { ChevronsLeft, ChevronsRight } from "lucide-react";
 import { availableNavItems, HIDDEN_SETTING, NAV_GROUPS, parseHidden } from "../../app/navigation";
 import { useSetting, useSettings } from "../../lib/store/settings";
+import { SeasonCorner } from "../../features/season/SeasonDeco";
 import { t } from "../../lib/i18n";
 
 export function Sidebar() {
@@ -40,6 +41,7 @@ export function Sidebar() {
       >
         {collapsed ? <ChevronsRight /> : <ChevronsLeft />}
         <span className="dc-navitem__label">{t("Einklappen")}</span>
+        {!collapsed && <SeasonCorner />}
       </button>
     </nav>
   );

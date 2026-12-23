@@ -32,6 +32,7 @@ import {
 import "../statistics/statistics.css";
 
 const DemoPanel = lazy(() => import("./DemoPanel"));
+const SeasonDemo = lazy(() => import("../season/SeasonDemo"));
 
 export function AchievementsPage() {
   const list = useAchievements((s) => s.list);
@@ -86,6 +87,7 @@ export function AchievementsPage() {
       />
       {demo && (
         <Suspense fallback={null}>
+          <SeasonDemo />
           <DemoPanel />
         </Suspense>
       )}
@@ -140,7 +142,7 @@ function Content({ group, list, onOpen }: { group: AchievementGroup; list: Achie
           <div className="dc-ach__next">
             {next.map((a) => (
               <button key={a.id} onClick={() => onOpen(a.id)}>
-                <AchievementBadge category={a.category} tier={a.tier} size={44} />
+                <AchievementBadge id={a.id} category={a.category} tier={a.tier} size={44} />
                 <span>
                   <b>{a.name}</b>
                   <small>{remaining(a)}</small>
@@ -163,7 +165,7 @@ function Content({ group, list, onOpen }: { group: AchievementGroup; list: Achie
                 .filter((a) => a.category === c)
                 .map((a) => (
                   <button key={a.id} className={a.unlockedAt ? "dc-ach__item is-unlocked" : "dc-ach__item"} disabled={!a.name} onClick={() => onOpen(a.id)}>
-                    <AchievementBadge category={a.category} tier={a.tier} locked={!a.unlockedAt} />
+                    <AchievementBadge id={a.id} category={a.category} tier={a.tier} locked={!a.unlockedAt} />
                     <b>{a.name ?? "???"}</b>
                     <small>{a.unlockedAt ? formatDate(a.unlockedAt) : a.name ? `${a.percent} %` : t("Versteckt")}</small>
                   </button>
@@ -179,7 +181,7 @@ function Content({ group, list, onOpen }: { group: AchievementGroup; list: Achie
             {done.map((a) => (
               <li key={a.id}>
                 <button onClick={() => onOpen(a.id)}>
-                  <AchievementBadge category={a.category} tier={a.tier} size={32} />
+                  <AchievementBadge id={a.id} category={a.category} tier={a.tier} size={32} />
                   <span>
                     <b>{a.name}</b>
                     <small>{a.description}</small>
@@ -235,7 +237,7 @@ function Detail({ a, onClose }: { a: Achievement; onClose: () => void }) {
     <Modal open title={a.name ?? "???"} onClose={onClose} width={460}>
       <div className="dc-ach__detail">
         <span className="dc-ach__detailbadge">
-          <AchievementBadge category={a.category} tier={a.tier} locked={!done} size={96} />
+          <AchievementBadge id={a.id} category={a.category} tier={a.tier} locked={!done} size={96} />
           {a.art && <AlbumArt file={a.art} size={64} />}
         </span>
         <span className="dc-ach__tier">{TIER_LABEL[a.tier]}</span>

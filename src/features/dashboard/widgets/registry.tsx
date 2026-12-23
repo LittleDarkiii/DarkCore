@@ -2,7 +2,7 @@
 // Das Layout (welche Widgets, Reihenfolge, Breite) wird separat gespeichert – siehe layout.ts.
 // Das Customization Studio nutzt dieses Register zum Verschieben, Ein-/Ausblenden und für die Größe.
 import type { ComponentType, ReactNode } from "react";
-import { Award, Clock, Cpu, ThumbsUp, Target, Dices, FolderKanban, Gamepad2, HardDrive, NotebookPen, Radar, Star, Timer, Trophy, Zap, Link2, Workflow } from "lucide-react";
+import { Award, Clock, Cpu, ThumbsUp, Target, Dices, FolderKanban, Gamepad2, HardDrive, NotebookPen, Radar, Star, Timer, Trophy, Zap, Link2, Workflow, TreePine } from "lucide-react";
 import { RandomGameWidget } from "./RandomGameWidget";
 import { StorageWidget } from "./StorageWidget";
 import { TopGamesWidget } from "./TopGamesWidget";
@@ -20,6 +20,7 @@ import { AchievementsWidget } from "./AchievementsWidget";
 import { PartnerWidget } from "../../games/PartnerCard";
 import { partnersForLibrary } from "../../games/partners";
 import type { Game } from "../../../lib/types";
+import type { SeasonId } from "../../season/seasons";
 import { GoalsWidget } from "./GoalsWidget";
 import { QuickAccessWidget } from "./QuickAccessWidget";
 import { RecentGamesWidget } from "./RecentGamesWidget";
@@ -70,6 +71,8 @@ export interface WidgetDefinition {
   title: string;
   description: string;
   icon: ReactNode;
+  /** Anderer Titel und Symbol, solange ein Special läuft (Aussehen in season.css über data-festive) */
+  festive?: Partial<Record<SeasonId, { title: string; icon: ReactNode }>>;
   defaultSpan: WidgetSpan;
   allowedSpans: WidgetSpan[];
   /** Neu hinzugekommene Widgets sind standardmäßig ausgeblendet, damit sich das Dashboard nicht ungefragt ändert. */
@@ -223,6 +226,7 @@ export const WIDGETS: WidgetDefinition[] = [
   {
     id: "random-game",
     title: t("Was spiele ich heute?"),
+    festive: { christmas: { title: t("Was spiele ich an Weihnachten?"), icon: <TreePine /> } },
     description: t("Ein zufälliger Spielvorschlag aus deiner Bibliothek"),
     icon: <Dices />,
     defaultSpan: 4,

@@ -7,6 +7,7 @@ import { coverUrl } from "../../lib/api";
 import { useGames } from "../../lib/store/games";
 import { useSettings } from "../../lib/store/settings";
 import { readLook } from "./look";
+import { WALLPAPERS } from "./wallpapers";
 import "./dashboard.css";
 
 export function DashBackground() {
@@ -17,13 +18,14 @@ export function DashBackground() {
 
   const bg = look.background;
   const wanted = look.everywhere || onDashboard;
-  const cover = bg.kind === "file" ? bg.file : bg.kind === "game" ? (games.find((g) => g.id === bg.gameId)?.coverPath ?? null) : null;
-  const file = wanted ? cover : null;
+  const cover = bg.kind === "file" ? bg.file : bg.kind === "game" ? games.find((g) => g.id === bg.gameId)?.coverPath : null;
+  const image = bg.kind === "special" ? WALLPAPERS[bg.id] : cover ? coverUrl(cover) : null;
+  const url = wanted ? image : null;
 
   // Platz ganz oben im Scrollbereich (.dc-main) anlegen – nur solange ein Bild gewählt ist
   useEffect(() => {
     const main = document.querySelector<HTMLElement>(".dc-main");
-    if (!main || !file) return;
+    if (!main || !url) return;
     const el = document.createElement("div");
     el.className = "dc-dashbg-host";
     main.prepend(el);
@@ -34,15 +36,15 @@ export function DashBackground() {
       el.remove();
       setHost(null);
     };
-  }, [file]);
+  }, [url]);
 
-  if (!host || !file) return null;
+  if (!host || !url) return null;
   return createPortal(
     <div className="dc-dashbg" aria-hidden>
       <div
         className="dc-dashbg__img"
         style={{
-          backgroundImage: `url("${coverUrl(file)}")`,
+          backgroundImage: `url("${url}")`,
           filter: look.blur ? `blur(${look.blur}px)` : undefined,
           transform: look.blur ? "scale(1.06)" : undefined,
         }}

@@ -50,6 +50,13 @@ export const TIER_COLORS: Record<AchievementTier, [string, string]> = {
   core: ["#ff5555", "#8c1616"],
 };
 
+/** Erfolge mit eigenen Farben (hell, dunkel) statt der Stufe */
+const OWN_COLORS: Record<string, [string, string]> = {
+  "hidden-5": ["#e04848", "#1c6b43"],
+  "hidden-6": ["#f0c95a", "#3b2a78"],
+};
+export const badgeColors = (a: { id: string; tier: AchievementTier }) => OWN_COLORS[a.id] ?? TIER_COLORS[a.tier];
+
 const TIME: AchievementCategory[] = ["game", "total", "musicTotal", "artist", "album", "musicGaming"];
 const isTime = (a: Pick<Achievement, "category">) => TIME.includes(a.category);
 

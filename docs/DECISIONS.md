@@ -696,6 +696,34 @@ Monate ab der ersten Musik (`music_stats.monthly`). Das Säulendiagramm kürzt B
 - **Bilder zum Teilen** nennen `darkcore.radtrack.live`. Die App selbst (Feedback, Cover, Updates) spricht weiter direkt mit
   Vercel und GitHub, damit sie nicht von einer fremden Domain abhängt und Feedback nicht über einen weiteren Anbieter läuft.
 
+### D-090 · Saison-Modi (1.18.0)
+- **Ein Verzeichnis für alle Modi** (`features/season/seasons.ts`): Zeitraum, drei Farben, Partikel-Art, Abdunkelung. Ein
+  weiterer Modus (z. B. Sommer) ist ein neuer Eintrag. Eigene Deko in `SeasonDeco.tsx` ist freiwillig, ohne sie bekommen
+  Karten den Farbverlauf des Modus.
+- **Zeiträume in Ortszeit, Ende ausschließlich:** Weihnachten 1.–26.12., Silvester 31.12.–1.1., Karfreitag bis Ostermontag
+  (Meeus/Jones/Butcher), Halloween 30.10.–1.11. Geprüft wird beim Start, um Mitternacht, jede Minute und wenn das Fenster
+  wieder sichtbar wird (Ruhezustand, eingefrorene Oberfläche).
+- **Überlagert nur die Anzeige:** `applyTheme` ersetzt die Akzentfarbe zur Laufzeit, `ui.accent` bleibt unberührt.
+- **Leistung:** eine Leinwand je Fenster hinter dem Inhalt, höchstens rund 30 Bilder/s. Steht still, wenn ein Spiel läuft, das
+  Fenster verborgen ist oder Animationen aus sind; Feuerwerk verschwindet im Spiel ganz, statt mitten im Knall einzufrieren. Kein Unschärfe-Filter hinter bewegten Partikeln.
+- **Vorschau nur in der Demo** (`season.preview`, Karte auf der Seite „Erfolge“). Die echte App ignoriert den Wert.
+- **Website:** gleiche Zeiträume in `website/assets/season.js`, nach dem Datum des Besuchers, ohne Speichern oder Senden.
+  Eigene Fassung, weil die Website keinen Build-Schritt hat; `dev/season.test.js` vergleicht beide Kalender Tag für Tag bis
+  2060. `season.css` wird nur während eines Modus geladen, auf Handys gibt es deutlich weniger Partikel.
+
+### D-091 · Weihnachts-Special (1.18.0)
+- **Zeitraum im Saison-Verzeichnis:** `special` am Eintrag Weihnachten (24. bis einschließlich 26.12., jedes Jahr). Oberfläche
+  fragt nur `useSpecial()`. Hängt am Schalter „Saison-Modi automatisch“: aus heißt auch keine Box, kein Quiz, kein Roulette.
+- **Versteckte Erfolge** `hidden-5` (24.–26.12.) und `hidden-6` (31.12./1.1.) rechnet Rust aus den Sitzungen, unabhängig vom
+  Schalter. Es zählt nur der Teil einer Sitzung innerhalb des Zeitraums, ab 15 Minuten. Die Kennungen sind neutral, weil die
+  Oberfläche sie auch gesperrt sieht. Eigenes Symbol und eigene Farben in `AchievementBadge.tsx`.
+- **Geschenkbox:** ein Wert `gift.christmas` = Jahr des letzten Öffnens. Jedes Jahr liegt eine neue Box da, das Hintergrundbild
+  bleibt ab dem ersten Öffnen freigeschaltet. Es wird nie ungefragt gesetzt, sonst ginge ein eigenes Bild verloren.
+- **Hintergrundbild** „Winternacht“: selbst gezeichnetes SVG, `dash.bg = special:christmas`.
+- **Quiz** `christmas`: 31 Fragen im normalen Katalog, die Kachel erscheint nur im Zeitraum. Eine laufende Runde bleibt offen.
+- **Vorschau** nur in der Demo (`season.preview = christmas-special`), dazu Prüfszenarien. „Alles prüfen“ rechnet mit einem
+  festen Tag, sonst lägen Ende Dezember auch andere Szenarien in den Feiertagen.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

@@ -15,7 +15,7 @@
   display: grid;
   place-items: center;
   background:
-    linear-gradient(160deg, transparent 55%, rgba(224, 68, 68, 0.22)),
+    linear-gradient(160deg, transparent 55%, color-mix(in srgb, var(--dc-accent) 22%, transparent)),
     repeating-linear-gradient(135deg, transparent 0 12px, rgba(255, 255, 255, 0.025) 12px 13px),
     var(--dc-bg-elevated);
 }

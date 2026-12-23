@@ -21,7 +21,7 @@ export function AchievementsWidget() {
         <span className="dc-achwidget__row">
           {shown.map((a) => (
             <span key={a.id} title={a.description ?? undefined}>
-              <AchievementBadge category={a.category} tier={a.tier} size={48} />
+              <AchievementBadge id={a.id} category={a.category} tier={a.tier} size={48} />
               <small>{a.name}</small>
             </span>
           ))}

@@ -1,0 +1,354 @@
+/* Saison-Modi: Partikel-Ebene, Kartenkanten und Deko.
+   Farben kommen aus dem Verzeichnis (seasons.ts) als --dc-season-1 bis -3, der Modus steht als data-season an <html>. */
+
+/* ── Ebene hinter dem Seiteninhalt ───────────────────── */
+.dc-season-host {
+  position: sticky;
+  top: 0;
+  z-index: 0;
+  height: 0;
+}
+.dc-season {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(100vh - var(--dc-titlebar-h));
+  overflow: hidden;
+  pointer-events: none;
+}
+.dc-season__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+html[data-season] .dc-main > .dc-page,
+html[data-season] .dc-main > .dc-banner {
+  position: relative;
+  z-index: 1;
+}
+/* Hinweisleisten sind halb durchsichtig – ohne eigenen Grund liefe die Girlande durch den Text */
+html[data-season] .dc-main > .dc-banner {
+  background: linear-gradient(var(--dc-accent-soft), var(--dc-accent-soft)), var(--dc-bg-primary);
+}
+/* Mit eigenem Hintergrundbild sind Karten durchscheinend und unscharf. Hinter bewegten Partikeln müsste die
+   Unschärfe 30-mal pro Sekunde neu berechnet werden – deshalb währenddessen ohne, dafür etwas deckender. */
+html[data-season] .dc-main.has-dashbg :is(.dc-hero, .dc-card, .dc-tile, .dc-prj-card, .dc-prj-row, .dc-prj-hero, .dc-gamecard__info, .dc-music-hl, .dc-nowplaying) {
+  background: color-mix(in srgb, var(--dc-bg-card) 90%, transparent);
+  backdrop-filter: none;
+}
+/* Mini-Modus: füllt das Fenster hinter den Werten, ohne dessen Höhe zu ändern */
+.dc-mini:has(> .dc-season) {
+  isolation: isolate;
+}
+.dc-season.is-mini {
+  z-index: -1;
+  height: 100%;
+}
+html[data-season] .dc-mini::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--dc-season-edge);
+  pointer-events: none;
+}
+
+/* ── Kante an allen Karten ───────────────────────────── */
+html[data-season] {
+  --dc-season-edge: linear-gradient(90deg, var(--dc-season-1), var(--dc-season-2) 50%, var(--dc-season-3));
+}
+html[data-season] :where(.dc-tile, .dc-launcher, .dc-prj-card, .dc-quiztile, .dc-cmd-card) {
+  position: relative;
+}
+html[data-season] :is(.dc-card, .dc-tile, .dc-launcher, .dc-prj-card, .dc-quiztile, .dc-cmd-card, .dc-gamecard__media)::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: -1px;
+  left: 10px;
+  right: 10px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--dc-season-edge);
+  opacity: 0.75;
+  pointer-events: none;
+}
+html[data-season] .dc-main {
+  background:
+    radial-gradient(1100px 420px at 100% -10%, color-mix(in srgb, var(--dc-season-1) 9%, transparent), transparent 70%),
+    radial-gradient(1000px 480px at 0% 110%, color-mix(in srgb, var(--dc-season-2) 9%, transparent), transparent 70%),
+    var(--dc-bg-primary);
+}
+
+/* Weihnachten: Lichterkette statt Linie */
+html[data-season="christmas"] :is(.dc-card, .dc-tile, .dc-launcher, .dc-prj-card, .dc-quiztile, .dc-cmd-card, .dc-gamecard__media)::before {
+  top: -4px;
+  left: 6px;
+  right: 6px;
+  height: 11px;
+  border-radius: 0;
+  opacity: 0.95;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='112' height='11'%3E%3Cpath d='M0 3q14 4 28 0t28 0 28 0 28 0' fill='none' stroke='%23465a4c'/%3E%3Cg%3E%3Cellipse cx='14' cy='7' rx='2.2' ry='3' fill='%23f05252'/%3E%3Cellipse cx='42' cy='4.5' rx='2.2' ry='3' fill='%23f2c14e'/%3E%3Cellipse cx='70' cy='7' rx='2.2' ry='3' fill='%232fb872'/%3E%3Cellipse cx='98' cy='4.5' rx='2.2' ry='3' fill='%23f2c14e'/%3E%3C/g%3E%3C/svg%3E")
+    repeat-x 0 0;
+}
+/* Diese Karten schneiden Überstehendes ab, dort hängt die Kette innen */
+html[data-season="christmas"] :is(.dc-quiztile, .dc-gamecard__media)::before {
+  top: 0;
+}
+
+/* Ostern: hier und da lugt ein Ei hinter einer Karte hervor */
+html[data-season="easter"] :is(.dc-card, .dc-launcher, .dc-cmd-card, .dc-prj-card):nth-child(4n + 2)::after {
+  content: "";
+  position: absolute;
+  top: -15px;
+  right: 26px;
+  width: 15px;
+  height: 14px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 1c6 0 10 10 10 17v4H2v-4C2 11 6 1 12 1z' fill='%23a5ddc0'/%3E%3Cpath d='M3 14l3 3 3-3 3 3 3-3 3 3 3-3v3l-3 3-3-3-3 3-3-3-3 3-3-3z' fill='%23f2a7c3'/%3E%3Ccircle cx='9' cy='8' r='1.4' fill='%23fff6d6'/%3E%3Ccircle cx='15' cy='8' r='1.4' fill='%23fff6d6'/%3E%3C/svg%3E")
+    center bottom / 100% auto no-repeat;
+  pointer-events: none;
+}
+
+/* ── Feste Deko ──────────────────────────────────────── */
+.dc-season-badge {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+.dc-season-badge svg {
+  width: 100%;
+  height: 100%;
+}
+.dc-season-corner {
+  margin-left: auto;
+  height: 34px;
+  pointer-events: none;
+}
+.dc-sidebar__toggle .dc-season-corner svg {
+  width: auto;
+  height: 100%;
+}
+
+/* Girlande am oberen Seitenrand: eine Lage Kabel, zwei Lagen Lichter, die sich abwechseln */
+.dc-season-garland {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 28px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='28'%3E%3Cpath d='M0 1q60 30 120 0t120 0' fill='none' stroke='none'/%3E%3Cpath d='M0 0q60 28 120 0q60 28 120 0' fill='none' stroke='%233c5244' stroke-width='1.5'/%3E%3C/svg%3E")
+    repeat-x;
+}
+.dc-season-garland.is-a {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='28'%3E%3Cg fill='%23f05252'%3E%3Ccircle cx='30' cy='14' r='7' opacity='.18'/%3E%3Cellipse cx='30' cy='14' rx='3' ry='4'/%3E%3C/g%3E%3Cg fill='%23f2c14e'%3E%3Ccircle cx='90' cy='14' r='7' opacity='.18'/%3E%3Cellipse cx='90' cy='14' rx='3' ry='4'/%3E%3C/g%3E%3Cg fill='%232fb872'%3E%3Ccircle cx='180' cy='18' r='7' opacity='.18'/%3E%3Cellipse cx='180' cy='18' rx='3' ry='4'/%3E%3C/g%3E%3C/svg%3E");
+  animation: dc-season-twinkle 3.6s ease-in-out infinite alternate;
+}
+.dc-season-garland.is-b {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='28'%3E%3Cg fill='%232fb872'%3E%3Ccircle cx='60' cy='18' r='7' opacity='.18'/%3E%3Cellipse cx='60' cy='18' rx='3' ry='4'/%3E%3C/g%3E%3Cg fill='%23f05252'%3E%3Ccircle cx='150' cy='14' r='7' opacity='.18'/%3E%3Cellipse cx='150' cy='14' rx='3' ry='4'/%3E%3C/g%3E%3Cg fill='%23f2c14e'%3E%3Ccircle cx='210' cy='14' r='7' opacity='.18'/%3E%3Cellipse cx='210' cy='14' rx='3' ry='4'/%3E%3C/g%3E%3C/svg%3E");
+  animation: dc-season-twinkle 3.6s ease-in-out -3.6s infinite alternate-reverse;
+}
+.dc-season.is-still .dc-season-garland {
+  animation-play-state: paused;
+}
+@keyframes dc-season-twinkle {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.35;
+  }
+}
+.dc-season-snowdrift {
+  position: absolute;
+  inset: auto 0 0;
+  height: 26px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 26' preserveAspectRatio='none'%3E%3Cpath d='M0 14q80-16 170-4t180-2 130 2 120 4v12H0z' fill='%23dfe9f5' opacity='.12'/%3E%3Cpath d='M0 20q110-12 220-3t200-3 180 6v6H0z' fill='%23eef4fb' opacity='.2'/%3E%3C/svg%3E")
+    0 100% / 600px 26px repeat-x;
+}
+.dc-season-peek {
+  position: absolute;
+  width: 26px;
+}
+.dc-season-peek.is-left {
+  left: -9px;
+  top: 34%;
+  transform: rotate(24deg);
+}
+.dc-season-peek.is-right {
+  right: 3px;
+  top: 62%;
+  width: 22px;
+  transform: rotate(-14deg);
+}
+.dc-season-peek.is-bottom {
+  right: 22%;
+  bottom: -9px;
+}
+.dc-season-web {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 130px;
+  color: #a99bc4;
+  opacity: 0.4;
+}
+.dc-season-bats {
+  position: absolute;
+  top: 34px;
+  right: 16%;
+  width: 210px;
+  color: var(--dc-season-2);
+  opacity: 0.45;
+}
+
+/* ── Weihnachts-Special: Geschenkbox im Dashboard ────── */
+.dc-gift {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--dc-space-5);
+  width: 100%;
+  margin-bottom: var(--dc-space-5);
+  padding: var(--dc-space-4) var(--dc-space-5);
+  border: 1px solid color-mix(in srgb, #f2c14e 45%, var(--dc-border));
+  border-radius: var(--dc-radius-md);
+  background:
+    radial-gradient(420px 200px at 70px 50%, rgb(242 193 78 / 0.16), transparent 70%),
+    linear-gradient(100deg, rgb(201 58 58 / 0.2), rgb(47 184 114 / 0.14)),
+    var(--dc-bg-card);
+  color: var(--dc-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dc-dur) var(--dc-ease);
+}
+.dc-gift:hover:not(:disabled) {
+  border-color: #f2c14e;
+}
+.dc-gift__box {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  overflow: visible;
+}
+.dc-gift:not(.is-open) .dc-gift__box {
+  animation: dc-gift-shake 0.9s ease-in-out 1.2s 2;
+  transform-origin: 50% 90%;
+}
+.dc-gift.is-open {
+  padding-block: var(--dc-space-3);
+}
+.dc-gift.is-open .dc-gift__box {
+  width: 72px;
+  height: 72px;
+}
+.dc-gift__lid {
+  transform-origin: 104px 56px;
+  transition: transform 0.6s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.dc-gift.is-open .dc-gift__lid {
+  transform: translate(8px, -6px) rotate(28deg);
+}
+.dc-gift__shine {
+  opacity: 0;
+  transition: opacity 0.5s ease 0.15s;
+}
+.dc-gift.is-open .dc-gift__shine {
+  opacity: 1;
+}
+@keyframes dc-gift-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20%,
+  60% {
+    transform: rotate(-4deg);
+  }
+  40%,
+  80% {
+    transform: rotate(4deg);
+  }
+}
+.dc-gift__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.dc-gift__text b {
+  font-family: var(--dc-font-display);
+  font-size: var(--dc-text-lg);
+}
+.dc-gift__text span {
+  font-size: var(--dc-text-sm);
+  color: var(--dc-text-secondary);
+}
+.dc-gift__letter {
+  line-height: 1.6;
+}
+.dc-gift__letter p {
+  margin: 0 0 var(--dc-space-3);
+}
+.dc-gift__sign {
+  font-family: var(--dc-font-display);
+  font-size: var(--dc-text-lg);
+}
+.dc-gift__sign small {
+  display: block;
+  font-family: var(--dc-font-ui);
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-secondary);
+}
+.dc-gift__letter figure {
+  margin: var(--dc-space-4) 0 0;
+  overflow: hidden;
+  border: 1px solid var(--dc-border);
+  border-radius: var(--dc-radius-sm);
+}
+.dc-gift__letter img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+}
+.dc-gift__letter figcaption {
+  padding: var(--dc-space-3) var(--dc-space-4);
+  font-size: var(--dc-text-sm);
+  color: var(--dc-text-secondary);
+}
+.dc-gift__letter figcaption b {
+  display: block;
+  color: var(--dc-text-primary);
+}
+
+/* ── Weihnachts-Special: „Was spiele ich an Weihnachten?“ ─ */
+html .dc-main .dc-page .dc-widget[data-festive="christmas"] > .dc-card {
+  border-color: color-mix(in srgb, #f2c14e 40%, var(--dc-border));
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' fill='none' stroke='%23fff' stroke-opacity='.09' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M22 10v24M11.600 16l20.800 12M32.400 16l-20.800 12M66 55v20M57.300 60l17.400 10M74.700 60l-17.400 10'/%3E%3C/svg%3E"),
+    linear-gradient(135deg, rgb(201 58 58 / 0.3), rgb(31 107 72 / 0.34)),
+    var(--dc-bg-card);
+}
+/* Cover als Geschenk: Band und Schleife */
+.dc-widget[data-festive="christmas"] .dc-randgame__cover {
+  position: relative;
+  overflow: visible;
+  border: 2px solid #f2c14e;
+}
+.dc-widget[data-festive="christmas"] .dc-randgame__cover::after {
+  content: "";
+  position: absolute;
+  top: -17px;
+  left: 50%;
+  width: 46px;
+  height: 26px;
+  transform: translateX(-50%);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 26'%3E%3Cpath d='M23 17C10 20 1 14 4 6c4-7 16-2 19 11zm0 0c13 3 22-3 19-11-4-7-16-2-19 11z' fill='%23f05252'/%3E%3Cpath d='M22 17c-6 0-13-3-12-7 3-4 9 0 12 7zm2 0c6 0 13-3 12-7-3-4-9 0-12 7z' fill='%23a82a2a'/%3E%3Cpath d='M21 18l-7 8M25 18l7 8' stroke='%23f05252' stroke-width='4'/%3E%3Ccircle cx='23' cy='17' r='4' fill='%23ff7a7a'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  pointer-events: none;
+}
+.dc-widget[data-festive="christmas"] .dc-randgame__info small {
+  color: var(--dc-text-secondary);
+}

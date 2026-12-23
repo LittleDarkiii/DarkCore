@@ -18,7 +18,7 @@ function valid(q: Question) {
 
 describe("Fragenkatalog", () => {
   it("hat den versprochenen Umfang", () => {
-    expect(QUIZZES.map((q) => BANK[q].length)).toEqual([66, 63, 43, 70]);
+    expect(QUIZZES.map((q) => BANK[q].length)).toEqual([66, 63, 43, 70, 31]);
   });
 
   it("jede Frage ist in beiden Sprachen vollständig und eindeutig", () => {

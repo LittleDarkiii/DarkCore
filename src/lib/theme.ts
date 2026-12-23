@@ -124,6 +124,9 @@ export function contrast(a: string, b: string): number {
   return (x! + 0.05) / (y! + 0.05);
 }
 
+/** Fläche abdunkeln (1 = unverändert) – ausgehend vom gewählten Design, damit OLED nie heller wird */
+export const darken = (hex: string, factor: number) => toHex(rgb(hex).map((v) => v * factor));
+
 /** Schriftfarbe auf einer Akzentfläche: Weiß, außer die Farbe ist zu hell. */
 export function onAccent(hex: string): string {
   return contrast("#ffffff", hex) >= 3 ? "#ffffff" : "#0b0b0b";
@@ -135,18 +138,28 @@ export interface ThemeSettings {
   accent: string;
   theme: string;
   motion: boolean;
+  /** Saison-Modus: überlagert die Akzentfarbe nur in der Anzeige, die gespeicherte Farbe bleibt unberührt */
+  season?: { id: string; colors: readonly [string, string, string]; shade?: number } | null;
 }
 
-export function applyTheme({ accent, theme, motion }: ThemeSettings) {
+export function applyTheme({ accent, theme, motion, season }: ThemeSettings) {
   const root = document.documentElement;
-  const a = isHex(accent) ? accent : ACCENTS[0]!.hex;
+  const a = season?.colors[0] ?? (isHex(accent) ? accent : ACCENTS[0]!.hex);
   const item = THEMES.find((x) => x.id === theme) ?? THEMES[0]!;
 
-  for (const [k, v] of Object.entries(item.vars)) root.style.setProperty(k, v);
+  for (const [k, v] of Object.entries(item.vars)) {
+    root.style.setProperty(k, season?.shade && k.startsWith("--dc-bg-") ? darken(v, season.shade) : v);
+  }
   root.style.setProperty("--dc-accent", a);
   root.style.setProperty("--dc-accent-hover", lighten(a, 0.15));
   root.style.setProperty("--dc-accent-soft", rgba(a, 0.12));
   root.style.setProperty("--dc-accent-glow", rgba(a, 0.35));
   root.style.setProperty("--dc-on-accent", onAccent(a));
+  if (season) root.dataset.season = season.id;
+  else delete root.dataset.season;
+  [0, 1, 2].forEach((i) => {
+    if (season) root.style.setProperty(`--dc-season-${i + 1}`, season.colors[i]!);
+    else root.style.removeProperty(`--dc-season-${i + 1}`);
+  });
   root.classList.toggle("dc-reduce-motion", !motion);
 }

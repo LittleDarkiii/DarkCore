@@ -9,6 +9,8 @@ import { useGames } from "../../lib/store/games";
 import { useSettings } from "../../lib/store/settings";
 import { toast } from "../../lib/store/toasts";
 import { LOOK_KEYS, readLook, type GreetingMode } from "../dashboard/look";
+import { WALLPAPERS } from "../dashboard/wallpapers";
+import { GIFT_SETTING } from "../season/gift";
 import { t } from "../../lib/i18n";
 
 const GREETINGS: { id: GreetingMode; label: string }[] = [
@@ -95,6 +97,21 @@ export function DashboardLookCard() {
             )}
           </div>
           {look.background.kind === "file" && <p className="dc-studio__hint">{t("Eigenes Bild ist aktiv.")}</p>}
+          {values[GIFT_SETTING] && (
+            <>
+              <p className="dc-studio__hint">{t("Dein Weihnachtsgeschenk:")}</p>
+              <div className="dc-dashlook__covers">
+                <button
+                  className={look.background.kind === "special" ? "is-wide is-active" : "is-wide"}
+                  title={t("Winternacht")}
+                  aria-label={t("{name} als Hintergrund", { name: t("Winternacht") })}
+                  aria-pressed={look.background.kind === "special"}
+                  style={{ backgroundImage: `url("${WALLPAPERS.christmas}")` }}
+                  onClick={() => save(LOOK_KEYS.bg, "special:christmas")}
+                />
+              </div>
+            </>
+          )}
           {games.length > 0 && (
             <>
               <p className="dc-studio__hint">{t("Oder das Cover eines Spiels:")}</p>

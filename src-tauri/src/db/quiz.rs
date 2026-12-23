@@ -7,7 +7,7 @@ use serde::Serialize;
 use std::collections::HashMap;
 
 /// Alle Quiz, die es gibt (Schutz vor Tippfehlern aus der Oberfläche)
-pub const QUIZZES: [&str; 6] = ["minecraft", "valorant", "fortnite", "gaming", "music", "personal"];
+pub const QUIZZES: [&str; 7] = ["minecraft", "valorant", "fortnite", "gaming", "christmas", "music", "personal"];
 const MAX_QUESTIONS: usize = 50;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

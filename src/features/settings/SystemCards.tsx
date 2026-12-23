@@ -8,6 +8,7 @@ import { api, isTauri } from "../../lib/api";
 import { errorText, formatBytes } from "../../lib/format";
 import { useSetting, useSettings } from "../../lib/store/settings";
 import { toast } from "../../lib/store/toasts";
+import { SEASON_AUTO_SETTING } from "../season/seasons";
 import type { DbInfo } from "../../lib/types";
 import { LANGUAGE_CHOICES, LANGUAGE_NAMES, LANGUAGE_SETTING, rememberLanguage, resolveLanguage, t } from "../../lib/i18n";
 
@@ -23,6 +24,7 @@ export function GeneralCard() {
   useEffect(() => setName(savedName), [savedName]);
   const dirty = name.trim() !== savedName;
   const language = useSetting(LANGUAGE_SETTING, "system");
+  const seasonAuto = useSetting(SEASON_AUTO_SETTING, "1") !== "0";
 
   async function changeLanguage(choice: string) {
     rememberLanguage(choice);
@@ -64,6 +66,10 @@ export function GeneralCard() {
           ))}
         </select>
       </Field>
+      <Toggle checked={seasonAuto} onChange={(v) => void set(SEASON_AUTO_SETTING, v ? "1" : "0")} label={t("Saison-Modi automatisch")} />
+      <p className="dc-text-secondary dc-settings__note">
+        {t("DARKCORE schmückt sich zu Weihnachten, Silvester, Ostern und Halloween von selbst und danach wieder ab. Deine Akzentfarbe bleibt gespeichert.")}
+      </p>
     </Card>
   );
 }

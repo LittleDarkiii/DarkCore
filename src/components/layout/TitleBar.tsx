@@ -7,6 +7,7 @@ import { isTauri } from "../../lib/api";
 import { usePalette } from "../../features/palette/CommandPalette";
 import { useMini } from "../../lib/store/mini";
 import { Logo } from "./Logo";
+import { SeasonBadge } from "../../features/season/SeasonDeco";
 import { t } from "../../lib/i18n";
 
 export function TitleBar() {
@@ -38,6 +39,7 @@ export function TitleBar() {
         <span className="dc-titlebar__name" data-tauri-drag-region>
           DARK<b>CORE</b>
         </span>
+        <SeasonBadge size={20} />
       </div>
 
       <button className="dc-titlebar__search" onClick={() => openPalette(true)} title={t("Befehlspalette (Strg+K)")}>

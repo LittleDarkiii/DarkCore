@@ -438,7 +438,7 @@ export function QuizPic({ pic, size, hidden = false }: { pic: Pic; size: "scene"
   if (pic.kind === "badge") {
     return (
       <span className={cls} aria-hidden>
-        <AchievementBadge category={pic.category} tier={pic.tier} size={size === "scene" ? 120 : 36} />
+        <AchievementBadge id={pic.id} category={pic.category} tier={pic.tier} size={size === "scene" ? 120 : 36} />
       </span>
     );
   }

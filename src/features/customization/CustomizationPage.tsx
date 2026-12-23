@@ -13,6 +13,7 @@ import { parseLayout, serializeLayout } from "../dashboard/layout";
 import { useDashboardLayout, WidgetManager } from "./WidgetManager";
 import { FontCard } from "./FontCard";
 import { DashboardLookCard } from "./DashboardLookCard";
+import { useSeason } from "../season/useSeason";
 import "./customization.css";
 import { t, tj } from "../../lib/i18n";
 
@@ -110,6 +111,7 @@ function LayoutsCard() {
 function AccentCard() {
   const accent = useSetting("ui.accent", "#E04444");
   const set = useSettings((s) => s.set);
+  const season = useSeason();
   const lowContrast = isHex(accent) && contrast(accent, "#181818") < 3;
 
   return (
@@ -135,6 +137,7 @@ function AccentCard() {
         </span>
       </label>
       {lowContrast && <p className="dc-studio__warn">{t("Diese Farbe ist sehr dunkel und auf dem Hintergrund schwer zu erkennen.")}</p>}
+      {season && <p className="dc-studio__warn">{t("Gerade läuft ein Saison-Modus mit eigenen Farben. Deine Auswahl wird gespeichert und gilt wieder, sobald er endet.")}</p>}
       <p className="dc-studio__hint">
         {t("Diagramme mit mehreren Linien behalten ihre geprüften Farben, damit sie immer gut unterscheidbar bleiben.")}</p>
     </Card>

@@ -24,6 +24,9 @@ import { AlbumArt } from "../music/MusicArt";
 import { refreshMusicNow, useMusicNow } from "../music/useMusicNow";
 import { goalProgress, parseGoals } from "../statistics/goals";
 import { gameLabel } from "../games/variants";
+import { SeasonBadge } from "../season/SeasonDeco";
+import { SeasonLayer } from "../season/SeasonLayer";
+import { useSeason, useSeasonClockRunner } from "../season/useSeason";
 import {
   MAX_MINI_ACTIONS,
   MAX_MINI_GAMES,
@@ -53,6 +56,8 @@ export function MiniApp() {
   const look = parseMiniLook(values);
   const width = MINI_WIDTH_PX[look.width];
   const root = useRef<HTMLDivElement>(null);
+  useSeasonClockRunner();
+  const season = useSeason();
 
   useEffect(() => {
     // Durchsichtiger Fensterhintergrund – die Deckkraft bestimmt .dc-mini selbst
@@ -64,8 +69,8 @@ export function MiniApp() {
   }, []);
 
   useEffect(() => {
-    applyTheme({ accent, theme, motion: false });
-  }, [accent, theme]);
+    applyTheme({ accent, theme, motion: false, season });
+  }, [accent, theme, season]);
   useEffect(() => {
     void applyFont(font, isTauri() ? api.readCustomFont : undefined);
   }, [font]);
@@ -99,11 +104,13 @@ export function MiniApp() {
 
   return (
     <div className={`dc-mini is-${look.size}${look.locked ? " is-locked" : ""}`} style={style} ref={root} {...drag}>
+      <SeasonLayer mini />
       {look.header ? (
         <header className="dc-mini__bar">
           <span className="dc-mini__brand">
             <Logo size={14} />
             DARK<b>CORE</b>
+            <SeasonBadge size={13} />
             {look.locked && <Lock className="dc-mini__lock" aria-label={t("Position gesperrt")} />}
           </span>
           <button title={t("DARKCORE öffnen")} aria-label={t("DARKCORE öffnen")} onClick={() => void api.showMainWindow()}>

@@ -253,7 +253,7 @@ export function gamingQuestions(
     // Nicht aus demselben Bereich – sonst wären die Stufen kaum zu unterscheiden
     const others = known.filter((b) => b.category !== a.category);
     // Das Symbol zeigt den Bereich und wäre ein Hinweis, darum erst nach der Antwort scharf
-    const badge = { pic: { kind: "badge", category: a.category, tier: a.tier }, hidePic: true } as const;
+    const badge = { pic: { kind: "badge", id: a.id, category: a.category, tier: a.tier }, hidePic: true } as const;
     const names = three(others.map((b) => b.name!), a.name!, rng);
     const texts = three(others.map((b) => b.description!), a.description!, rng);
     if (names) out.push({ id: `gaming:ach-name:${a.id}`, kind: "ach-name", text: t("Welchen Erfolg gibt es dafür? „{what}“", { what: a.description! }), right: a.name!, wrong: names, ...badge, why: a.unlockedAt ? t("Den hast du schon.") : t("Den hast du noch nicht.") });

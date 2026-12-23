@@ -1,7 +1,7 @@
 // Badge eines Erfolgs: Sechseck in der Farbe der Stufe mit dem Symbol des Bereichs.
-import { BadgeCheck, CalendarCheck, CalendarHeart, Disc3, Flame, Gamepad2, Headphones, Headset, HelpCircle, Hourglass, Library, Mic, Music, Rocket, Sparkles, Users, type LucideIcon } from "lucide-react";
+import { BadgeCheck, CalendarCheck, CalendarHeart, Disc3, Flame, Gamepad2, Headphones, Headset, HelpCircle, Hourglass, Library, Mic, Music, PartyPopper, Rocket, Sparkles, TreePine, Users, type LucideIcon } from "lucide-react";
 import type { AchievementCategory, AchievementTier } from "../../lib/types";
-import { TIER_COLORS } from "./achievements";
+import { badgeColors } from "./achievements";
 import "./achievements.css";
 
 const ICONS: Record<AchievementCategory, LucideIcon> = {
@@ -22,19 +22,25 @@ const ICONS: Record<AchievementCategory, LucideIcon> = {
   musicGaming: Headset,
 };
 
+/** Eigenes Symbol einzelner Erfolge, gilt erst nach dem Freischalten. Farben dazu: badgeColors in achievements.ts */
+const OWN_ICONS: Record<string, LucideIcon> = { "hidden-5": TreePine, "hidden-6": PartyPopper };
+
 export function AchievementBadge({
+  id,
   category,
   tier,
   locked,
   size = 56,
 }: {
+  /** Kennung des Erfolgs, für Erfolge mit eigenem Badge */
+  id: string;
   category: AchievementCategory;
   tier: AchievementTier;
   locked?: boolean;
   size?: number;
 }) {
-  const Icon = locked && category === "hidden" ? HelpCircle : ICONS[category];
-  const [light, dark] = TIER_COLORS[tier];
+  const Icon = locked && category === "hidden" ? HelpCircle : (OWN_ICONS[id] ?? ICONS[category]);
+  const [light, dark] = badgeColors({ id, tier });
   return (
     <span
       className={locked ? "dc-badge is-locked" : "dc-badge"}
