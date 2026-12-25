@@ -11,3 +11,6 @@ src-tauri/gen/
 # Signaturschlüssel niemals einchecken
 *.key
 *.key.pub
+
+# Beispieldaten der Browser-Vorschau (?mock)
+src/dev/fixture.json

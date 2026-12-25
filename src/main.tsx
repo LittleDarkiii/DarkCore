@@ -25,6 +25,12 @@ if (import.meta.env.DEV && !isTauri()) {
   if (preview) useSettings.setState((s) => ({ values: { ...s.values, [SEASON_PREVIEW_SETTING]: preview } }));
 }
 
+// Nur beim Entwickeln: ganze App im Browser mit Beispieldaten über „?mock“ (merkt sich der Tab)
+if (import.meta.env.DEV && !isTauri()) {
+  if (new URLSearchParams(window.location.search).has("mock")) sessionStorage.setItem("mock", "1");
+  if (sessionStorage.getItem("mock")) await (await import("./dev/mock")).startMock();
+}
+
 const root = createRoot(document.getElementById("root")!);
 // Nur beim Entwickeln: Wochenrückblick mit Beispieldaten über „?recap-demo“ (fällt im fertigen Build weg)
 if (import.meta.env.DEV && !isTauri() && new URLSearchParams(window.location.search).has("achievements-demo")) {

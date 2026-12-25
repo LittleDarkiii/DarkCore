@@ -34,6 +34,7 @@ const GAMES: &[DemoGame] = &[
     ("Sekiro: Shadows Die Twice", &["Souls-like"], false, "sekiro.exe", Some("planned"), None, 0),
     ("Hollow Knight: Silksong", &["Indie"], false, "silksong.exe", Some("planned"), None, 0),
     ("Apex Legends", &["Shooter", "Multiplayer"], false, "r5apex.exe", None, None, 3),
+    ("Landwirtschafts-Simulator 25", &["Simulation"], false, "farmingsimulator2025game.exe", None, None, 4),
 ];
 
 /// Künstler, Songs (Titel, Album, Länge in s)
@@ -59,13 +60,29 @@ impl Rng {
     }
 }
 
+pub fn is_demo(identifier: &str) -> bool {
+    identifier == DEMO_IDENTIFIER
+}
+
 /// Beim ersten Start der Demo Beispieldaten anlegen (nur wenn noch keine Spiele da sind).
 pub fn seed_if_demo(identifier: &str, db: &Database) -> AppResult<()> {
-    if identifier != DEMO_IDENTIFIER || db::settings::get(db, SEEDED)?.is_some() || !db::games::list(db)?.is_empty() {
+    if identifier != DEMO_IDENTIFIER {
         return Ok(());
     }
-    seed(db, Utc::now())?;
-    db::settings::set(db, SEEDED, "1")
+    match db::settings::get(db, SEEDED)?.as_deref() {
+        // Demo von vor 1.19.0: Beispiele für Game Discovery und Mod Manager ergänzen
+        Some("1") => {
+            let name = "Landwirtschafts-Simulator 25";
+            if !db::games::list(db)?.iter().any(|g| g.name == name) {
+                db::games::create(db, GameInput { name: name.into(), process_name: "farmingsimulator2025game.exe".into(), ..Default::default() })?;
+            }
+            seed_new_modules(db)?;
+        }
+        Some(_) => return Ok(()),
+        None if !db::games::list(db)?.is_empty() => return Ok(()),
+        None => seed(db, Utc::now())?,
+    }
+    db::settings::set(db, SEEDED, "2")
 }
 
 pub fn seed(db: &Database, now: DateTime<Utc>) -> AppResult<()> {
@@ -174,6 +191,8 @@ pub fn seed(db: &Database, now: DateTime<Utc>) -> AppResult<()> {
         }
     }
 
+    seed_new_modules(db)?;
+
     // Einstellungen: Begrüßung, Ziele, Musik-Modul, keine Update-Suche (die Demo soll nicht ersetzt werden)
     for (k, v) in [
         ("user.name", "Player"),
@@ -186,6 +205,27 @@ pub fn seed(db: &Database, now: DateTime<Utc>) -> AppResult<()> {
         db::settings::set(db, k, v)?;
     }
     Ok(())
+}
+
+/// Game Discovery und Mod Manager (seit 1.19.0): eingeschaltet, mit Beispiel-Wunschliste
+fn seed_new_modules(db: &Database) -> AppResult<()> {
+    // Wunschliste – Preise und Bilder holt Game Discovery beim ersten Öffnen
+    crate::catalog::link_library(db)?;
+    for (app_id, name, priority, note) in [
+        (1903340, "Clair Obscur: Expedition 33", 1, "Soll großartig sein"),
+        (526870, "Satisfactory", 2, "Auf ein Angebot warten"),
+        (632470, "Disco Elysium", 3, ""),
+    ] {
+        let game = crate::catalog::steam::StoreGame { app_id, name: name.into(), ..Default::default() };
+        let id = crate::catalog::upsert_store(db, &game, None)?;
+        crate::catalog::set_wish(db, id, true)?;
+        crate::catalog::set_wish_details(db, id, priority, note)?;
+        // Noch keine Shop-Angaben: sonst gälten die leeren hier als frisch abgefragt
+        db.with(|c| c.execute("UPDATE catalog_games SET data = NULL, data_at = NULL WHERE id = ?1", [id]))?;
+    }
+
+    db::settings::set(db, "module.discovery", "1")?;
+    db::settings::set(db, "module.mods", "1")
 }
 
 #[cfg(test)]
@@ -209,5 +249,103 @@ mod tests {
         // Zweiter Start: keine doppelten Daten
         seed_if_demo(DEMO_IDENTIFIER, &db).unwrap();
         assert_eq!(db::games::list(&db).unwrap().len(), GAMES.len());
+
+        // Ältere Demo: Neues kommt dazu, nichts doppelt
+        db.with(|c| c.execute("DELETE FROM games WHERE name LIKE 'Landwirt%'", [])).unwrap();
+        for (k, v) in [(SEEDED, "1"), ("module.mods", "0")] {
+            db::settings::set(&db, k, v).unwrap();
+        }
+        for _ in 0..2 {
+            seed_if_demo(DEMO_IDENTIFIER, &db).unwrap();
+            assert_eq!(db::games::list(&db).unwrap().len(), GAMES.len());
+            assert_eq!(db::settings::get(&db, "module.mods").unwrap().as_deref(), Some("1"));
+        }
+    }
+
+    /// Echte Shop- und Mod-Daten der Demo als JSON für die Vorschau im Browser (`?mock`):
+    /// `DARKCORE_FIXTURE=<Datei> cargo test --lib live_fixture -- --ignored`
+    #[test]
+    #[ignore = "fragt Steam, GOG, Epic und Modrinth"]
+    fn live_fixture() {
+        use crate::catalog::{self, cache, enrich, recommend, recommend::Kind, steam, stores};
+        use crate::mods::{self, backup, conflicts, demo, install, modrinth, profiles, targets};
+        use serde_json::{json, Value};
+        let db = Database::open_in_memory().unwrap();
+        seed(&db, Utc::now()).unwrap();
+        let loc = steam::Locale { german: true, country: "DE".into() };
+        enrich::run(&db, &loc, cache::DAY).unwrap();
+        let mut sections = serde_json::Map::new();
+        for (name, k) in [
+            ("forYou", Kind::ForYou),
+            ("popular", Kind::Popular),
+            ("new", Kind::New),
+            ("upcoming", Kind::Upcoming),
+            ("upcomingForYou", Kind::UpcomingForYou),
+            ("similar", Kind::Similar),
+            ("newGenres", Kind::NewGenres),
+            ("random", Kind::Random),
+        ] {
+            sections.insert(name.into(), json!(recommend::section(&db, k, &loc).unwrap()));
+        }
+        let catalog = catalog::list(&db).unwrap();
+        let wish = catalog.iter().find(|e| e.wish.is_some()).unwrap();
+        let store = wish.store.clone().expect("Shop-Angaben zur Wunschliste");
+        let extras = json!({
+            "offers": stores::offers(&db, &wish.name, Some(&store), &loc),
+            "art": { "cover": null, "hero": null, "logo": null, "icon": null },
+            "similar": recommend::similar(&db, &store, &Default::default(), &loc).unwrap().0.into_iter().take(12).collect::<Vec<_>>(),
+        });
+
+        let base = std::env::temp_dir().join(format!("dc-fixture-{}", std::process::id()));
+        demo::seed(&base).unwrap();
+        let mut infos: Vec<Value> = Vec::new();
+        let mut views = serde_json::Map::new();
+        let all = targets::all(&db, &demo::dirs(&base), &demo::instances(&base)).unwrap();
+        for t in &all {
+            let id = profiles::create(&db, t, "Mein Hof").unwrap();
+            profiles::activate(&db, t, id, profiles::Unsaved::Discard).unwrap();
+            let items = mods::list(&db, t).unwrap();
+            let issues = conflicts::find(t, &items);
+            let mut info = json!(t);
+            for (k, v) in [
+                ("exists", json!(true)),
+                ("count", json!(items.len())),
+                ("enabled", json!(items.iter().filter(|m| m.enabled).count())),
+                ("size", json!(items.iter().map(|m| m.size).sum::<u64>())),
+                ("sure", json!(issues.iter().filter(|i| i.level == conflicts::Level::Sure).count())),
+                ("profile", json!("Mein Hof")),
+            ] {
+                info[k] = v;
+            }
+            infos.push(info);
+            views.insert(t.key.clone(), json!({ "target": t, "exists": true, "running": false, "issues": issues, "profiles": profiles::all(&db, t, &items).unwrap(), "mods": items }));
+        }
+        let (farm, mc) = (&all[0], &all[1]);
+        let farm_mods = mods::list(&db, farm).unwrap();
+        let mut incoming = Vec::new();
+        for (i, f) in ["FS25_DemoZaun.zip", "FS25_DemoHofsilo.zip"].iter().enumerate() {
+            let stage = base.join(format!("stage{i}"));
+            std::fs::create_dir_all(&stage).unwrap();
+            incoming.extend(install::inspect(farm, &base.join("Zum Installieren").join(f), &stage, &farm_mods, &Default::default()).unwrap());
+        }
+        let backups = base.join("Backups");
+        backup::create(&backups, farm, &farm_mods.iter().collect::<Vec<_>>(), "Vor dem Umbau", "manual", &|_, _| {}).unwrap();
+        let out = json!({
+            "games": db::games::list(&db).unwrap(),
+            "catalog": catalog,
+            "sections": sections,
+            "tags": recommend::tag_names(&db, &loc).unwrap(),
+            "browse": steam::query(&steam::Query { sort: Some(steam::Sort::Popular), count: 60, ..Default::default() }, &loc).unwrap().0,
+            "extras": extras,
+            "targets": infos,
+            "views": views,
+            "preview": { "id": "x", "items": incoming, "failed": [] },
+            "backups": { "dir": backups.display().to_string(), "items": backup::all(&backups) },
+            "hits": modrinth::search(mc, "minimap", 0, &[]).unwrap(),
+        });
+        if let Some(to) = std::env::var_os("DARKCORE_FIXTURE") {
+            std::fs::write(to, serde_json::to_string(&out).unwrap()).unwrap();
+        }
+        let _ = std::fs::remove_dir_all(base);
     }
 }

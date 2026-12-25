@@ -712,3 +712,22 @@
   justify-content: space-between;
   gap: var(--dc-space-3);
 }
+.dc-ntf__open {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dc-accent-hover);
+  font: inherit;
+  font-size: var(--dc-text-xs);
+  cursor: pointer;
+}
+.dc-ntf__open:hover {
+  text-decoration: underline;
+}
+.dc-ntf__open svg {
+  width: 13px;
+  height: 13px;
+}

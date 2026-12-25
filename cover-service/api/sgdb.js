@@ -2,9 +2,10 @@
 // Leitet Cover-Anfragen der DARKCORE-App an SteamGridDB weiter und hängt dabei den API-Schlüssel des
 // Entwicklers an. Der Schlüssel liegt nur als geheime Umgebungsvariable SGDB_API_KEY bei Vercel.
 //
-// Nur zwei Anfragen sind erlaubt (genau die, die DARKCORE braucht):
+// Nur diese Anfragen sind erlaubt (genau die, die DARKCORE braucht):
 //   GET /v2/search/autocomplete/<Spielname>   → passende Spiele
 //   GET /v2/grids/game/<Spiel-ID>             → Hochformat-Cover dieses Spiels
+//   GET /v2/heroes|logos|icons/game/<Spiel-ID> → Hintergrund, Logo oder Symbol dieses Spiels
 // Antworten werden im Vercel-CDN zwischengespeichert, damit SteamGridDB möglichst selten gefragt wird.
 
 const SGDB = "https://www.steamgriddb.com/api/v2";
@@ -55,6 +56,17 @@ export async function GET(request) {
     const { status, body } = await askSgdb(`/search/autocomplete/${encodeURIComponent(term)}`, key);
     if (status === 200 && body?.success) {
       const data = (body.data ?? []).slice(0, 20).map((g) => ({ id: g.id, name: g.name }));
+      return json(200, { success: true, data }, data.length ? CACHE_OK : CACHE_MISS);
+    }
+    return upstreamError(status, body);
+  }
+
+  if (op === "heroes" || op === "logos" || op === "icons") {
+    const id = url.searchParams.get("id") ?? "";
+    if (!/^\d{1,10}$/.test(id)) return fail(400, "Ungültige Spiel-ID");
+    const { status, body } = await askSgdb(`/${op}/game/${id}?types=static&nsfw=false&humor=false`, key);
+    if (status === 200 && body?.success) {
+      const data = (body.data ?? []).slice(0, 6).map((g) => ({ id: g.id, url: g.url, thumb: g.thumb }));
       return json(200, { success: true, data }, data.length ? CACHE_OK : CACHE_MISS);
     }
     return upstreamError(status, body);

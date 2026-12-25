@@ -1,14 +1,12 @@
 //! Commands: Launcher-Übersicht und Spiele-Scanner.
 
-use crate::commands::games::copy_into_covers;
-use crate::covers;
-use crate::db::games::{self as repo, GameInput};
+use crate::commands::games::blocking;
 use crate::db::{self, Database};
 use crate::error::{AppError, AppResult};
 use crate::launcher;
 use crate::launchers::{self, LauncherInfo, LAUNCHERS};
 use crate::paths::AppPaths;
-use crate::scanner::{self, folder, FoundGame};
+use crate::scanner::{self, auto, folder, library, FoundGame};
 use std::collections::HashSet;
 use std::path::Path;
 use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
@@ -88,44 +86,9 @@ pub fn set_launcher_path(db: State<'_, Database>, id: String, path: Option<Strin
 
 // ── Spiele-Scanner ───────────────────────────────────────────
 
-fn mark_in_library(db: &Database, mut found: Vec<FoundGame>) -> AppResult<Vec<FoundGame>> {
-    let known = repo::known_origins(db)?;
-    for g in &mut found {
-        g.in_library = known.iter().any(|(source, ext, install)| {
-            (source == &g.source && ext.as_deref() == Some(g.external_id.as_str())) || scanner::same_path(install, &g.install_path)
-        });
-    }
-    Ok(found)
-}
-
-/// Das gemeinsame Spiel „Minecraft“ (wird beim ersten Import einer Variante angelegt).
-fn minecraft_parent(db: &Database, first: &FoundGame) -> AppResult<i64> {
-    use scanner::minecraft::{CATEGORY, GROUP_ID, GROUP_NAME, GROUP_SOURCE};
-    if let Some(id) = repo::find_origin(db, GROUP_SOURCE, GROUP_ID)? {
-        return Ok(id);
-    }
-    // Start über den offiziellen Launcher, sonst über den Launcher der ersten Variante
-    let exe = scanner::minecraft::launcher_target().unwrap_or_else(|| first.launch_target.clone());
-    let id = repo::create(
-        db,
-        GameInput { name: GROUP_NAME.into(), exe_path: exe, categories: vec![CATEGORY.into()], ..Default::default() },
-    )?;
-    repo::set_origin(db, id, GROUP_SOURCE, GROUP_ID)?;
-    Ok(id)
-}
-
-/// Gemerkte Ordner für „Ordner durchsuchen“.
-fn scan_folders(db: &Database) -> Vec<String> {
-    db::settings::get(db, folder::SETTING_FOLDERS)
-        .ok()
-        .flatten()
-        .and_then(|raw| serde_json::from_str::<Vec<String>>(&raw).ok())
-        .unwrap_or_default()
-}
-
 #[tauri::command]
 pub fn get_scan_folders(db: State<'_, Database>) -> Vec<String> {
-    scan_folders(&db)
+    library::folders(&db)
 }
 
 /// Ordner für die Spielesuche speichern (höchstens 10, nur vorhandene Ordner, keine doppelten).
@@ -154,60 +117,49 @@ pub fn set_scan_folders(db: State<'_, Database>, folders: Vec<String>) -> AppRes
 pub async fn scan_games(app: AppHandle) -> AppResult<Vec<FoundGame>> {
     tauri::async_runtime::spawn_blocking(move || {
         let db = app.state::<Database>();
-        let folders = scan_folders(&db);
-        mark_in_library(&db, scanner::scan_all(&folders))
+        let folders = library::folders(&db);
+        library::mark_in_library(&db, scanner::scan_all(&folders))
     })
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?
 }
 
-/// Übernimmt ausgewählte Spiele in die Bibliothek. Steam-Spiele bekommen ihr Cover direkt aus dem Steam-Cache.
+/// Übernimmt ausgewählte Spiele in die Bibliothek.
 #[tauri::command]
 pub async fn import_games(app: AppHandle, games: Vec<FoundGame>) -> AppResult<usize> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let db = app.state::<Database>();
-        let paths = app.state::<AppPaths>();
-        // Erneut abgleichen, damit nichts doppelt importiert wird.
-        let games = mark_in_library(&db, games)?;
-        let mut imported = 0;
-        for g in games.into_iter().filter(|g| !g.in_library) {
-            if !scanner::SOURCES.contains(&g.source.as_str()) || g.name.trim().is_empty() {
-                continue;
-            }
-            // Vorschläge: Start-Datei muss eine vorhandene .exe sein (die Liste kommt vom Frontend zurück)
-            if matches!(g.source.as_str(), "windows" | "folder" | "gog" | "ea") {
-                let exe = Path::new(&g.launch_target);
-                if !exe.is_file() || !exe.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe")) {
-                    continue;
-                }
-            }
-            let cover_file = (g.source == "steam")
-                .then(|| g.external_id.parse::<u32>().ok())
-                .flatten()
-                .and_then(|id| covers::steam_root().and_then(|r| covers::local_steam_cover(&r, id)))
-                .and_then(|src| copy_into_covers(&paths, &src).ok())
-                .map(|c| c.file);
-            let id = repo::create(
-                &db,
-                GameInput {
-                    name: g.name.clone(),
-                    exe_path: g.launch_target.clone(),
-                    launch_args: g.launch_args.clone(),
-                    install_path: g.install_path.clone(),
-                    cover_file,
-                    ..Default::default()
-                },
-            )?;
-            repo::set_origin(&db, id, &g.source, &g.external_id)?;
-            // Minecraft-Varianten: unter dem gemeinsamen Spiel „Minecraft“, erkannt am Spielordner in der Java-Befehlszeile
-            if let Some(needle) = scanner::minecraft::match_needle(&g.source, &g.install_path) {
-                let parent = minecraft_parent(&db, &g)?;
-                repo::set_variant(&db, id, Some(parent), Some(&needle))?;
-            }
-            imported += 1;
-        }
-        Ok(imported)
+    blocking(move || Ok(library::import(&app.state::<Database>(), &app.state::<AppPaths>(), games)?.len())).await
+}
+
+// ── Automatische Erkennung ───────────────────────────────────
+
+#[tauri::command]
+pub fn scan_status(app: AppHandle) -> AppResult<auto::Status> {
+    auto::status(&app)
+}
+
+#[tauri::command]
+pub async fn scan_now(app: AppHandle) -> AppResult<auto::Report> {
+    blocking(move || auto::run(&app, true)).await
+}
+
+#[tauri::command]
+pub fn scan_found(db: State<'_, Database>) -> AppResult<Vec<auto::Found>> {
+    auto::list(&db)
+}
+
+/// Funde (Quelle, ID) übernehmen
+#[tauri::command]
+pub async fn scan_accept(app: AppHandle, keys: Vec<(String, String)>) -> AppResult<usize> {
+    blocking(move || {
+        let ids = auto::accept(&app.state::<Database>(), &app.state::<AppPaths>(), &keys)?;
+        let n = ids.len();
+        crate::commands::games::auto_covers_in_background(&app, ids);
+        Ok(n)
     })
     .await
-    .map_err(|e| AppError::Internal(e.to_string()))?
+}
+
+#[tauri::command]
+pub fn scan_ignore(db: State<'_, Database>, keys: Vec<(String, String)>, ignored: bool) -> AppResult<()> {
+    auto::set_ignored(&db, &keys, ignored)
 }

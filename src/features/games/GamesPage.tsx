@@ -10,6 +10,8 @@ import { toast } from "../../lib/store/toasts";
 import type { Game } from "../../lib/types";
 import { matchesCategories, toggleCategory } from "./filter";
 import { BacklogBoard } from "./BacklogBoard";
+import { FoundGames } from "./FoundGames";
+import { useScan } from "../../lib/store/scan";
 import { libraryGames, variantCounts } from "./variants";
 import { GameCard } from "./GameCard";
 import { GameFormDialog } from "./GameFormDialog";
@@ -28,8 +30,9 @@ const SORTERS: Record<SortKey, (a: Game, b: Game) => number> = {
 export function GamesPage() {
   const { games, loaded, error } = useGames();
   const [params, setParams] = useSearchParams();
-  const view = params.get("view") === "backlog" ? "backlog" : "library";
-  const setView = (v: "library" | "backlog") => setParams(v === "backlog" ? { view: v } : {}, { replace: true });
+  const view = params.get("view") === "backlog" ? "backlog" : params.get("view") === "found" ? "found" : "library";
+  const setView = (v: "library" | "backlog" | "found") => setParams(v === "library" ? {} : { view: v }, { replace: true });
+  const waiting = useScan((s) => s.status?.waiting ?? 0);
   const [query, setQuery] = useState("");
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [cats, setCats] = useState<string[]>([]);
@@ -121,7 +124,7 @@ export function GamesPage() {
 
       {error && <p className="dc-games__error">{t("Bibliothek konnte nicht geladen werden: {error}", { error })}</p>}
 
-      {loaded && games.length === 0 ? (
+      {loaded && games.length === 0 && view !== "found" ? (
         <div className="dc-games__empty">
           <EmptyState
             icon={<Gamepad2 />}
@@ -146,9 +149,16 @@ export function GamesPage() {
             <button role="tab" aria-selected={view === "backlog"} className={view === "backlog" ? "is-active" : undefined} onClick={() => setView("backlog")}>
               <ListTodo /> {t("Backlog")}
             </button>
+            {(waiting > 0 || view === "found") && (
+              <button role="tab" aria-selected={view === "found"} className={view === "found" ? "is-active" : undefined} onClick={() => setView("found")}>
+                <Radar /> {t("Neue Entdeckungen")}{waiting > 0 && ` (${waiting})`}
+              </button>
+            )}
           </div>
 
-          {view === "backlog" ? (
+          {view === "found" ? (
+            <FoundGames />
+          ) : view === "backlog" ? (
             <BacklogBoard games={games} />
           ) : (
           <>

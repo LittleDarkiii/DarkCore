@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { GameAutomationsCard } from "../command/GameAutomationsCard";
 import { GameProjectsCard } from "../projects/GameProjectsCard";
 import { GameMusicCard } from "../music/GameMusicCard";
+import { GameModsCard } from "../mods/GameModsCard";
 import { PartnerCard } from "./PartnerCard";
 import { BacklogControls } from "./BacklogControls";
 import { TrackingSwitch } from "./TrackingSwitch";
@@ -16,6 +17,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   BarChart3,
+  Compass,
   FileText,
   FolderOpen,
   Info,
@@ -33,6 +35,7 @@ import { Button, Card, ConfirmDialog, EmptyState } from "../../components/ui";
 import { api, coverUrl } from "../../lib/api";
 import { errorText, formatDate, formatDateTime, formatPlaytime, formatRelative } from "../../lib/format";
 import { useStats } from "../../lib/hooks/useStats";
+import { useCatalog } from "../../lib/store/catalog";
 import { useGame, useGames } from "../../lib/store/games";
 import { toast } from "../../lib/store/toasts";
 import { useRunningSince, useTracker } from "../../lib/store/tracker";
@@ -82,6 +85,14 @@ function Profile({ game }: { game: Game }) {
   const untrackable = useTracker((s) => s.status.untrackable.includes(game.id));
   const commandOn = useModuleEnabled("command");
   const musicOn = useModuleEnabled("music");
+  const modsOn = useModuleEnabled("mods");
+  const discoveryOn = useModuleEnabled("discovery");
+  // Eintrag in der gemeinsamen Datenbank → Shop-Angaben, Bewertung, ähnliche Spiele
+  const { entries, loaded: catalogLoaded, load: loadCatalog } = useCatalog();
+  useEffect(() => {
+    if (discoveryOn && !catalogLoaded) void loadCatalog();
+  }, [discoveryOn, catalogLoaded, loadCatalog]);
+  const known = discoveryOn ? entries.find((e) => e.gameIds.includes(game.id)) : undefined;
 
   async function openFolder() {
     try {
@@ -150,6 +161,10 @@ function Profile({ game }: { game: Game }) {
             </Button>
             <Button variant="secondary" icon={<Pencil />} onClick={() => setEditing(true)}>
               {t("Bearbeiten")}</Button>
+            {known && (
+              <Button variant="ghost" icon={<Compass />} onClick={() => navigate(`/discover/game/c${known.id}`)}>
+                {t("Shop-Infos")}</Button>
+            )}
             <Button variant="ghost" icon={<FolderOpen />} onClick={() => void openFolder()}>
               {t("Ordner")}</Button>
             <Button variant="ghost" icon={<Trash2 />} onClick={() => setConfirmDelete(true)}>
@@ -220,6 +235,7 @@ function Profile({ game }: { game: Game }) {
         <SettingsCard gameId={game.id} />
         <GameProjectsCard game={game} />
         {commandOn && <GameAutomationsCard game={game} untrackable={untrackable} />}
+        {modsOn && <GameModsCard game={game} />}
         {musicOn && <GameMusicCard game={game} />}
 
         <Card

@@ -2,7 +2,7 @@
 // Der Zustand steht in den Einstellungen („module.<id>“ = "1"). Fehlt er, ist das Modul AUS.
 // Geschaltet wird nur über `setModuleEnabled` – das Backend startet/stoppt dabei die Hintergrund-Dienste.
 import type { LucideIcon } from "lucide-react";
-import { CircleQuestionMark, Headphones, Radar, Workflow } from "lucide-react";
+import { CircleQuestionMark, Compass, Headphones, Puzzle, Radar, Workflow } from "lucide-react";
 import { api, isTauri } from "./api";
 import { useSettings } from "./store/settings";
 import type { ModuleId, Settings } from "./types";
@@ -20,6 +20,30 @@ export interface ModuleInfo {
 }
 
 export const MODULES: ModuleInfo[] = [
+  {
+    id: "discovery",
+    name: "Game Discovery",
+    tagline: t("Neue Spiele entdecken, Wunschliste und Preise"),
+    icon: Compass,
+    features: [
+      t("Empfehlungen passend zu dem, was du spielst, auch für Spiele, die du nicht hast"),
+      t("Wunschliste mit Notizen, Prioritäten und Preisen"),
+      t("Detailseiten mit Bewertungen und Links zu Steam, GOG und Epic"),
+    ],
+    background: t("Fragt einmal am Tag die Shops nach Angaben zu deinen Spielen und deiner Wunschliste. Übertragen werden nur Spielnamen, Spiel-IDs, Sprache und Land."),
+  },
+  {
+    id: "mods",
+    name: "Mod Manager",
+    tagline: t("Mods installieren, Profile, Backups und Konflikte"),
+    icon: Puzzle,
+    features: [
+      t("Landwirtschafts-Simulator, Minecraft und Spiele mit gewöhnlichem Mod-Ordner"),
+      t("Mods ein- und ausschalten, Profile wechseln, Konflikte erkennen"),
+      t("Backups vor jeder größeren Änderung"),
+    ],
+    background: t("Sieht alle 30 Minuten nach neuen Dateien in deinen Mod-Ordnern. Verändert wird nur etwas, wenn du es anklickst."),
+  },
   {
     id: "command",
     name: "COMMAND",

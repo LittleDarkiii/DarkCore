@@ -8,8 +8,10 @@
 //! Launcher-Spiele starten über ihren Launcher (z. B. steam://rungameid/…), so wie es Kopierschutz und
 //! Anti-Cheat erwarten.
 
+pub mod auto;
 pub mod exe;
 pub mod folder;
+pub mod library;
 pub mod minecraft;
 pub mod stores;
 pub mod uninstall;
@@ -89,6 +91,16 @@ pub fn parse_steam_manifest(text: &str) -> Option<(String, String, String)> {
     ))
 }
 
+/// Fertig installiert? Steam setzt dafür Bit 4 in „StateFlags“ (fehlt beim ersten Herunterladen).
+fn steam_complete(text: &str) -> bool {
+    vdf_values(text, "StateFlags").next().and_then(|f| f.parse::<u32>().ok()).is_none_or(|f| f & 4 != 0)
+}
+
+/// Windows-Ordner für gemeinsame Programmdaten (nicht immer auf C:)
+fn program_data() -> PathBuf {
+    std::env::var_os("ProgramData").map_or_else(|| PathBuf::from("C:\\ProgramData"), PathBuf::from)
+}
+
 /// Namen aller installierten Steam-Spiele (App-ID → Name) aus den appmanifest-Dateien.
 pub fn steam_app_names() -> std::collections::HashMap<u32, String> {
     let mut names = std::collections::HashMap::new();
@@ -121,10 +133,8 @@ pub fn scan_steam() -> Vec<FoundGame> {
             if !(file.starts_with("appmanifest_") && file.ends_with(".acf")) {
                 continue;
             }
-            let Some((app_id, name, dir)) = std::fs::read_to_string(entry.path()).ok().as_deref().and_then(parse_steam_manifest)
-            else {
-                continue;
-            };
+            let Ok(text) = std::fs::read_to_string(entry.path()) else { continue };
+            let Some((app_id, name, dir)) = parse_steam_manifest(&text).filter(|_| steam_complete(&text)) else { continue };
             let install = steamapps.join("common").join(&dir);
             if is_steam_tool(&app_id, &name) || !install.is_dir() {
                 continue;
@@ -159,12 +169,18 @@ struct EpicManifest {
     catalog_item_id: String,
     #[serde(default)]
     app_categories: Vec<String>,
+    /// Wird gerade noch heruntergeladen
+    #[serde(default, rename = "bIsIncompleteInstall")]
+    incomplete: bool,
 }
 
 pub fn parse_epic_manifest(text: &str) -> Option<FoundGame> {
     let m: EpicManifest = serde_json::from_str(text).ok()?;
     if !m.app_categories.iter().any(|c| c == "games") {
         return None; // z. B. Software wie Discord
+    }
+    if m.incomplete {
+        return None;
     }
     Some(FoundGame {
         source: "epic".into(),
@@ -183,7 +199,7 @@ pub fn parse_epic_manifest(text: &str) -> Option<FoundGame> {
 }
 
 pub fn scan_epic() -> Vec<FoundGame> {
-    let dir = Path::new("C:\\ProgramData\\Epic\\EpicGamesLauncher\\Data\\Manifests");
+    let dir = program_data().join("Epic\\EpicGamesLauncher\\Data\\Manifests");
     let Ok(entries) = std::fs::read_dir(dir) else { return Vec::new() };
     entries
         .flatten()
@@ -223,7 +239,7 @@ pub fn parse_riot_install_path(yaml: &str) -> Option<String> {
 
 pub fn scan_riot() -> Vec<FoundGame> {
     let Some(client) = riot_client_path() else { return Vec::new() };
-    let meta = Path::new("C:\\ProgramData\\Riot Games\\Metadata");
+    let meta = program_data().join("Riot Games\\Metadata");
     let Ok(entries) = std::fs::read_dir(meta) else { return Vec::new() };
     let mut found = Vec::new();
     for entry in entries.flatten() {
@@ -316,6 +332,15 @@ mod tests {
         assert!(is_steam_tool("228980", "Steamworks Common Redistributables"));
         assert!(is_steam_tool("1", "Proton Experimental"));
         assert!(!is_steam_tool("431960", "Wallpaper Engine"));
+    }
+
+    #[test]
+    fn half_downloaded_games_do_not_count() {
+        let acf = |f: &str| format!("\t\"StateFlags\"\t\t\"{f}\"");
+        assert!(steam_complete(&acf("4")) && steam_complete(&acf("516")) && steam_complete(""));
+        assert!(!steam_complete(&acf("1026")));
+        let epic = r#"{"DisplayName":"X","InstallLocation":"D:\\X","AppName":"X","AppCategories":["games"],"bIsIncompleteInstall":true}"#;
+        assert!(parse_epic_manifest(epic).is_none());
     }
 
     #[test]

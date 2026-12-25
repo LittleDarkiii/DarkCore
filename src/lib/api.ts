@@ -67,6 +67,25 @@ import type {
   ProjectLabel,
   MusicStreak,
   RecentPlay,
+  BrowseInput,
+  BrowsePage,
+  CatalogChange,
+  CatalogEntry,
+  DiscoverExtras,
+  DiscoverSection,
+  ModBackupAction,
+  ModBackups,
+  ModHit,
+  ModPreview,
+  ModProfileAction,
+  ModTargetInfo,
+  ModUpdates,
+  ModsView,
+  NewFound,
+  ScanReport,
+  ScanStatus,
+  SectionKind,
+  StoreGame,
 } from "./types";
 
 /** true, wenn die Seite innerhalb der DARKCORE-App läuft (nicht im normalen Browser). */
@@ -83,6 +102,9 @@ export const COVER_AUTO_SETTING = "covers.autoOnAdd";
 export const fileUrl = (path: string): string => convertFileSrc(path);
 /** Adresse eines Covers. Eigener Kanal „dccover“, der nur Dateien aus dem Cover-Ordner ausliefert. */
 export const coverUrl = (path: string): string => convertFileSrc(path.split(/[\\/]/).pop() ?? "", "dccover");
+
+/** Bild aus einem Spiele-Shop. DARKCORE lädt es selbst, prüft den Server und merkt es sich. */
+export const artUrl = (url: string): string => convertFileSrc(url, "dcart");
 
 export const api = {
   // App & Einstellungen
@@ -231,6 +253,43 @@ export const api = {
   deleteCustomFont: (file: string) => invoke<void>("delete_custom_font", { file }),
   setScanFolders: (folders: string[]) => invoke<string[]>("set_scan_folders", { folders }),
   importGames: (games: FoundGame[]) => invoke<number>("import_games", { games }),
+
+  // Automatische Spieleerkennung (Schlüssel = [Quelle, ID])
+  scanStatus: () => invoke<ScanStatus>("scan_status"),
+  scanNow: () => invoke<ScanReport>("scan_now"),
+  scanFound: () => invoke<NewFound[]>("scan_found"),
+  scanAccept: (keys: [string, string][]) => invoke<number>("scan_accept", { keys }),
+  scanIgnore: (keys: [string, string][], ignored: boolean) => invoke<void>("scan_ignore", { keys, ignored }),
+
+  // Gemeinsame Spiele-Datenbank und Game Discovery
+  catalogList: () => invoke<CatalogEntry[]>("catalog_list"),
+  catalogEnrich: () => invoke<number>("catalog_enrich"),
+  catalogChange: (id: number | null, game: StoreGame | null, change: CatalogChange) => invoke<CatalogEntry[]>("catalog_change", { id, game, change }),
+  discoverSection: (kind: SectionKind) => invoke<DiscoverSection>("discover_section", { kind }),
+  discoverTags: () => invoke<Record<string, string>>("discover_tags"),
+  discoverBrowse: (input: BrowseInput) => invoke<BrowsePage>("discover_browse", { input }),
+  discoverGame: (appId: number) => invoke<StoreGame>("discover_game", { appId }),
+  discoverExtras: (name: string, appId: number | null) => invoke<DiscoverExtras>("discover_extras", { name, appId }),
+  discoverOpen: (url: string) => invoke<void>("discover_open", { url }),
+
+  // Mod Manager
+  modsTargets: () => invoke<ModTargetInfo[]>("mods_targets"),
+  modsView: (key: string) => invoke<ModsView>("mods_view", { key }),
+  modsToggle: (key: string, files: string[], on: boolean) => invoke<ModsView>("mods_toggle", { key, files, on }),
+  modsRemove: (key: string, files: string[]) => invoke<ModsView>("mods_remove", { key, files }),
+  modsInspect: (key: string, paths: string[]) => invoke<ModPreview>("mods_inspect", { key, paths }),
+  modsCommit: (key: string, id: string, files: string[]) => invoke<ModsView>("mods_commit", { key, id, files }),
+  modsCancel: (id: string) => invoke<void>("mods_cancel", { id }),
+  modsSetCustom: (gameId: number, dir: string | null) => invoke<void>("mods_set_custom", { gameId, dir }),
+  /** key = Mod-Ordner eines Spiels oder „backups“ */
+  modsOpenFolder: (key: string) => invoke<void>("mods_open_folder", { key }),
+  modsOpenUrl: (url: string) => invoke<void>("mods_open_url", { url }),
+  modsProfile: (key: string, action: ModProfileAction) => invoke<ModsView>("mods_profile", { key, action }),
+  modsBackups: () => invoke<ModBackups>("mods_backups"),
+  modsBackup: (action: ModBackupAction) => invoke<ModBackups>("mods_backup", { action }),
+  modsSearch: (key: string, term: string, page: number) => invoke<{ total: number; items: ModHit[] }>("mods_search", { key, term, page }),
+  modsFetch: (key: string, wanted: { projectId: string; versionId: string | null }[]) => invoke<ModPreview>("mods_fetch", { key, wanted }),
+  modsUpdates: (key: string) => invoke<ModUpdates>("mods_updates", { key }),
 
   // Quick Tools – Notizblock
   listNotes: () => invoke<Note[]>("list_notes"),

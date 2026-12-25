@@ -3,10 +3,12 @@
 
 pub mod app;
 pub mod command;
+pub mod discovery;
 pub mod feedback;
 pub mod fonts;
 pub mod games;
 pub mod launchers;
+pub mod mods;
 pub mod modules;
 pub mod music;
 pub mod monitor;

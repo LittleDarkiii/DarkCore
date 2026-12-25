@@ -1,4 +1,4 @@
-//! Zuschaltbare Module (COMMAND, Systemwächter, Musik, Quiz).
+//! Zuschaltbare Module (COMMAND, Systemwächter, Musik, Quiz, Game Discovery, Mod Manager).
 //!
 //! - Der Zustand jedes Moduls steht in den Einstellungen (`module.<id>` = "1" / "0").
 //!   Fehlt der Eintrag, ist das Modul **aus** – auch bei Nutzern, die DARKCORE schon lange verwenden.
@@ -7,6 +7,8 @@
 //! - Ein- und Ausschalten wirkt sofort, ohne Neustart.
 
 pub mod command;
+pub mod discovery;
+pub mod mods;
 pub mod music;
 pub mod watchdog;
 
@@ -24,10 +26,13 @@ pub enum ModuleId {
     Watchdog,
     Music,
     Quiz,
+    Discovery,
+    Mods,
 }
 
 impl ModuleId {
-    pub const ALL: [ModuleId; 4] = [ModuleId::Command, ModuleId::Watchdog, ModuleId::Music, ModuleId::Quiz];
+    pub const ALL: [ModuleId; 6] =
+        [ModuleId::Command, ModuleId::Watchdog, ModuleId::Music, ModuleId::Quiz, ModuleId::Discovery, ModuleId::Mods];
 
     pub fn key(self) -> &'static str {
         match self {
@@ -35,6 +40,8 @@ impl ModuleId {
             ModuleId::Watchdog => "watchdog",
             ModuleId::Music => "music",
             ModuleId::Quiz => "quiz",
+            ModuleId::Discovery => "discovery",
+            ModuleId::Mods => "mods",
         }
     }
 
@@ -69,7 +76,11 @@ fn start_service(app: &AppHandle, id: ModuleId) -> Option<Box<dyn ModuleService>
         ModuleId::Watchdog => watchdog::WatchdogService::start(app.clone()).map(|s| Box::new(s) as Box<dyn ModuleService>),
         // Liest alle 5 s, was in Spotify läuft, und speichert gehörte Songs
         ModuleId::Music => music::MusicService::start(app.clone()).map(|s| Box::new(s) as Box<dyn ModuleService>),
-        // Nur eine Seite, kein Hintergrund-Dienst
+        // Einmal am Tag: Preise der Wunschliste und Angaben zu eigenen Spielen
+        ModuleId::Discovery => discovery::DiscoveryService::start(app.clone()).map(|s| Box::new(s) as Box<dyn ModuleService>),
+        // Sieht ab und zu nach neuen Dateien in den Mod-Ordnern
+        ModuleId::Mods => mods::ModsService::start(app.clone()).map(|s| Box::new(s) as Box<dyn ModuleService>),
+        // Nur Seiten, kein Hintergrund-Dienst
         ModuleId::Quiz => None,
     }
 }

@@ -1,7 +1,8 @@
 // Mitteilungsverlauf: alle Windows-Mitteilungen von DARKCORE (Systemwächter, Timer, Sitzungen, COMMAND).
 // Wird in den Einstellungen (alle) und im Systemwächter (nur Warnungen) verwendet.
 import { useCallback, useEffect, useState } from "react";
-import { BellRing, Clock3, Flame, Trash2 } from "lucide-react";
+import { BellRing, ChevronRight, Clock3, Flame, Trash2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { Button, Card, ConfirmDialog, EmptyState } from "../../components/ui";
 import { api, isTauri } from "../../lib/api";
 import { errorText, formatDateTime } from "../../lib/format";
@@ -16,6 +17,9 @@ export const CATEGORY_TEXT: Record<string, string> = {
   command: "COMMAND",
   app: "DARKCORE",
   music: t("Musik"),
+  scan: t("Spieleerkennung"),
+  discovery: "Game Discovery",
+  mods: "Mods",
 };
 
 const FILTERS: { id: string | null; label: string }[] = [
@@ -24,6 +28,9 @@ const FILTERS: { id: string | null; label: string }[] = [
   { id: "timer", label: t("Timer") },
   { id: "session", label: t("Sitzungen") },
   { id: "command", label: "COMMAND" },
+  { id: "scan", label: t("Spieleerkennung") },
+  { id: "discovery", label: "Discovery" },
+  { id: "mods", label: "Mods" },
 ];
 
 interface Props {
@@ -35,6 +42,7 @@ interface Props {
 }
 
 export function NotificationHistory({ category, title = t("Mitteilungsverlauf"), limit = 100, className }: Props) {
+  const navigate = useNavigate();
   const [filter, setFilter] = useState<string | null>(category ?? null);
   const [items, setItems] = useState<NotificationEntry[] | null>(null);
   const [confirm, setConfirm] = useState(false);
@@ -89,6 +97,11 @@ export function NotificationHistory({ category, title = t("Mitteilungsverlauf"),
               {n.body && <p>{n.body}</p>}
               <div className="dc-ntf__tags">
                 {!category && <span className="dc-chip">{CATEGORY_TEXT[n.category] ?? n.category}</span>}
+                {n.route && (
+                  <button className="dc-ntf__open" onClick={() => navigate(n.route!)}>
+                    {t("Öffnen")} <ChevronRight />
+                  </button>
+                )}
                 {n.priority === "critical" && (
                   <span className="dc-ntf__tag is-critical">
                     <Flame /> {t("Sofort gezeigt (kritisch)")}</span>

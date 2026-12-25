@@ -14,6 +14,7 @@ SteamGridDB hat diese Nutzung erlaubt.
 |---|---|
 | `GET /v2/search/autocomplete/<Name>` | Spiele mit passendem Namen (id, name) |
 | `GET /v2/grids/game/<ID>` | Hochformat-Cover (600×900 bzw. 342×482): nur statisch, ohne NSFW und Humor |
+| `GET /v2/heroes/game/<ID>`, `/v2/logos/…`, `/v2/icons/…` | Hintergrund, Logo oder Symbol: nur statisch, ohne NSFW und Humor |
 
 ## Schutz und Kosten
 

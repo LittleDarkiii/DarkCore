@@ -125,7 +125,7 @@ export function ScanGamesDialog({ open, onClose }: { open: boolean; onClose: () 
             </button>
           </span>
         ))}
-        <Button size="sm" variant="secondary" icon={<FolderPlus />} onClick={() => void addFolder()} disabled={!isTauri() || folders.length >= 10}>
+        <Button size="sm" variant="secondary" icon={<FolderPlus />} onClick={() => void addFolder()} disabled={!isTauri() || folders.length >= 20}>
           {t("Ordner hinzufügen")}</Button>
       </div>
 

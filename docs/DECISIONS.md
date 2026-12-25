@@ -731,6 +731,37 @@ Monate ab der ersten Musik (`music_stats.monthly`). Das Säulendiagramm kürzt B
 - **Adresse fest im Rust-Code** (`DISCORD_URL`, `open_discord` ohne Parameter). Nicht in `PARTNER_URLS`: Der Discord ist
   keine Empfehlung und nicht ausblendbar. Ändert sich die Einladung, müssen App und Website angepasst werden.
 
+### D-093 · Eine Spiele-Datenbank für alles
+- **`catalog_games`** ist der Grundeintrag je Spiel (Shop-Angaben, Wunschliste, Bewertung, Besitz). `games` bleibt die
+  Bibliothek mit Installationen und verweist über `catalog_id` darauf. Spiele, die man nicht hat, stehen **nie** in `games`.
+- **Zuordnung:** zuerst über die Shop-ID, dann über den genauen Namen (deutsch und englisch). Im Zweifel bleiben zwei
+  Einträge getrennt, statt falsch zusammengelegt zu werden.
+
+### D-094 · Automatische Spieleerkennung alle 3 Stunden
+- Läuft in DARKCORE selbst, kein Windows-Dienst. Fällige Suchen holt der nächste Start nach; während eines Spiels wartet sie.
+- **Neues erscheint zuerst unter „Neue Entdeckungen“.** Einträge der Windows-Programmliste werden nie von selbst übernommen.
+- Ein Ordner auf einem fehlenden Laufwerk heißt nicht „deinstalliert“.
+
+### D-095 · Game Discovery: Quellen
+- Steam-Shop (Angaben, Preise, Bewertungen), GOG und Epic (nur Angebote mit genau passendem Namen), SteamGridDB (Bilder).
+  Jeder Preis zeigt, wann er abgerufen wurde. CheapShark blieb weg: zusätzlicher Dienst mit Weiterleitungslinks.
+- Empfehlungen rechnet DARKCORE auf dem PC aus Genres, Spielzeit, Favoriten, Bewertungen und Wunschliste.
+- Bilder laufen über `dcart://` durchs Backend (feste Liste erlaubter Server, Zwischenspeicher mit Obergrenze).
+
+### D-096 · Mod Manager: Adapter und Quellen
+- **Adapter** in `mods/targets.rs`: Landwirtschafts-Simulator, Minecraft, gewöhnlicher Mod-Ordner. Eine LS-Mod ist die ZIP
+  selbst (nie entpacken oder umbenennen), Minecraft schaltet über `.jar.disabled` ab, andere über einen Nachbarordner.
+- **Modrinth** als einzige Quelle für Suche, Laden und Updates (offene API). ModHub hat keine API, CurseForge und Nexus
+  verlangen Schlüssel bzw. verbieten das Einbauen: dort nur Links in den Browser.
+- **Keine erfundenen Konflikte:** „sicher“ heißt, es steht in den Dateien. Fehlen Angaben, sagt DARKCORE genau das.
+
+### D-097 · Mod-Dateien sicher anfassen
+- Jede Änderung ist ein Verschieben mit Protokoll (`mod_journal`): ganz oder gar nicht, auch nach einem Absturz.
+- **Entpacken in einem eigenen Prozess:** Die App läuft mit `panic = "abort"`; ein kaputtes Archiv darf sie nicht beenden.
+  Pfade, Verknüpfungen, Zahl und Größe der Dateien werden geprüft.
+- **RAR** über die unrar-Bibliothek: Entpacken ist frei erlaubt, ein RAR-Packprogramm damit zu bauen nicht.
+- Die Demo arbeitet nur in ihrem eigenen Übungsordner.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

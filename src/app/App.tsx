@@ -26,6 +26,12 @@ import { SettingsPage } from "../features/settings/SettingsPage";
 import { StatisticsPage } from "../features/statistics/StatisticsPage";
 import { useGames } from "../lib/store/games";
 import { useSetting, useSettings } from "../lib/store/settings";
+import { useCatalog } from "../lib/store/catalog";
+import { useScan } from "../lib/store/scan";
+import { DiscoverPage } from "../features/discovery/DiscoverPage";
+import { GameDetailPage } from "../features/discovery/GameDetailPage";
+import { ModsPage } from "../features/mods/ModsPage";
+import { NavigateListener } from "./NavigateListener";
 import { applyTheme } from "../lib/theme";
 import { useSeason, useSeasonClockRunner } from "../features/season/useSeason";
 import { applyFont, DEFAULT_FONT, FONT_SETTING } from "../lib/fonts";
@@ -52,6 +58,8 @@ const PAGES: Record<string, ComponentType> = {
   watchdog: WatchdogPage,
   music: MusicPage,
   quiz: QuizPage,
+  discover: DiscoverPage,
+  mods: ModsPage,
   settings: SettingsPage,
 };
 
@@ -98,6 +106,8 @@ export function App() {
     void initTracker();
     void initTimers();
     void useAchievements.getState().init();
+    void useScan.getState().init();
+    void useCatalog.getState().init();
   }, [loadSettings, loadGames, initTracker, initTimers]);
 
   // Einmalig nach dem Laden: gewählte Startseite öffnen und melden, falls ein Backup wiederhergestellt wurde.
@@ -179,6 +189,7 @@ export function App() {
 
   return (
     <HashRouter>
+      <NavigateListener />
       <Routes>
         <Route element={<AppShell />}>
           {navItems.map((item) => {
@@ -193,6 +204,7 @@ export function App() {
           })}
           <Route path="/games/:id" element={<GameProfilePage />} />
           <Route path="/projects/:id" element={<ProjectPage />} />
+          {navItems.some((n) => n.id === "discover") && <Route path="/discover/game/:ref" element={<GameDetailPage />} />}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

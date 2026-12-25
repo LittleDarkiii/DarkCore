@@ -6,7 +6,7 @@ use super::FoundGame;
 use std::path::Path;
 
 pub const SETTING_FOLDERS: &str = "scan.folders";
-pub const MAX_FOLDERS: usize = 10;
+pub const MAX_FOLDERS: usize = 20;
 const MAX_SUBFOLDERS: usize = 300;
 
 /// Ordner, die Launcher-Bibliotheken oder Systemordner sind – die decken andere Suchen ab.

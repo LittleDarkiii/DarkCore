@@ -404,7 +404,7 @@ export interface AutoCoverReport {
 
 // ── Module (COMMAND, Systemwächter) ─────────────────────────
 
-export type ModuleId = "command" | "watchdog" | "music" | "quiz";
+export type ModuleId = "command" | "watchdog" | "music" | "quiz" | "discovery" | "mods";
 
 /** Quiz: Rekorde und zuletzt gestellte Fragen */
 export interface QuizState {
@@ -689,6 +689,8 @@ export interface NotificationEntry {
   /** Während eines Spiels gesammelt und erst danach gezeigt */
   deferred: boolean;
   createdAt: string;
+  /** Seite, die beim Anklicken aufgeht (ältere Einträge: keine) */
+  route: string | null;
 }
 
 export interface ProcessInfo {
@@ -833,4 +835,304 @@ export interface FeedbackInput {
   website: string;
   /** Wie lange das Formular offen war (Spam-Schutz) */
   elapsedMs: number;
+}
+
+// ── Automatische Spieleerkennung ────────────────────────────
+
+export interface ScanReport {
+  found: number;
+  waiting: string[];
+  added: string[];
+  moved: string[];
+  durationMs: number;
+  error: string | null;
+}
+
+export interface ScanStatus {
+  enabled: boolean;
+  autoAdd: boolean;
+  intervalSecs: number;
+  running: boolean;
+  /** Unix-Sekunden */
+  last: number | null;
+  next: number | null;
+  report: ScanReport | null;
+  waiting: number;
+}
+
+export interface NewFound {
+  game: FoundGame;
+  foundAt: string;
+  ignored: boolean;
+  /** Name in der Bibliothek, falls es eine weitere Installation davon ist */
+  also: string | null;
+}
+
+// ── Gemeinsame Spiele-Datenbank und Game Discovery ──────────
+
+export interface StorePrice {
+  cents: number;
+  text: string;
+  originalText: string;
+  discount: number;
+}
+
+export interface StoreGame {
+  appId: number;
+  name: string;
+  nameAlt: string;
+  description: string;
+  developers: string[];
+  publishers: string[];
+  releasedAt: number | null;
+  comingSoon: boolean;
+  releaseText: string;
+  windows: boolean;
+  mac: boolean;
+  linux: boolean;
+  singleplayer: boolean;
+  multiplayer: boolean;
+  coop: boolean;
+  /** [Genre-Nummer, Gewicht] */
+  tags: [number, number][];
+  reviews: { percent: number; count: number; label: string } | null;
+  free: boolean;
+  price: StorePrice | null;
+  cover: string | null;
+  hero: string | null;
+  header: string | null;
+  adult: boolean;
+  fetchedAt: number;
+}
+
+export interface CatalogEntry {
+  id: number;
+  name: string;
+  store: StoreGame | null;
+  storeIds: Record<string, string>;
+  gameIds: number[];
+  owned: boolean;
+  installed: boolean;
+  favorite: boolean;
+  rating: number | null;
+  hidden: boolean;
+  wish: { addedAt: string; priority: number; note: string } | null;
+  playtimeSecs: number;
+  lastPlayedAt: string | null;
+}
+
+export type CatalogChange =
+  | { type: "wish"; on: boolean }
+  | { type: "wishDetails"; priority: number; note: string }
+  | { type: "owned"; on: boolean }
+  | { type: "rating"; value: number | null }
+  | { type: "hidden"; on: boolean };
+
+export type SectionKind = "forYou" | "popular" | "new" | "upcoming" | "upcomingForYou" | "similar" | "newGenres" | "random";
+
+export interface DiscoverSection {
+  items: { game: StoreGame; reason: string }[];
+  about: string;
+  fetchedAt: number;
+}
+
+export interface BrowseInput {
+  term: string;
+  tags: number[];
+  status: "all" | "released" | "upcoming";
+  sort: "popular" | "newest" | "name";
+  page: number;
+}
+
+export interface BrowsePage {
+  items: StoreGame[];
+  total: number;
+  more: boolean;
+  fetchedAt: number;
+}
+
+export interface StoreOffer {
+  store: "steam" | "gog" | "epic";
+  title: string;
+  url: string;
+  price: string;
+  original: string;
+  discount: number;
+  free: boolean;
+  fetchedAt: number;
+}
+
+export interface DiscoverExtras {
+  offers: StoreOffer[];
+  art: { cover: string | null; hero: string | null; logo: string | null; icon: string | null };
+  similar: StoreGame[];
+}
+
+// ── Mod Manager ─────────────────────────────────────────────
+
+export interface ModTarget {
+  key: string;
+  adapter: "farming" | "minecraft" | "folder";
+  name: string;
+  gameId: number | null;
+  gameVersion: string | null;
+  loader: string | null;
+  dir: string;
+  managedBy: string | null;
+  custom: boolean;
+  canToggle: boolean;
+  hasMeta: boolean;
+  links: { name: string; url: string }[];
+}
+
+export interface ModTargetInfo extends ModTarget {
+  exists: boolean;
+  count: number;
+  enabled: number;
+  size: number;
+  sure: number;
+  profile: string | null;
+}
+
+export interface ModMeta {
+  id: string;
+  name: string;
+  version: string;
+  author: string;
+  description: string;
+  category: "" | "map" | "script" | "vehicle" | "library";
+  deps: { id: string; kind: "required" | "optional" | "breaks"; versions: string[] }[];
+  provides: string[];
+  loaders: string[];
+  descVersion: number | null;
+  problem: "none" | "broken" | null;
+}
+
+export interface ModItem {
+  file: string;
+  path: string;
+  enabled: boolean;
+  folder: boolean;
+  size: number;
+  modified: number;
+  installedAt: string | null;
+  source: "" | "modrinth" | "curseforge" | "file";
+  url: string;
+  projectId: string;
+  versionId: string;
+  meta: ModMeta;
+}
+
+export type ModIssueLevel = "sure" | "possible" | "warning" | "missing";
+
+export interface ModIssue {
+  level: ModIssueLevel;
+  code: string;
+  title: string;
+  text: string;
+  files: string[];
+}
+
+export interface ModProfileItem {
+  file: string;
+  name: string;
+  version: string;
+}
+
+export interface ModProfile {
+  id: number;
+  name: string;
+  active: boolean;
+  updatedAt: string;
+  items: ModProfileItem[];
+  missing: ModProfileItem[];
+  changed: boolean;
+}
+
+export interface ModsView {
+  target: ModTarget;
+  exists: boolean;
+  running: boolean;
+  mods: ModItem[];
+  issues: ModIssue[];
+  profiles: ModProfile[];
+}
+
+export interface ModIncoming {
+  file: string;
+  size: number;
+  meta: ModMeta;
+  status: "new" | "update" | "older" | "same" | "replace";
+  replaces: string[];
+  installedVersion: string;
+  notes: string[];
+}
+
+export interface ModPreview {
+  id: string;
+  items: ModIncoming[];
+  failed: [string, string][];
+}
+
+export type ModProfileAction =
+  | { type: "create"; name: string }
+  | { type: "rename"; id: number; name: string }
+  | { type: "duplicate"; id: number }
+  | { type: "delete"; id: number }
+  | { type: "setFiles"; id: number; files: string[] }
+  | { type: "saveActive" }
+  | { type: "activate"; id: number; unsaved: "ask" | "save" | "discard" }
+  | { type: "export"; id: number; path: string }
+  | { type: "import"; path: string };
+
+export interface ModBackup {
+  id: string;
+  target: string;
+  game: string;
+  label: string;
+  kind: "manual" | "auto" | "profile";
+  createdAt: string;
+  size: number;
+  mods: { file: string; name: string; version: string; enabled: boolean; size: number }[];
+}
+
+export interface ModBackups {
+  dir: string;
+  items: ModBackup[];
+}
+
+export type ModBackupAction =
+  | { type: "create"; key: string; label: string; files: string[]; profile: number | null }
+  | { type: "restore"; key: string; id: string; files: string[] }
+  | { type: "rename"; id: string; label: string }
+  | { type: "delete"; id: string };
+
+export interface ModHit {
+  projectId: string;
+  name: string;
+  author: string;
+  description: string;
+  downloads: number;
+  icon: string;
+  url: string;
+  installed: boolean;
+}
+
+export interface ModUpdate {
+  file: string;
+  name: string;
+  current: string;
+  available: string;
+  published: string;
+  kind: "release" | "beta" | "alpha";
+  changelog: string;
+  url: string;
+  projectId: string;
+  versionId: string;
+}
+
+export interface ModUpdates {
+  updates: ModUpdate[];
+  checked: number;
+  unknown: string[];
 }

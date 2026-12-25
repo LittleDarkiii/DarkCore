@@ -2,6 +2,28 @@
   "_hinweis": "Änderungen je Version für die Website (Changelog-Seite und „Neu in dieser Version“). Neueste zuerst. Bei jedem Release ergänzen.",
   "versions": [
     {
+      "version": "1.19.0",
+      "date": "2026-12-25",
+      "de": [
+        "Neu: Game Discovery. Neue Spiele passend zu deiner Sammlung, mit Suche, Filtern, Detailseiten und Preisen von Steam, Epic und GOG",
+        "Wunschliste mit Notizen und Wichtigkeit, dazu deine Sammlung auf einen Blick",
+        "Neu: Mod Manager für Landwirtschafts-Simulator, Minecraft und eigene Mod-Ordner: ein- und ausschalten, Profile, Konfliktprüfung und Backups",
+        "Minecraft-Mods über Modrinth finden und aktualisieren",
+        "Automatische Spieleerkennung: DARKCORE sucht alle drei Stunden nach neuen Spielen und zeigt sie dir zuerst, abschaltbar in den Einstellungen",
+        "Beide Module schaltest du in den Einstellungen unter Module ein",
+        "Der DARKCORE-Discord ist jetzt in der App verlinkt"
+      ],
+      "en": [
+        "New: Game Discovery. New games that match your collection, with search, filters, detail pages and prices from Steam, Epic and GOG",
+        "Wishlist with notes and priorities, plus your collection at a glance",
+        "New: Mod Manager for Farming Simulator, Minecraft and your own mod folders: switch mods on and off, profiles, conflict check and backups",
+        "Find and update Minecraft mods through Modrinth",
+        "Automatic game detection: DARKCORE looks for new games every three hours and shows them to you first, can be switched off in the settings",
+        "You switch on both modules in the settings under Modules",
+        "The DARKCORE Discord is now linked in the app"
+      ]
+    },
+    {
       "version": "1.18.0",
       "date": "2026-12-23",
       "de": [

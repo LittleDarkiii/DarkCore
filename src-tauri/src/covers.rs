@@ -155,11 +155,11 @@ struct SearchItem {
     kind: String,
 }
 
-fn agent() -> ureq::Agent {
+pub(crate) fn agent() -> ureq::Agent {
     ureq::AgentBuilder::new().timeout(TIMEOUT).user_agent(USER_AGENT).build()
 }
 
-fn network_error(e: ureq::Error) -> AppError {
+pub(crate) fn network_error(e: ureq::Error) -> AppError {
     match e {
         ureq::Error::Status(code, _) => AppError::Network(trf!("Server antwortet mit Status {code}", "Server responded with status {code}")),
         ureq::Error::Transport(t) => AppError::Network(trf!("Keine Verbindung ({})", "No connection ({})", t.kind())),
@@ -333,6 +333,14 @@ pub fn sgdb_grids(access: &SgdbAccess, game_id: u64) -> AppResult<Vec<SgdbGrid>>
     )
 }
 
+/// Weitere Bilder eines Spiels: `heroes` (Hintergrund), `logos` oder `icons`. Rückgabe: Bildadressen.
+/// Der Cover-Dienst kennt sie erst ab seiner nächsten Version – bis dahin antwortet er „nicht gefunden“.
+pub fn sgdb_images(access: &SgdbAccess, kind: &str, game_id: u64) -> AppResult<Vec<String>> {
+    let list: Vec<SgdbGrid> =
+        sgdb_get(access, &format!("/{kind}/game/{game_id}"), &[("types", "static"), ("nsfw", "false"), ("humor", "false")])?;
+    Ok(list.into_iter().map(|i| if kind == "icons" { i.thumb } else { i.url }).collect())
+}
+
 /// Findet das passende SteamGridDB-Spiel: exakter Name bevorzugt, sonst (falls erlaubt) der erste Treffer.
 pub fn sgdb_best_match(games: &[SgdbGame], name: &str, exact_only: bool) -> Option<SgdbGame> {
     let wanted = normalize_name(name);
@@ -344,13 +352,16 @@ pub fn sgdb_best_match(games: &[SgdbGame], name: &str, exact_only: bool) -> Opti
 }
 
 /// Erlaubte Bild-Server für Downloads (Schutz: Frontend kann keine beliebigen Adressen abrufen lassen).
-fn allowed_image_host(url: &str) -> bool {
+pub(crate) fn allowed_image_host(url: &str) -> bool {
     let Some(rest) = url.strip_prefix("https://") else { return false };
     let host = rest.split(['/', '?', '#']).next().unwrap_or("").to_ascii_lowercase();
     host == "steamgriddb.com"
         || host.ends_with(".steamgriddb.com")
         || host == "s3.amazonaws.com"
         || host == "cdn.cloudflare.steamstatic.com"
+        || host == "shared.akamai.steamstatic.com"
+        // Mod-Symbole
+        || host == "cdn.modrinth.com"
 }
 
 /// Lädt ein Bild von einem erlaubten Server. Gibt Bytes + Dateiendung zurück.

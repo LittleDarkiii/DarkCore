@@ -61,6 +61,7 @@ pub fn list_categories(db: State<'_, Database>) -> AppResult<Vec<CategoryCount>>
 #[tauri::command]
 pub fn create_game(db: State<'_, Database>, paths: State<'_, AppPaths>, input: GameInput) -> AppResult<GameDto> {
     let id = repo::create(&db, input)?;
+    crate::catalog::link_library(&db)?;
     Ok(to_dto(repo::get(&db, id)?, &paths))
 }
 
@@ -72,17 +73,25 @@ pub fn update_game(
     input: GameInput,
 ) -> AppResult<GameDto> {
     let new_cover = input.cover_file.clone();
+    let old_name = repo::get(&db, id)?.name;
     let old_cover = repo::update(&db, id, input)?;
     if old_cover != new_cover {
         remove_cover(&paths, old_cover);
+    }
+    if repo::get(&db, id)?.name != old_name {
+        crate::catalog::relink(&db, id)?;
     }
     Ok(to_dto(repo::get(&db, id)?, &paths))
 }
 
 #[tauri::command]
 pub fn delete_game(db: State<'_, Database>, paths: State<'_, AppPaths>, id: i64) -> AppResult<()> {
+    let game = repo::get(&db, id)?;
     let cover = repo::delete(&db, id)?;
     remove_cover(&paths, cover);
+    // Nicht gleich wieder vorschlagen, und den Grunddatensatz aufräumen
+    crate::scanner::auto::ignore_deleted(&db, &game)?;
+    crate::catalog::prune(&db)?;
     Ok(())
 }
 
@@ -221,7 +230,7 @@ fn fetch_steam_cover(paths: &AppPaths, app_id: u32) -> AppResult<CoverRef> {
 }
 
 /// Führt blockierende Arbeit (Netzwerk, Dateien) außerhalb des Oberflächen-Threads aus.
-async fn blocking<T: Send + 'static>(f: impl FnOnce() -> AppResult<T> + Send + 'static) -> AppResult<T> {
+pub(crate) async fn blocking<T: Send + 'static>(f: impl FnOnce() -> AppResult<T> + Send + 'static) -> AppResult<T> {
     tauri::async_runtime::spawn_blocking(f)
         .await
         .map_err(|e| AppError::Internal(e.to_string()))?
@@ -248,7 +257,7 @@ pub const SGDB_KEY_SETTING: &str = "covers.sgdbKey";
 pub const COVER_SERVICE_SETTING: &str = "covers.service";
 
 /// Zugang zu SteamGridDB: eigener Schlüssel (falls hinterlegt), sonst der DARKCORE-Cover-Dienst.
-fn sgdb_access(db: &Database) -> Option<SgdbAccess> {
+pub(crate) fn sgdb_access(db: &Database) -> Option<SgdbAccess> {
     let get = |key| crate::db::settings::get(db, key).ok().flatten().map(|v| v.trim().to_string());
     if let Some(key) = get(SGDB_KEY_SETTING).filter(|k| !k.is_empty()) {
         return Some(SgdbAccess::Own(key));
@@ -449,6 +458,29 @@ pub fn cleanup_orphan_covers(db: &Database, paths: &AppPaths) -> AppResult<usize
 /// Bleibt die Datei beim Aufräumen erhalten? Album-Cover und Künstlerbilder (Modul Musik) gehören keinem Spiel.
 pub fn keep_cover_file(name: &str, used: &std::collections::HashSet<String>) -> bool {
     used.contains(name) || name.starts_with("music-") || name.starts_with("artist-")
+}
+
+/// Cover für gerade übernommene Spiele nebenbei laden (falls in den Einstellungen erwünscht)
+pub fn auto_covers_in_background(app: &AppHandle, ids: Vec<i64>) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let db = app.state::<Database>();
+        let paths = app.state::<AppPaths>();
+        if crate::db::settings::get(&db, "covers.autoOnAdd").ok().flatten().as_deref() == Some("0") {
+            return;
+        }
+        let access = sgdb_access(&db);
+        for id in ids {
+            let Ok(game) = repo::get(&db, id) else { continue };
+            if game.cover_file.is_some() {
+                continue;
+            }
+            if let Ok(Some(cover)) = auto_cover_for(&paths, access.as_ref(), &game.name, &game.exe_path) {
+                let _ = repo::set_cover(&db, id, &cover.file);
+            }
+        }
+        let _ = tauri::Emitter::emit(&app, crate::scanner::auto::EVENT_CHANGED, ());
+    });
 }
 
 /// Lädt für ein einzelnes (gerade hinzugefügtes) Spiel ohne Cover automatisch eines.

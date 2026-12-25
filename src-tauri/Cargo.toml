@@ -1,6 +1,6 @@
 [package]
 name = "darkcore"
-version = "1.18.0"
+version = "1.19.0"
 description = "DARKCORE – Gaming Command Center"
 edition = "2021"
 
@@ -53,6 +53,11 @@ tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 # COMMAND: Freigabe von Skripten an ihren Inhalt binden (ändert sich das Skript, ist eine neue Freigabe nötig)
 sha2 = "0.10"
+# Mod Manager: Beschreibungen in Mods lesen (XML, TOML) und 7Z-/RAR-Archive entpacken
+roxmltree = "0.21.3"
+toml = { version = "1.2.1", default-features = false, features = ["parse", "serde", "std"] }
+sevenz-rust2 = { version = "0.27.0", default-features = false, features = ["compress", "util", "bzip2", "ppmd"] }
+unrar = "0.5.8"
 
 # Release-Build: klein und schnell.
 [profile.release]

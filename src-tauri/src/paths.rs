@@ -8,6 +8,8 @@ pub struct AppPaths {
     pub backups_dir: PathBuf,
     /// Hier liegt eine vorbereitete Wiederherstellung, die beim nächsten Start übernommen wird.
     pub restore_dir: PathBuf,
+    /// Zwischenspeicher für Bilder aus Shops (jederzeit löschbar, nicht im Backup)
+    pub art_dir: PathBuf,
 }
 
 impl AppPaths {
@@ -16,7 +18,7 @@ impl AppPaths {
         let backups_dir = data_dir.join("backups");
         std::fs::create_dir_all(&covers_dir)?;
         std::fs::create_dir_all(&backups_dir)?;
-        Ok(Self { restore_dir: data_dir.join("restore-pending"), data_dir, covers_dir, backups_dir })
+        Ok(Self { restore_dir: data_dir.join("restore-pending"), art_dir: data_dir.join("art-cache"), data_dir, covers_dir, backups_dir })
     }
 
     pub fn db_file(&self) -> PathBuf {

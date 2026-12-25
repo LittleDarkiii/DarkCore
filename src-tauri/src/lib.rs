@@ -6,6 +6,7 @@ mod i18n;
 mod achievements;
 mod app_window;
 mod backup;
+mod catalog;
 mod commands;
 mod cover_protocol;
 mod covers;
@@ -16,6 +17,7 @@ mod error;
 mod events;
 mod launcher;
 mod launchers;
+mod mods;
 mod modules;
 mod monitor;
 mod notify;
@@ -32,6 +34,11 @@ mod tracker;
 use tauri::Manager;
 
 const AUTOSTART_ARG: &str = "--autostart";
+
+/// Eigener kurzlebiger Prozess zum Entpacken von Mod-Archiven (siehe mods/extract.rs)
+pub fn extract_child() -> Option<i32> {
+    mods::extract::child_main()
+}
 
 pub fn run() {
     tauri::Builder::default()
@@ -54,6 +61,11 @@ pub fn run() {
         .register_uri_scheme_protocol("dccover", |ctx, request| {
             let paths = ctx.app_handle().state::<paths::AppPaths>();
             cover_protocol::respond(&paths.covers_dir, request.uri().path())
+        })
+        // Bilder aus Spiele-Shops, mit eigenem Zwischenspeicher (nur erlaubte Server, siehe catalog/art.rs)
+        .register_asynchronous_uri_scheme_protocol("dcart", |ctx, request, responder| {
+            let dir = ctx.app_handle().state::<paths::AppPaths>().art_dir.clone();
+            tauri::async_runtime::spawn_blocking(move || responder.respond(catalog::art::respond(&dir, request.uri().path())));
         })
         .setup(|app| {
             // Alle Daten liegen im Windows-App-Datenordner (%APPDATA%\com.darkcore.app\).
@@ -90,6 +102,15 @@ pub fn run() {
             app.manage(events::EventBus::default());
             app.manage(notify::Notifier::default());
             app.manage(modules::music::MusicNow::default());
+            // Klick auf eine Mitteilung öffnet die passende Seite
+            notify::install_click_handler(app.handle());
+            // Automatische Spieleerkennung (alle drei Stunden, abschaltbar)
+            app.manage(scanner::auto::AutoScan::default());
+            scanner::auto::start(app.handle().clone());
+            // Mod Manager: unterbrochene Verschiebungen zurücknehmen, Arbeitsordner leeren
+            app.manage(mods::ModState::default());
+            commands::mods::clean_up(app.handle());
+            catalog::art::trim_in_background(app.state::<paths::AppPaths>().art_dir.clone());
 
             // Tägliches automatisches Backup – etwas verzögert, damit der Start schnell bleibt.
             let handle = app.handle().clone();
@@ -258,6 +279,36 @@ pub fn run() {
             commands::launchers::get_scan_folders,
             commands::launchers::set_scan_folders,
             commands::launchers::import_games,
+            commands::launchers::scan_status,
+            commands::launchers::scan_now,
+            commands::launchers::scan_found,
+            commands::launchers::scan_accept,
+            commands::launchers::scan_ignore,
+            commands::discovery::catalog_list,
+            commands::discovery::catalog_enrich,
+            commands::discovery::catalog_change,
+            commands::discovery::discover_section,
+            commands::discovery::discover_tags,
+            commands::discovery::discover_browse,
+            commands::discovery::discover_game,
+            commands::discovery::discover_extras,
+            commands::discovery::discover_open,
+            commands::mods::mods_targets,
+            commands::mods::mods_view,
+            commands::mods::mods_toggle,
+            commands::mods::mods_remove,
+            commands::mods::mods_inspect,
+            commands::mods::mods_commit,
+            commands::mods::mods_cancel,
+            commands::mods::mods_set_custom,
+            commands::mods::mods_open_folder,
+            commands::mods::mods_open_url,
+            commands::mods::mods_profile,
+            commands::mods::mods_backups,
+            commands::mods::mods_backup,
+            commands::mods::mods_search,
+            commands::mods::mods_fetch,
+            commands::mods::mods_updates,
             commands::tools::list_notes,
             commands::tools::create_note,
             commands::tools::update_note,
