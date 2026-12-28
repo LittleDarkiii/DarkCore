@@ -22,6 +22,8 @@ interface GamesState {
   setNotes: (id: number, notes: string) => Promise<void>;
   /** Backlog-Status und Fortschritt (null = aus dem Backlog nehmen) */
   setBacklog: (id: number, status: BacklogStatus | null, progress: number | null) => Promise<void>;
+  /** „100 % geschafft“ (nur bei durchgespielten Spielen) */
+  setPerfect: (id: number, on: boolean) => Promise<void>;
   /** Spielzeit-Erfassung für ein Spiel; optional bisherige Spielzeit löschen. Gibt gelöschte Sitzungen zurück. */
   setTracking: (id: number, track: boolean, deleteSessions?: boolean) => Promise<number>;
   launch: (id: number) => Promise<void>;
@@ -96,12 +98,23 @@ export const useGames = create<GamesState>((set, get) => {
       if (game) upsert({ ...game, notes });
     },
 
+    setPerfect: async (id, on) => {
+      const game = get().games.find((g) => g.id === id);
+      if (!game) return;
+      try {
+        await api.setGamePerfect(id, on);
+        upsert({ ...game, perfect: on });
+      } catch (e) {
+        toast.error(errorText(e));
+      }
+    },
+
     setBacklog: async (id, status, progress) => {
       const game = get().games.find((g) => g.id === id);
       if (!game) return;
       // „Durchgespielt“ ohne Angabe = 100 % (wie im Backend)
       const p = status == null ? null : status === "completed" && progress == null ? 100 : progress;
-      upsert({ ...game, backlogStatus: status, progress: p, backlogUpdatedAt: new Date().toISOString() });
+      upsert({ ...game, backlogStatus: status, progress: p, backlogUpdatedAt: new Date().toISOString(), perfect: status === "completed" && game.perfect });
       try {
         await api.setGameBacklog(id, status, p);
       } catch (e) {

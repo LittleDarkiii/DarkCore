@@ -160,6 +160,13 @@
   display: flex;
   gap: var(--dc-space-3);
 }
+/* Schmales Fenster: Schaltflächen umbrechen statt abschneiden */
+@media (max-width: 1100px) {
+  .dc-pagehead__actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
 
 /* ── EmptyState ──────────────────────────────────────── */
 .dc-empty {

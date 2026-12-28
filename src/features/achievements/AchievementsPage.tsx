@@ -1,7 +1,7 @@
 // Erfolge: Gesamtfortschritt, nächste Erfolge, alle Badges und Verlauf.
-import { lazy, Suspense, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { Award, History, RefreshCw, ShieldCheck, Star, Target } from "lucide-react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { Award, History, RefreshCw, Search, ShieldCheck, Star, Target } from "lucide-react";
 import { Button, Card, ConfirmDialog, EmptyState, Modal, PageHeader } from "../../components/ui";
 import { api, isTauri } from "../../lib/api";
 import { errorText, formatDate, formatDateTime } from "../../lib/format";
@@ -10,37 +10,48 @@ import { useAchievements } from "../../lib/store/achievements";
 import { useGames } from "../../lib/store/games";
 import { useSetting, useSettings } from "../../lib/store/settings";
 import { toast } from "../../lib/store/toasts";
-import type { Achievement, AchievementGroup } from "../../lib/types";
+import type { Achievement, AchievementGroup, AchievementTier } from "../../lib/types";
 import { isModuleEnabled } from "../../lib/modules";
 import { AlbumArt } from "../music/MusicArt";
+import { RankOverview } from "../ranks/RankOverview";
 import { GOAL_KEYS } from "../statistics/goals";
 import { AchievementBadge } from "./AchievementBadge";
 import {
   amount,
   CATEGORIES,
   CATEGORY_LABEL,
+  filterAchievements,
   GROUP_LABEL,
   SUBJECT_LABEL,
   MAX_SHOWCASE,
   parseShowcase,
   remaining,
   SHOWCASE_SETTING,
+  type StatusFilter,
   TIER_LABEL,
+  TIERS,
+  visibleAchievements,
   unlockedByDate,
   upcoming,
 } from "./achievements";
 import "../statistics/statistics.css";
 
 const DemoPanel = lazy(() => import("./DemoPanel"));
+const RankDemo = lazy(() => import("../ranks/RankDemo"));
 const SeasonDemo = lazy(() => import("../season/SeasonDemo"));
+
+type Tab = "rank" | AchievementGroup;
 
 export function AchievementsPage() {
   const list = useAchievements((s) => s.list);
   const [openId, setOpenId] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
-  const [group, setGroup] = useState<AchievementGroup>("games");
-  const music = useSettings((s) => isModuleEnabled(s.values, "music"));
-  const shownGroup: AchievementGroup = music ? group : "games";
+  const [params, setParams] = useSearchParams();
+  const values = useSettings((s) => s.values);
+  const music = isModuleEnabled(values, "music");
+  const tabs: Tab[] = music ? ["rank", "games", "music", "app"] : ["rank", "games", "app"];
+  const tab = tabs.find((x) => x === params.get("tab")) ?? "rank";
+  const visible = useMemo(() => list && visibleAchievements(list, values), [list, values]);
   const [demo, setDemo] = useState(import.meta.env.DEV && !isTauri());
   useEffect(() => {
     if (isTauri()) api.appInfo().then((i) => setDemo(i.demo)).catch(() => undefined);
@@ -64,21 +75,22 @@ export function AchievementsPage() {
         eyebrow={t("Übersicht")}
         title={t("Erfolge")}
         description={
-          shownGroup === "music"
-            ? t("Aus allen Playern zusammen, berechnet aus deiner gehörten Musik – auch rückwirkend.")
-            : t("Aus allen Launchern zusammen, berechnet aus deinen erfassten Spielsitzungen – auch rückwirkend.")
+          {
+            rank: t("Jeder Erfolg bringt Rangpunkte. Dein Weg führt von IRON bis CORE."),
+            games: t("Aus allen Launchern zusammen, berechnet aus deinen erfassten Spielsitzungen – auch rückwirkend."),
+            music: t("Aus allen Playern zusammen, berechnet aus deiner gehörten Musik – auch rückwirkend."),
+            app: t("Für alles, was du mit DARKCORE machst."),
+          }[tab]
         }
         actions={
           <>
-            {music && (
-              <div className="dc-segmented" role="radiogroup" aria-label={t("Bereich")}>
-                {(["games", "music"] as const).map((g) => (
-                  <button key={g} type="button" role="radio" aria-checked={shownGroup === g} className={shownGroup === g ? "is-active" : undefined} onClick={() => setGroup(g)}>
-                    {GROUP_LABEL[g]}
-                  </button>
-                ))}
-              </div>
-            )}
+            <div className="dc-segmented" role="radiogroup" aria-label={t("Bereich")}>
+              {tabs.map((g) => (
+                <button key={g} type="button" role="radio" aria-checked={tab === g} className={tab === g ? "is-active" : undefined} onClick={() => setParams({ tab: g }, { replace: true })}>
+                  {g === "rank" ? t("Rang") : GROUP_LABEL[g]}
+                </button>
+              ))}
+            </div>
             <Button variant="secondary" icon={<RefreshCw />} disabled={!isTauri()} onClick={() => setAsking(true)}>
             {t("Neu berechnen")}
           </Button>
@@ -87,17 +99,31 @@ export function AchievementsPage() {
       />
       {demo && (
         <Suspense fallback={null}>
-          <SeasonDemo />
-          <DemoPanel />
+          {tab === "rank" ? (
+            <RankDemo />
+          ) : (
+            <>
+              <SeasonDemo />
+              <DemoPanel />
+            </>
+          )}
         </Suspense>
       )}
-      {list ? <Content key={shownGroup} group={shownGroup} list={list.filter((a) => a.group === shownGroup)} onOpen={setOpenId} /> : !isTauri() && <EmptyState icon={<Award />} title={t("Nur in der App verfügbar")} />}
+      {visible ? (
+        tab === "rank" ? (
+          <RankOverview list={visible} />
+        ) : (
+          <Content key={tab} group={tab} list={visible.filter((a) => a.group === tab)} onOpen={setOpenId} />
+        )
+      ) : (
+        !isTauri() && <EmptyState icon={<Award />} title={t("Nur in der App verfügbar")} />
+      )}
       {open && <Detail a={open} onClose={() => setOpenId(null)} />}
       <ConfirmDialog
         open={asking}
         title={t("Erfolge neu berechnen?")}
         message={t(
-          "Sinnvoll nach einer Fehlerfassung. Erfolge, die sich mit den vorhandenen Sitzungen nicht mehr belegen lassen, fallen weg – auch solche aus gelöschten Spielen.",
+          "Sinnvoll nach einer Fehlerfassung. Erfolge, die sich mit den vorhandenen Sitzungen nicht mehr belegen lassen, fallen weg – auch solche aus gelöschten Spielen. Rangpunkte und Rang bleiben dir.",
         )}
         confirmLabel={t("Neu berechnen")}
         onConfirm={recompute}
@@ -113,6 +139,10 @@ function Content({ group, list, onOpen }: { group: AchievementGroup; list: Achie
   const done = unlockedByDate(list);
   const percent = Math.round((done.length / list.length) * 100);
   const next = limit ? [] : upcoming(list, 3);
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<StatusFilter>("all");
+  const [tier, setTier] = useState<AchievementTier | "">("");
+  const found = filterAchievements(list, query, status, tier);
 
   return (
     <div className="dc-ach">
@@ -157,17 +187,38 @@ function Content({ group, list, onOpen }: { group: AchievementGroup; list: Achie
       )}
 
       <Card title={t("Alle Erfolge")} icon={<Award />}>
-        {CATEGORIES[group].map((c) => (
+        <div className="dc-ach__filter">
+          <label className="dc-ach__search">
+            <Search aria-hidden />
+            <input className="dc-input" type="search" value={query} placeholder={t("Erfolge suchen …")} aria-label={t("Erfolge suchen …")} onChange={(e) => setQuery(e.target.value)} />
+          </label>
+          <select className="dc-input dc-toolbar__select" aria-label={t("Status")} value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)}>
+            <option value="all">{t("Alle anzeigen")}</option>
+            <option value="open">{t("Noch offen")}</option>
+            <option value="done">{t("Freigeschaltet")}</option>
+          </select>
+          <select className="dc-input dc-toolbar__select" aria-label={t("Seltenheit")} value={tier} onChange={(e) => setTier(e.target.value as AchievementTier | "")}>
+            <option value="">{t("Alle Seltenheiten")}</option>
+            {TIERS.map((x) => (
+              <option key={x} value={x}>
+                {TIER_LABEL[x]}
+              </option>
+            ))}
+          </select>
+        </div>
+        {!found.length && <p className="dc-text-secondary">{t("Kein Erfolg passt zu deiner Auswahl.")}</p>}
+        {CATEGORIES[group].filter((c) => found.some((a) => a.category === c)).map((c) => (
           <section key={c} className="dc-ach__group">
             <h4>{CATEGORY_LABEL[c]}</h4>
             <div className="dc-ach__grid">
-              {list
+              {found
                 .filter((a) => a.category === c)
                 .map((a) => (
-                  <button key={a.id} className={a.unlockedAt ? "dc-ach__item is-unlocked" : "dc-ach__item"} disabled={!a.name} onClick={() => onOpen(a.id)}>
+                  <button key={a.id} className={`dc-ach__item is-${a.tier}${a.unlockedAt ? " is-unlocked" : ""}`} disabled={!a.name} onClick={() => onOpen(a.id)}>
                     <AchievementBadge id={a.id} category={a.category} tier={a.tier} locked={!a.unlockedAt} />
                     <b>{a.name ?? "???"}</b>
                     <small>{a.unlockedAt ? formatDate(a.unlockedAt) : a.name ? `${a.percent} %` : t("Versteckt")}</small>
+                    <span className="dc-ach__rp">{a.rp} RP</span>
                   </button>
                 ))}
             </div>
@@ -195,7 +246,9 @@ function Content({ group, list, onOpen }: { group: AchievementGroup; list: Achie
           <p className="dc-text-secondary">
             {group === "music"
               ? t("Noch keine Musik-Erfolge – hör einfach Musik, DARKCORE zählt mit.")
-              : t("Noch keine Erfolge – spiel ein Spiel aus deiner Bibliothek, DARKCORE zählt mit.")}
+              : group === "app"
+                ? t("Noch keine DARKCORE-Erfolge – schau dich einfach ein wenig um.")
+                : t("Noch keine Erfolge – spiel ein Spiel aus deiner Bibliothek, DARKCORE zählt mit.")}
           </p>
         )}
       </Card>
@@ -205,6 +258,8 @@ function Content({ group, list, onOpen }: { group: AchievementGroup; list: Achie
         <span>
           {group === "music" ? t(
             "Musik zählt auch im Hintergrund. Gegen Dauerschleifen zählen höchstens 10 Stunden pro Tag und je Song höchstens 10 Wiedergaben am Tag. Ein Künstler zählt ab 10 Minuten, ein Musiktag ab 15 Minuten.",
+          ) : group === "app" ? t(
+            "Welchen Bereich du an einem Tag geöffnet hast, bleibt auf deinem PC und zählt nur bei sichtbarem Fenster. Quizrunden, Aufgaben und Aktionen zählen je Tag nur bis zu einer Obergrenze, damit sich nichts erzwingen lässt.",
           ) : t(
             "Gezählt wird nur aktive Spielzeit: Das Spiel ist im Vordergrund und du hast in den letzten Minuten etwas bedient (gespeichert wird nur die Dauer). Ältere Sitzungen ohne diese Messung zählen mit ihrer Dauer. Höchstens 8 Stunden pro Tag, Sitzungen ab 15 Minuten. Von Hand eingetragene Zeit zählt nicht. Deshalb können die Werte von den Statistiken abweichen.",
           )}
@@ -240,7 +295,9 @@ function Detail({ a, onClose }: { a: Achievement; onClose: () => void }) {
           <AchievementBadge id={a.id} category={a.category} tier={a.tier} locked={!done} size={96} />
           {a.art && <AlbumArt file={a.art} size={64} />}
         </span>
-        <span className="dc-ach__tier">{TIER_LABEL[a.tier]}</span>
+        <span className={`dc-ach__tier is-${a.tier}`}>
+          {TIER_LABEL[a.tier]} · {a.rp} RP
+        </span>
         <p>{a.description}</p>
         <dl>
           <dt>{t("Dein Stand")}</dt>

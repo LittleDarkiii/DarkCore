@@ -38,6 +38,8 @@ export interface Game {
   /** Fortschritt in Prozent (selbst eingetragen) */
   progress: number | null;
   backlogUpdatedAt: string | null;
+  /** „100 % geschafft“, selbst markiert */
+  perfect: boolean;
   /** Spielzeit automatisch erfassen? (aus = z. B. Wallpaper Engine) */
   track: boolean;
   /** ID beim Launcher (z. B. Steam-App-ID), falls importiert */
@@ -481,9 +483,34 @@ export type AchievementCategory =
   | "song"
   | "artists"
   | "musicStreak"
-  | "musicGaming";
-export type AchievementGroup = "games" | "music";
-export type AchievementTier = "bronze" | "silver" | "gold" | "core";
+  | "musicGaming"
+  | "genres"
+  | "fresh"
+  | "long"
+  | "days"
+  | "weeks"
+  | "weekend"
+  | "afterwork"
+  | "loyal"
+  | "rediscover"
+  | "library"
+  | "perfect"
+  | "musicDays"
+  | "musicMonths"
+  | "albums"
+  | "songs"
+  | "appDays"
+  | "areas"
+  | "collection"
+  | "quiz"
+  | "quizPerfect"
+  | "tasks"
+  | "command"
+  | "mods"
+  | "wishes";
+export type AchievementGroup = "games" | "music" | "app";
+/** Seltenheit. „secret“ haben alle versteckten Erfolge. */
+export type AchievementTier = "bronze" | "silver" | "gold" | "diamond" | "secret";
 
 /** Erfolg mit Fortschritt. Versteckte haben weder Namen noch Werte, solange sie gesperrt sind. */
 export interface Achievement {
@@ -491,6 +518,8 @@ export interface Achievement {
   group: AchievementGroup;
   category: AchievementCategory;
   tier: AchievementTier;
+  /** Rangpunkte, die der Erfolg einmalig bringt */
+  rp: number;
   name: string | null;
   description: string | null;
   percent: number;
@@ -508,6 +537,35 @@ export interface Achievement {
   art: string | null;
   unlockedAt: string | null;
   seen: boolean;
+}
+
+/** Noch nicht gezeigter Aufstieg. `from` = null: erste Einstufung aus den bisherigen Erfolgen. */
+export interface RankPromotion {
+  from: number | null;
+  to: number;
+  gained: number;
+}
+
+/** Rang aus dem Punktebuch. Stufen: 0 = IRON 1 … 23 = IMMORTAL 3, 24 = CORE. */
+export interface RankState {
+  rp: number;
+  step: number;
+  /** Nötige Punkte je Stufe */
+  steps: number[];
+  history: { step: number; rp: number; reachedAt: string }[];
+  promotion: RankPromotion | null;
+}
+
+/** Woraus der persönliche Kern (CORE-Belohnung) gebaut wird */
+export interface CoreDna {
+  /** Spielzeit je Stunde des Tages in Sekunden */
+  hours: number[];
+  games: { name: string; secs: number }[];
+  totalSecs: number;
+  daysPlayed: number;
+  longestStreak: number;
+  completed: number;
+  since: string | null;
 }
 
 /** Ergebnis eines Szenarios im Prüffeld (nur Demo) */

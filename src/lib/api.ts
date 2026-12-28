@@ -8,7 +8,9 @@ import type {
   WeekRecap,
   GameRecap,
   Achievement,
+  CoreDna,
   DemoCheck,
+  RankState,
   QuizState,
   ActiveRun,
   AppInfo,
@@ -89,7 +91,7 @@ import type {
 } from "./types";
 
 /** true, wenn die Seite innerhalb der DARKCORE-App läuft (nicht im normalen Browser). */
-export const isTauri = (): boolean => "__TAURI_INTERNALS__" in window;
+export const isTauri = (): boolean => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
 /** Einstellung für den optionalen SteamGridDB-Schlüssel (muss zum Backend passen). */
 export const SGDB_KEY_SETTING = "covers.sgdbKey";
@@ -219,6 +221,12 @@ export const api = {
   listAchievements: () => invoke<Achievement[]>("list_achievements"),
   markAchievementsSeen: (ids: string[]) => invoke<void>("mark_achievements_seen", { ids }),
   recomputeAchievements: () => invoke<Achievement[]>("recompute_achievements"),
+  getRank: () => invoke<RankState>("get_rank"),
+  markRankSeen: () => invoke<void>("mark_rank_seen"),
+  getCore: () => invoke<CoreDna>("get_core"),
+  /** Bereich geöffnet (für die DARKCORE-Erfolge, bleibt auf dem PC) */
+  recordUse: (area: string) => invoke<void>("record_use", { area }),
+  setGamePerfect: (id: number, on: boolean) => invoke<void>("set_game_perfect", { id, on }),
   demoCheck: () => invoke<DemoCheck[]>("demo_check"),
   demoRun: (id: string) => invoke<string[]>("demo_run", { id }),
   demoGameEnded: () => invoke<void>("demo_game_ended"),

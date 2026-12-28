@@ -50,6 +50,8 @@ export function AchievementUnlock() {
     markSeen(batch.map((a) => a.id));
   }, [list, playing, visible, shown, enabled, markSeen, values]);
 
+  useEffect(() => useAchievements.setState({ showing: shown != null }), [shown]);
+
   useEffect(() => {
     if (!shown) return;
     const id = window.setTimeout(() => setShown(null), SHOW_MS);
@@ -59,13 +61,14 @@ export function AchievementUnlock() {
   if (!shown) return null;
   const first = shown[0]!;
   const many = shown.length > 1;
+  const rp = shown.reduce((sum, a) => sum + a.rp, 0);
   return (
     <button
       key={first.id}
-      className="dc-unlock"
+      className={`dc-unlock is-${many ? "many" : first.tier}`}
       onClick={() => {
         setShown(null);
-        navigate("/achievements");
+        navigate(`/achievements?tab=${first.group}`);
       }}
     >
       <span className="dc-unlock__badges">
@@ -78,6 +81,7 @@ export function AchievementUnlock() {
         <b>{many ? t("{n} neue Erfolge", { n: shown.length }) : first.name}</b>
         <span>{many ? t("Klicke, um sie anzusehen") : first.description}</span>
       </span>
+      <b className="dc-unlock__rp">+{rp} RP</b>
     </button>
   );
 }

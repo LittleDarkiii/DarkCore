@@ -13,4 +13,4 @@ src-tauri/gen/
 *.key.pub
 
 # Beispieldaten der Browser-Vorschau (?mock)
-src/dev/fixture.json
+src/dev/fixture*.json

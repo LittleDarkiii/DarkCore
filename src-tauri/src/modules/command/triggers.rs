@@ -139,6 +139,7 @@ mod tests {
             backlog_status: None,
             progress: None,
             backlog_updated_at: None,
+            perfect: false,
             track: true,
             external_id: None,
             parent_id: None,

@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { nextStreak } from "../../lib/store/achievements";
 import type { Achievement } from "../../lib/types";
-import { parseShowcase, remaining, showcase, unlockedByDate, upcoming, visibleAchievements } from "./achievements";
+import { filterAchievements, parseShowcase, remaining, showcase, unlockedByDate, upcoming, visibleAchievements } from "./achievements";
 
 const a = (id: string, patch: Partial<Achievement> = {}): Achievement => ({
   id,
   group: "games",
   category: "games",
   tier: "bronze",
+  rp: 10,
   name: id,
   description: "",
   percent: 0,
@@ -29,6 +30,18 @@ describe("Erfolge", () => {
     const list = [a("g"), a("m", { group: "music", category: "artist" })];
     expect(visibleAchievements(list, { "module.music": "1" }).map((x) => x.id)).toEqual(["g", "m"]);
     expect(visibleAchievements(list, { "module.music": "0" }).map((x) => x.id)).toEqual(["g"]);
+  });
+
+  it("sucht und filtert, ohne Geheimes zu verraten", () => {
+    const list = [a("Marathon", { unlockedAt: "2026-01-01" }), a("Kosmos", { tier: "gold" }), a("s", { tier: "secret", name: null, description: null })];
+    const ids = (q: string, status: "all" | "open" | "done" = "all", tier: "" | "gold" | "secret" = "") => filterAchievements(list, q, status, tier).map((x) => x.id);
+    expect(ids("")).toHaveLength(3);
+    expect(ids("mara")).toEqual(["Marathon"]);
+    expect(ids("", "open")).toEqual(["Kosmos", "s"]);
+    expect(ids("", "done")).toEqual(["Marathon"]);
+    expect(ids("", "all", "gold")).toEqual(["Kosmos"]);
+    // Ein verschlossenes Geheimnis taucht in der Suche nie auf
+    expect(ids("s", "all", "secret")).toEqual([]);
   });
 
   it("sagt, was noch fehlt", () => {

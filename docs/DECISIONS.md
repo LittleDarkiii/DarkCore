@@ -762,6 +762,20 @@ Monate ab der ersten Musik (`music_stats.monthly`). Das Säulendiagramm kürzt B
 - **RAR** über die unrar-Bibliothek: Entpacken ist frei erlaubt, ein RAR-Packprogramm damit zu bauen nicht.
 - Die Demo arbeitet nur in ihrem eigenen Übungsordner.
 
+### D-098 · Rangsystem aus Erfolgen
+- **Punkte kommen nur aus Erfolgen**, nicht direkt aus Spielzeit: ein System statt zweier, und jede Herkunft ist nachvollziehbar.
+- **Eigenes Punktebuch** (`rank_awards`, `rank_steps`) statt laufender Berechnung. So geht beim Löschen oder Neuberechnen nie
+  ein Rang verloren, und kein Erfolg zählt doppelt. Rechnung, Schwellen und Simulation: [RANKS.md](RANKS.md).
+
+### D-099 · Seltenheiten statt Stufen
+- Bronze, Silber, Gold, Diamant, Geheim. Aus dem alten „Core“ wurde Diamant, weil CORE jetzt der höchste Rang ist.
+  Freigeschaltete Erfolge behalten ID und Datum.
+- Bedingungen geheimer Erfolge verlassen das Backend erst nach dem Freischalten.
+
+### D-100 · CORE-Belohnung: persönlicher Kern
+- Gezeichnet aus eigenen Daten statt eines festen Bildes. Ein einzelner WebGL-Shader ohne zusätzliche Bibliothek,
+  höchstens 30 Bilder je Sekunde und nur, wenn er zu sehen ist.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

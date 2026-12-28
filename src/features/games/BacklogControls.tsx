@@ -1,5 +1,6 @@
 // Status und Fortschritt eines Spiels im Backlog – im Spielprofil und in der Backlog-Ansicht.
 import { useEffect, useState } from "react";
+import { Gem } from "lucide-react";
 import { t } from "../../lib/i18n";
 import { useGames } from "../../lib/store/games";
 import type { BacklogStatus, Game } from "../../lib/types";
@@ -7,6 +8,7 @@ import { BACKLOG_STATUSES, clampProgress } from "./backlog";
 
 export function BacklogControls({ game, compact }: { game: Game; compact?: boolean }) {
   const setBacklog = useGames((s) => s.setBacklog);
+  const setPerfect = useGames((s) => s.setPerfect);
   const [progress, setProgress] = useState(game.progress ?? 0);
   useEffect(() => setProgress(game.progress ?? 0), [game.progress]);
 
@@ -63,6 +65,12 @@ export function BacklogControls({ game, compact }: { game: Game; compact?: boole
           />
           <b>{progress} %</b>
         </label>
+      )}
+      {!compact && game.backlogStatus === "completed" && (
+        <button type="button" className={game.perfect ? "dc-perfect is-on" : "dc-perfect"} aria-pressed={game.perfect} onClick={() => void setPerfect(game.id, !game.perfect)}>
+          <Gem />
+          {game.perfect ? t("100 % geschafft") : t("Als 100 % geschafft markieren")}
+        </button>
       )}
     </div>
   );

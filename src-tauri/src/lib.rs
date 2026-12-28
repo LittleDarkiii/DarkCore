@@ -13,6 +13,8 @@ mod covers;
 mod db;
 mod demo;
 mod demo_achievements;
+mod genres;
+mod ranks;
 mod error;
 mod events;
 mod launcher;
@@ -258,6 +260,11 @@ pub fn run() {
             commands::stats::list_achievements,
             commands::stats::mark_achievements_seen,
             commands::stats::recompute_achievements,
+            commands::stats::get_rank,
+            commands::stats::mark_rank_seen,
+            commands::stats::get_core,
+            commands::stats::record_use,
+            commands::games::set_game_perfect,
             demo_achievements::demo_check,
             demo_achievements::demo_run,
             demo_achievements::demo_game_ended,

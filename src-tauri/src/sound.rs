@@ -13,11 +13,15 @@ pub const SETTING_VOLUME: &str = "notify.volume";
 pub const DEFAULT_SOUND: &str = "ping";
 const DEFAULT_VOLUME: u8 = 80;
 
-pub const SOUNDS: [(&str, &[u8]); 4] = [
+pub const SOUNDS: [(&str, &[u8]); 7] = [
     ("ping", include_bytes!("../sounds/ping.wav")),
     ("pulse", include_bytes!("../sounds/pulse.wav")),
     ("core", include_bytes!("../sounds/core.wav")),
     ("signal", include_bytes!("../sounds/signal.wav")),
+    // Rangaufstiege (nicht in der Tonauswahl): normal, IMMORTAL, CORE
+    ("rankup", include_bytes!("../sounds/rankup.wav")),
+    ("immortal", include_bytes!("../sounds/immortal.wav")),
+    ("ascension", include_bytes!("../sounds/ascension.wav")),
 ];
 
 fn wav(id: &str) -> Option<&'static [u8]> {
@@ -95,7 +99,7 @@ mod tests {
         for (name, bytes) in SOUNDS {
             assert_eq!(&bytes[0..4], b"RIFF", "{name}");
             assert_eq!(&bytes[8..12], b"WAVE", "{name}");
-            assert!(bytes.len() > 10_000 && bytes.len() < 100_000, "{name}: {} Bytes", bytes.len());
+            assert!(bytes.len() > 10_000 && bytes.len() < if name == "ascension" { 420_000 } else { 200_000 }, "{name}: {} Bytes", bytes.len());
         }
         assert!(wav("ping").is_some());
         assert!(wav("off").is_none());

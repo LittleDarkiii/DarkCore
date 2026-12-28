@@ -5,6 +5,9 @@ import type { CatalogChange, CatalogEntry, ModProfileAction, ModsView, StoreGame
 
 export async function startMock() {
   const f = await (await fetch("/src/dev/fixture.json")).json();
+  // Rang und Erfolge aus der echten Berechnung (Test `live_rank_fixture`); „?rank=core“ zeigt den CORE-Nutzer
+  const which = new URLSearchParams(window.location.search).get("rank") ?? "demo";
+  const ranked = await fetch("/src/dev/fixture.rank.json").then((r) => r.json()).then((r) => r[which]).catch(() => null);
   const settings: Record<string, string> = JSON.parse(sessionStorage.getItem("mock.settings") ?? "{}");
   const views: Record<string, ModsView> = f.views;
   const catalog: CatalogEntry[] = f.catalog;
@@ -50,14 +53,14 @@ export async function startMock() {
   // Antworten je Befehl; alles andere liefert eine leere Liste
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const answers: Record<string, (a: any) => unknown> = {
-    app_info: () => ({ name: "DARKCORE", version: "0.0.0-mock", identifier: "mock" }),
+    app_info: () => ({ name: "DARKCORE", version: "0.0.0-mock", identifier: "mock", demo: new URLSearchParams(window.location.search).has("demo") }),
     get_settings: () => ({ "user.name": "Player", "app.onboarded": "1", "module.discovery": "1", "module.mods": "1", "season.auto": "0", ...settings }),
     set_setting: (a) => {
       settings[a.key] = a.value;
       sessionStorage.setItem("mock.settings", JSON.stringify(settings));
     },
     list_modules: () => ["command", "watchdog", "music", "quiz", "discovery", "mods"].map((id) => ({ id, enabled: id === "discovery" || id === "mods", serviceRunning: true })),
-    list_games: () => f.games,
+    list_games: () => ranked?.games ?? f.games,
     get_game: (a) => f.games.find((g: { id: number }) => g.id === a.id),
     scan_status: () => scan,
     scan_found: () => found,
@@ -95,6 +98,15 @@ export async function startMock() {
     "plugin:dialog|open": () => ["C:\\Mods\\FS25_DemoZaun.zip"],
     get_scan_folders: () => ["F:\\Spiele"],
     demo_check: () => [],
+    ...(ranked && {
+      list_achievements: () => ranked.achievements,
+      recompute_achievements: () => ranked.achievements,
+      get_rank: () => ranked.rank,
+      get_core: () => ranked.core,
+      mark_rank_seen: () => (ranked.rank.promotion = null),
+      mark_achievements_seen: (a) => ranked.achievements.forEach((x: { id: string; seen: boolean }) => a.ids.includes(x.id) && (x.seen = true)),
+      record_use: (a) => console.info("[mock] record_use", a.area),
+    }),
     tracker_status: () => ({ enabled: true, running: [], untrackable: [] }),
     get_stats: () => ({ totalSecs: 360000, todaySecs: 3600, weekSecs: 36000, monthSecs: 90000, sessionCount: 40, avgSessionSecs: 5400, daysPlayed: 30, longestSession: null, bestDay: null, longestStreak: 4, currentStreak: 2, perGame: [], daily: [], weekly: [], monthly: [], perWeekday: [], perHour: [], gameId: null }),
     db_info: () => ({ path: "", dataDir: "", sizeBytes: 1, schemaVersion: 23, games: 16, sessions: 40, perfMinutes: 0, notes: 0, shortcuts: 0, covers: 0, coversBytes: 0 }),

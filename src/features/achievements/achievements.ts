@@ -1,7 +1,7 @@
 // Erfolge: reine Hilfsfunktionen (ohne React, testbar).
 import { formatPlaytime } from "../../lib/format";
 import { t, tp } from "../../lib/i18n";
-import type { Achievement, AchievementCategory, AchievementGroup, AchievementTier, Settings } from "../../lib/types";
+import type { Achievement, AchievementCategory, AchievementGroup, AchievementTier, ModuleId, Settings } from "../../lib/types";
 import { isModuleEnabled } from "../../lib/modules";
 
 /** Ausgewählte Lieblings-Erfolge (JSON-Liste von IDs) */
@@ -9,15 +9,26 @@ export const SHOWCASE_SETTING = "achievements.showcase";
 export const MAX_SHOWCASE = 5;
 
 export const CATEGORIES: Record<AchievementGroup, AchievementCategory[]> = {
-  games: ["game", "total", "games", "sessions", "streak", "launchers", "completed", "hidden"],
-  music: ["musicTotal", "artist", "album", "song", "artists", "musicStreak", "musicGaming", "hidden"],
+  games: [
+    "total", "game", "days", "streak", "weeks", "sessions", "long", "games", "genres", "fresh", "loyal", "rediscover",
+    "weekend", "afterwork", "library", "launchers", "completed", "perfect", "hidden",
+  ],
+  music: ["musicTotal", "musicDays", "musicStreak", "artist", "musicMonths", "album", "song", "artists", "albums", "songs", "musicGaming", "hidden"],
+  app: ["appDays", "areas", "collection", "quiz", "quizPerfect", "tasks", "command", "mods", "wishes", "hidden"],
 };
 
-export const GROUP_LABEL: Record<AchievementGroup, string> = { games: t("Spiele"), music: t("Musik") };
+export const GROUP_LABEL: Record<AchievementGroup, string> = { games: t("Spiele"), music: t("Musik"), app: "DARKCORE" };
 
-/** Musik-Erfolge nur mit eingeschaltetem Musik-Modul */
+/** Bereiche, die es nur mit eingeschaltetem Modul gibt */
+const MODULE_OF: Partial<Record<AchievementCategory, ModuleId>> = { quiz: "quiz", quizPerfect: "quiz", command: "command", mods: "mods", wishes: "discovery" };
+
+/** Erfolge ausgeschalteter Module ausblenden. Was dort schon freigeschaltet ist, bleibt sichtbar (Musik hat eine eigene Ansicht und fällt ganz weg). */
 export const visibleAchievements = (list: Achievement[], values: Settings) =>
-  isModuleEnabled(values, "music") ? list : list.filter((a) => a.group !== "music");
+  list.filter((a) => {
+    if (a.group === "music") return isModuleEnabled(values, "music");
+    const module = MODULE_OF[a.category];
+    return !module || a.unlockedAt != null || isModuleEnabled(values, module);
+  });
 
 export const CATEGORY_LABEL: Record<AchievementCategory, string> = {
   game: t("Stunden in einem Spiel"),
@@ -35,19 +46,45 @@ export const CATEGORY_LABEL: Record<AchievementCategory, string> = {
   artists: t("Verschiedene Künstler"),
   musicStreak: t("Tage in Folge mit Musik"),
   musicGaming: t("Musik beim Zocken"),
+  genres: t("Verschiedene Genres"),
+  fresh: t("Neue Spiele in kurzer Zeit"),
+  long: t("Lange Sitzungen"),
+  days: t("Spieltage insgesamt"),
+  weeks: t("Wochen in Folge"),
+  weekend: t("Wochenenden"),
+  afterwork: t("Abende unter der Woche"),
+  loyal: t("Einem Spiel treu"),
+  rediscover: t("Wieder ausgepackt"),
+  library: t("Deine Bibliothek"),
+  perfect: t("100 % geschafft"),
+  musicDays: t("Tage mit Musik"),
+  musicMonths: t("Einem Künstler treu"),
+  albums: t("Verschiedene Alben"),
+  songs: t("Verschiedene Songs"),
+  appDays: t("Tage mit DARKCORE"),
+  areas: t("Bereiche entdeckt"),
+  collection: t("Erfolge gesammelt"),
+  quiz: t("Quizrunden"),
+  quizPerfect: t("Fehlerfreie Quizrunden"),
+  tasks: t("Projekt-Aufgaben"),
+  command: t("COMMAND-Aktionen"),
+  mods: t("Installierte Mods"),
+  wishes: t("Wunschliste"),
 };
 
 /** Was bei Musik-Erfolgen im Feld `subject` steht */
-export const SUBJECT_LABEL: Partial<Record<AchievementCategory, string>> = { artist: t("Künstler"), album: t("Album"), song: t("Song") };
+export const SUBJECT_LABEL: Partial<Record<AchievementCategory, string>> = { artist: t("Künstler"), musicMonths: t("Künstler"), album: t("Album"), song: t("Song") };
 
-export const TIER_LABEL: Record<AchievementTier, string> = { bronze: t("Bronze"), silver: t("Silber"), gold: t("Gold"), core: "Core" };
+export const TIER_LABEL: Record<AchievementTier, string> = { bronze: t("Bronze"), silver: t("Silber"), gold: t("Gold"), diamond: t("Diamant"), secret: t("Geheim") };
+export const TIERS: AchievementTier[] = ["bronze", "silver", "gold", "diamond", "secret"];
 
 /** Verlauf des Badges (hell, dunkel) – feste Farben, auch für den Bild-Export */
 export const TIER_COLORS: Record<AchievementTier, [string, string]> = {
   bronze: ["#c98a5a", "#6e3f20"],
   silver: ["#b9c2cc", "#5b6570"],
   gold: ["#e6b94a", "#8a5f10"],
-  core: ["#ff5555", "#8c1616"],
+  diamond: ["#9fe8ff", "#2a4fb8"],
+  secret: ["#a06bff", "#2a0f52"],
 };
 
 /** Erfolge mit eigenen Farben (hell, dunkel) statt der Stufe */
@@ -86,6 +123,36 @@ export function remaining(a: Achievement): string {
       return tp(a.daysTarget - a.days, "noch {n} Spieltag", "noch {n} Spieltage");
     case "games":
       return tp(left, "noch {n} Spiel", "noch {n} Spiele");
+    case "loyal":
+      if (left > 0) return tp(left, "noch {n} Tag", "noch {n} Tage");
+      return tp(a.daysTarget - a.days, "noch {n} Spieltag", "noch {n} Spieltage");
+    case "days":
+      return tp(left, "noch {n} Spieltag", "noch {n} Spieltage");
+    case "afterwork":
+    case "musicDays":
+    case "appDays":
+      return tp(left, "noch {n} Tag", "noch {n} Tage");
+    case "weeks":
+      return t("aktuell {n} von {total} Wochen in Folge", { n: a.value, total: a.target });
+    case "genres":
+    case "fresh":
+    case "long":
+    case "weekend":
+    case "rediscover":
+    case "library":
+    case "perfect":
+    case "musicMonths":
+    case "albums":
+    case "songs":
+    case "areas":
+    case "collection":
+    case "quiz":
+    case "quizPerfect":
+    case "tasks":
+    case "command":
+    case "mods":
+    case "wishes":
+      return t("noch {n}", { n: left });
     case "sessions":
       return tp(left, "noch {n} Sitzung", "noch {n} Sitzungen");
     case "streak":
@@ -99,12 +166,27 @@ export function remaining(a: Achievement): string {
 
 /** Die nächsten erreichbaren Erfolge: je Bereich nur die nächste Stufe, der größte Fortschritt zuerst. */
 export function upcoming(list: Achievement[], count: number): Achievement[] {
-  const all = [...CATEGORIES.games, ...CATEGORIES.music];
+  const all = [...CATEGORIES.games, ...CATEGORIES.music, ...CATEGORIES.app];
   const next = all.filter((c) => c !== "hidden").flatMap((c) => list.find((a) => a.category === c && !a.unlockedAt) ?? []);
   return next
     .filter((a) => a.percent > 0)
     .sort((a, b) => b.percent - a.percent)
     .slice(0, count);
+}
+
+export type StatusFilter = "all" | "open" | "done";
+
+/** Suche in Name und Beschreibung, Status und Seltenheit. Versteckte gesperrte findet die Textsuche nie. */
+export function filterAchievements(list: Achievement[], query: string, status: StatusFilter, tier: AchievementTier | ""): Achievement[] {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return list.filter((a) => {
+    if (status !== "all" && (a.unlockedAt != null) !== (status === "done")) return false;
+    if (tier && a.tier !== tier) return false;
+    if (!words.length) return true;
+    if (!a.name) return false;
+    const text = `${a.name} ${a.description ?? ""} ${CATEGORY_LABEL[a.category]}`.toLowerCase();
+    return words.every((w) => text.includes(w));
+  });
 }
 
 /** Freigeschaltete, neueste zuerst. */

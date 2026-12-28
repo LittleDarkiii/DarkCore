@@ -11,6 +11,8 @@ interface AchievementsState {
   list: Achievement[] | null;
   /** Animation ohne echten Erfolg zeigen (Prüffeld der Demo) */
   preview: Achievement[] | null;
+  /** Gerade ist eine Einblendung zu sehen (ein Rangaufstieg wartet darauf) */
+  showing: boolean;
   init: () => Promise<void>;
   load: () => Promise<void>;
   markSeen: (ids: string[]) => void;
@@ -22,16 +24,17 @@ let listening = false;
 export const useAchievements = create<AchievementsState>((set, get) => ({
   list: null,
   preview: null,
+  showing: false,
 
   init: async () => {
     if (!isTauri() || listening) return;
     listening = true;
     useTracker.subscribe((s, before) => s.revision !== before.revision && void get().load());
     // Backlog: „Durchgespielt“ kann einen Erfolg freischalten
-    const completed = (games: { id: number; backlogStatus: string | null }[]) =>
+    const completed = (games: { id: number; backlogStatus: string | null; perfect: boolean }[]) =>
       games
         .filter((g) => g.backlogStatus === "completed")
-        .map((g) => g.id)
+        .map((g) => (g.perfect ? `${g.id}*` : g.id))
         .join();
     useGames.subscribe((s, before) => s.games !== before.games && completed(s.games) !== completed(before.games) && void get().load());
     await get().load();

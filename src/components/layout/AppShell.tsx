@@ -5,6 +5,8 @@ import { installScrollGuard } from "../../lib/scrollGuard";
 import { DashBackground } from "../../features/dashboard/DashBackground";
 import { SeasonLayer } from "../../features/season/SeasonLayer";
 import { AchievementUnlock } from "../../features/achievements/AchievementUnlock";
+import { RankPromotion } from "../../features/ranks/RankPromotion";
+import { useAppUse } from "../../features/ranks/useAppUse";
 import { CommandPalette } from "../../features/palette/CommandPalette";
 import { useSettings } from "../../lib/store/settings";
 import { ErrorBoundary, Toaster } from "../ui";
@@ -18,6 +20,7 @@ export function AppShell() {
   const location = useLocation();
   const { connected, error, loaded } = useSettings();
   const mainRef = useRef<HTMLElement>(null);
+  useAppUse();
 
   // Innere Scrollbereiche scrollen erst nach einem Klick hinein (sonst scrollt die Seite weiter)
   useEffect(() => installScrollGuard(), []);
@@ -52,6 +55,7 @@ export function AppShell() {
         </main>
       </div>
       <AchievementUnlock />
+      <RankPromotion />
       <Toaster />
       <CommandPalette />
     </div>

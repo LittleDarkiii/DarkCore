@@ -8,6 +8,7 @@ mod activity;
 mod matcher;
 
 use crate::achievements;
+use crate::ranks;
 use crate::db::{self, Database};
 use crate::events::{self, DcEvent};
 use crate::notify::{self, Priority};
@@ -116,8 +117,8 @@ fn achievements_text(names: &[&str]) -> String {
     }
 }
 
-/// Mitteilungen nach dem Spiel: Ende der Sitzung und neue Erfolge zusammen in einer.
-pub fn notify_ended(app: &AppHandle, ended: Vec<(String, i64)>, mut unlocked: Vec<&'static str>, at_startup: bool) {
+/// Mitteilungen nach dem Spiel: Ende der Sitzung, neue Erfolge und ein Rangaufstieg zusammen in einer.
+pub fn notify_ended(app: &AppHandle, ended: Vec<(String, i64)>, mut unlocked: Vec<&'static str>, mut rank: Option<String>, at_startup: bool) {
     for (name, secs) in ended {
         let mut title = tr!("DARKCORE · Sitzung beendet", "DARKCORE · Session ended").to_string();
         let mut body = trf!("{name} · {} gespielt", "{name} · played {}", playtime_text(secs));
@@ -128,6 +129,9 @@ pub fn notify_ended(app: &AppHandle, ended: Vec<(String, i64)>, mut unlocked: Ve
             };
             body = format!("{body}\n{}", achievements_text(&std::mem::take(&mut unlocked)));
         }
+        if let Some(r) = rank.take() {
+            body = format!("{body}\n{r}");
+        }
         notify::show(app, Priority::Normal, "session", title, body);
     }
     if !unlocked.is_empty() {
@@ -137,7 +141,11 @@ pub fn notify_ended(app: &AppHandle, ended: Vec<(String, i64)>, mut unlocked: Ve
         } else {
             achievements_text(&unlocked)
         };
+        let body = rank.take().map_or(body.clone(), |r| format!("{r}\n{body}"));
         notify::show(app, Priority::Normal, "achievement", tr!("DARKCORE · Erfolge", "DARKCORE · Achievements"), body);
+    }
+    if let Some(r) = rank {
+        notify::show(app, Priority::Normal, "achievement", tr!("DARKCORE · Rang", "DARKCORE · Rank"), r);
     }
 }
 
@@ -276,13 +284,16 @@ fn run(app: AppHandle, shared: Arc<Shared>) {
         }
         // Gemeldet wird erst, wenn kein Spiel mehr läuft
         let mut unlocked = Vec::new();
+        let mut rank = None;
         if running.is_empty() && (any_ended || at_startup) {
             unlocked = achievements::take_unnotified(&db).unwrap_or_default();
+            rank = ranks::take_unnotified(&db).unwrap_or_default();
             if db::settings::get(&db, achievements::SETTING_NOTIFY).ok().flatten().as_deref() == Some("0") {
                 unlocked.clear();
+                rank = None;
             }
         }
-        notify_ended(&app, ended, unlocked, at_startup);
+        notify_ended(&app, ended, unlocked, rank, at_startup);
 
         // Ohne Spiel: alle 15 Minuten abgleichen (z. B. Musik-Erfolge), höchstens eine Mitteilung am Tag.
         // Was danach noch dazukommt, wird beim nächsten Spielende oder am nächsten Tag gemeldet.
@@ -295,7 +306,8 @@ fn run(app: AppHandle, shared: Arc<Shared>) {
                 let names = achievements::take_unnotified(&db).unwrap_or_default();
                 if !names.is_empty() {
                     let _ = db::settings::set(&db, SETTING_IDLE_NOTIFIED, &day);
-                    notify_ended(&app, Vec::new(), names, false);
+                    let rank = ranks::take_unnotified(&db).unwrap_or_default();
+                    notify_ended(&app, Vec::new(), names, rank, false);
                 }
             }
         }

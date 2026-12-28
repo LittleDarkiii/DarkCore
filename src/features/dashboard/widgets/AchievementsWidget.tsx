@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { t } from "../../../lib/i18n";
 import { useAchievements } from "../../../lib/store/achievements";
 import { useSetting } from "../../../lib/store/settings";
+import { RankLine } from "../../ranks/RankOverview";
 import { AchievementBadge } from "../../achievements/AchievementBadge";
 import { showcase, SHOWCASE_SETTING, visibleAchievements } from "../../achievements/achievements";
 import { useSettings } from "../../../lib/store/settings";
@@ -17,6 +18,7 @@ export function AchievementsWidget() {
   const done = list.filter((a) => a.unlockedAt).length;
   return (
     <Link to="/achievements" className="dc-achwidget" title={t("Zu den Erfolgen")}>
+      <RankLine />
       {shown.length ? (
         <span className="dc-achwidget__row">
           {shown.map((a) => (

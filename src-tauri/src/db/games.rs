@@ -33,6 +33,8 @@ pub struct Game {
     /// Fortschritt in Prozent (selbst eingetragen)
     pub progress: Option<i64>,
     pub backlog_updated_at: Option<String>,
+    /// „100 % geschafft“, vom Nutzer markiert (gilt nur zusammen mit „Durchgespielt“)
+    pub perfect: bool,
     /// Spielzeit automatisch erfassen? (false = z. B. Wallpaper Engine, das kein Spiel ist)
     pub track: bool,
     /// ID beim Launcher (z. B. Steam-App-ID), falls importiert
@@ -141,7 +143,7 @@ fn normalize(mut input: GameInput) -> AppResult<GameInput> {
 
 const SELECT_GAME: &str = "SELECT id, name, description, cover_file, exe_path, launch_args, install_path,
     source, favorite, notes, created_at, updated_at, last_played_at, process_name,
-    backlog_status, progress, backlog_updated_at, track, external_id, parent_id, match_cmd FROM games";
+    backlog_status, progress, backlog_updated_at, track, external_id, parent_id, match_cmd, perfect_at IS NOT NULL FROM games";
 
 fn row_to_game(r: &Row) -> rusqlite::Result<Game> {
     Ok(Game {
@@ -167,6 +169,7 @@ fn row_to_game(r: &Row) -> rusqlite::Result<Game> {
         external_id: r.get(18)?,
         parent_id: r.get(19)?,
         match_cmd: r.get(20)?,
+        perfect: r.get(21)?,
     })
 }
 
@@ -376,10 +379,22 @@ pub fn set_backlog(db: &Database, id: i64, status: Option<&str>, progress: Optio
     };
     let n = db.with(|c| {
         c.execute(
-            &format!("UPDATE games SET backlog_status = ?1, progress = ?2, backlog_updated_at = {NOW} WHERE id = ?3"),
+            &format!(
+                "UPDATE games SET backlog_status = ?1, progress = ?2, backlog_updated_at = {NOW},
+                   perfect_at = CASE WHEN ?1 = 'completed' THEN perfect_at END WHERE id = ?3"
+            ),
             params![status, progress, id],
         )
     })?;
+    expect_changed(n, id)
+}
+
+/// „100 % geschafft“ setzen oder zurücknehmen. Geht nur bei durchgespielten Spielen.
+pub fn set_perfect(db: &Database, id: i64, on: bool) -> AppResult<()> {
+    if on && get(db, id)?.backlog_status.as_deref() != Some("completed") {
+        return Err(AppError::Invalid(tr!("Markiere das Spiel zuerst als durchgespielt", "Mark the game as completed first").into()));
+    }
+    let n = db.with(|c| c.execute(&format!("UPDATE games SET perfect_at = CASE WHEN ?2 THEN COALESCE(perfect_at, {NOW}) END WHERE id = ?1"), params![id, on]))?;
     expect_changed(n, id)
 }
 
@@ -639,6 +654,14 @@ mod tests {
         // Durchgespielt ohne Angabe = 100 %
         set_backlog(&db, id, Some("completed"), None).unwrap();
         assert_eq!(get(&db, id).unwrap().progress, Some(100));
+
+        // 100 % ist eine eigene Angabe und fällt weg, wenn das Spiel nicht mehr durchgespielt ist
+        assert!(!get(&db, id).unwrap().perfect);
+        set_perfect(&db, id, true).unwrap();
+        assert!(get(&db, id).unwrap().perfect);
+        set_backlog(&db, id, Some("playing"), Some(90)).unwrap();
+        assert!(!get(&db, id).unwrap().perfect);
+        assert!(set_perfect(&db, id, true).is_err());
 
         assert!(set_backlog(&db, id, Some("wishlist"), None).is_err());
         assert!(set_backlog(&db, id, Some("playing"), Some(101)).is_err());

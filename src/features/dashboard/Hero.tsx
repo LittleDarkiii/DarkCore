@@ -1,5 +1,9 @@
 // Kopfbereich des Dashboards: Begrüßung, Datum und Uhrzeit – im Customization Studio anpassbar.
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import { useCoreAwake, useCoreShape, useRank } from "../../lib/store/rank";
+import { CoreReactor } from "../ranks/CoreReactor";
+import { CORE_DASHBOARD_SETTING } from "../ranks/coreSettings";
 import { useNow } from "../../lib/hooks/useNow";
 import { useSetting, useSettings } from "../../lib/store/settings";
 import { greetingFor, readLook } from "./look";
@@ -19,6 +23,13 @@ export function Hero() {
   const look = readLook(useSettings((s) => s.values));
   const now = useNow(look.seconds ? 1000 : 15_000);
   const name = useSetting("user.name").trim();
+
+  const awake = useCoreAwake();
+  const core = useSetting(CORE_DASHBOARD_SETTING, "1") !== "0" && awake;
+  const shape = useCoreShape();
+  useEffect(() => {
+    if (core) void useRank.getState().loadCore();
+  }, [core]);
 
   if (!look.showHero) return null;
 
@@ -47,6 +58,12 @@ export function Hero() {
               {t("Namen festlegen →")}</Link>
           )}
         </div>
+      )}
+
+      {core && (
+        <Link to="/achievements?tab=rank&core" className="dc-hero__core" title={t("Dein Kern")} aria-label={t("Dein Kern")}>
+          <CoreReactor shape={shape} size={168} />
+        </Link>
       )}
 
       <div className="dc-hero__clock" aria-live="off">

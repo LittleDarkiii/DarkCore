@@ -4,6 +4,7 @@ use crate::achievements::{self, Achievement};
 use crate::db::sessions::{self, Session};
 use crate::db::{self, Database};
 use crate::error::{AppError, AppResult};
+use crate::ranks;
 use crate::stats::{self, Stats};
 use crate::tracker::{TrackerService, TrackerStatus, SETTING_ENABLED};
 use tauri::State;
@@ -30,8 +31,7 @@ pub fn games_recap(db: State<'_, Database>, week_start: Option<String>) -> AppRe
 /// Alle Erfolge mit Fortschritt; neu erreichte (z. B. „durchgespielt“ im Backlog) werden dabei freigeschaltet.
 #[tauri::command]
 pub async fn list_achievements(db: State<'_, Database>) -> AppResult<Vec<Achievement>> {
-    achievements::sync(&db)?;
-    achievements::list(&db)
+    achievements::sync_and_list(&db)
 }
 
 /// Die Animation für diese Erfolge wurde gezeigt.
@@ -45,6 +45,29 @@ pub fn mark_achievements_seen(db: State<'_, Database>, ids: Vec<String>) -> AppR
 pub async fn recompute_achievements(db: State<'_, Database>) -> AppResult<Vec<Achievement>> {
     achievements::recompute(&db)?;
     achievements::list(&db)
+}
+
+/// Rang, Punkte und ein noch nicht gezeigter Aufstieg
+#[tauri::command]
+pub async fn get_rank(db: State<'_, Database>) -> AppResult<ranks::RankState> {
+    ranks::state(&db)
+}
+
+/// Daten für den persönlichen Kern (CORE-Belohnung)
+#[tauri::command]
+pub async fn get_core(db: State<'_, Database>) -> AppResult<ranks::CoreDna> {
+    ranks::core_dna(&db, chrono::Local::now())
+}
+
+#[tauri::command]
+pub fn mark_rank_seen(db: State<'_, Database>) -> AppResult<()> {
+    ranks::mark_seen(&db)
+}
+
+/// Ein Bereich von DARKCORE wurde geöffnet (Fenster sichtbar), für die DARKCORE-Erfolge. Bleibt auf dem PC.
+#[tauri::command]
+pub fn record_use(db: State<'_, Database>, area: String) -> AppResult<()> {
+    achievements::record_use(&db, &area, chrono::Utc::now())
 }
 
 /// Spielzeit eines Zeitraums nach Spielen (Klick auf eine Säule). Datum als YYYY-MM-DD, `to` einschließlich.

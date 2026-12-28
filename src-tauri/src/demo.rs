@@ -77,12 +77,32 @@ pub fn seed_if_demo(identifier: &str, db: &Database) -> AppResult<()> {
                 db::games::create(db, GameInput { name: name.into(), process_name: "farmingsimulator2025game.exe".into(), ..Default::default() })?;
             }
             seed_new_modules(db)?;
+            seed_use(db, Utc::now())?;
         }
+        // Demo von 1.19.0: Beispiele für die DARKCORE-Erfolge ergänzen
+        Some("2") => seed_use(db, Utc::now())?,
         Some(_) => return Ok(()),
         None if !db::games::list(db)?.is_empty() => return Ok(()),
         None => seed(db, Utc::now())?,
     }
-    db::settings::set(db, SEEDED, "2")
+    db::settings::set(db, SEEDED, "3")
+}
+
+/// Beispiele für das Rangsystem: an den letzten Tagen geöffnete Bereiche, Quizrunden und ein 100-%-Spiel
+fn seed_use(db: &Database, now: DateTime<Utc>) -> AppResult<()> {
+    for back in 1..=16 {
+        let at = now - Duration::days(back);
+        for area in crate::achievements::AREAS.iter().take(3 + (back % 5) as usize) {
+            crate::achievements::record_use(db, area, at)?;
+        }
+        if back % 3 == 0 {
+            db::quiz::finish(db, "gaming", if back == 9 { 10 } else { 7 }, 10, &iso(at))?;
+        }
+    }
+    match db::games::list(db)?.iter().find(|g| g.name == "Hollow Knight" && g.backlog_status.as_deref() == Some("completed")) {
+        Some(g) => db::games::set_perfect(db, g.id, true),
+        None => Ok(()),
+    }
 }
 
 pub fn seed(db: &Database, now: DateTime<Utc>) -> AppResult<()> {
@@ -192,6 +212,7 @@ pub fn seed(db: &Database, now: DateTime<Utc>) -> AppResult<()> {
     }
 
     seed_new_modules(db)?;
+    seed_use(db, now)?;
 
     // Einstellungen: Begrüßung, Ziele, Musik-Modul, keine Update-Suche (die Demo soll nicht ersetzt werden)
     for (k, v) in [
@@ -260,6 +281,21 @@ mod tests {
             assert_eq!(db::games::list(&db).unwrap().len(), GAMES.len());
             assert_eq!(db::settings::get(&db, "module.mods").unwrap().as_deref(), Some("1"));
         }
+
+        // Demo von 1.19.0: nur die Beispiele für das Rangsystem kommen dazu, und das einmal
+        db.with(|c| c.execute_batch("DELETE FROM app_use; DELETE FROM quiz_runs; UPDATE games SET perfect_at = NULL")).unwrap();
+        db::settings::set(&db, SEEDED, "2").unwrap();
+        let sizes = || {
+            ["app_use", "quiz_runs", "games WHERE perfect_at IS NOT NULL", "games", "play_sessions"]
+                .map(|t| db.with(|c| c.query_row(&format!("SELECT COUNT(*) FROM {t}"), [], |r| r.get::<_, i64>(0))).unwrap())
+        };
+        let before = sizes();
+        seed_if_demo(DEMO_IDENTIFIER, &db).unwrap();
+        let after = sizes();
+        assert!(after[0] > 16 && after[1] == 5 && after[2] == 1, "{after:?}");
+        assert_eq!(after[3..], before[3..]);
+        seed_if_demo(DEMO_IDENTIFIER, &db).unwrap();
+        assert_eq!(sizes(), after);
     }
 
     /// Echte Shop- und Mod-Daten der Demo als JSON für die Vorschau im Browser (`?mock`):

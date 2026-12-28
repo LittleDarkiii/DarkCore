@@ -36,6 +36,7 @@ import { applyTheme } from "../lib/theme";
 import { useSeason, useSeasonClockRunner } from "../features/season/useSeason";
 import { applyFont, DEFAULT_FONT, FONT_SETTING } from "../lib/fonts";
 import { useAchievements } from "../lib/store/achievements";
+import { useRank } from "../lib/store/rank";
 import { useTracker } from "../lib/store/tracker";
 import { shouldRecheckUpdates, UPDATE_RECHECK_TICK_MS, useUpdates } from "../lib/store/updates";
 import { UPDATE_AUTO_SETTING } from "../features/settings/UpdateCard";
@@ -105,6 +106,7 @@ export function App() {
     void loadGames();
     void initTracker();
     void initTimers();
+    useRank.getState().init();
     void useAchievements.getState().init();
     void useScan.getState().init();
     void useCatalog.getState().init();

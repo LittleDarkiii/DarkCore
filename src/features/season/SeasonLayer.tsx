@@ -1,8 +1,7 @@
 // Partikel-Ebene der Saison-Modi: liegt im Hauptfenster und im Mini-Modus HINTER dem Inhalt und fängt keine Klicks ab.
 // Hauptfenster: klebt im Scrollbereich oben fest (wie das Hintergrundbild). Mini-Modus: füllt das kleine Fenster.
-import { useEffect, useRef, useState } from "react";
-import { useSetting } from "../../lib/store/settings";
-import { useTracker } from "../../lib/store/tracker";
+import { useEffect, useRef } from "react";
+import { useMoving } from "../../lib/hooks/useMoving";
 import { createParticles, type ParticleSystem } from "./particles";
 import { SeasonBackdrop } from "./SeasonDeco";
 import type { SeasonDef } from "./seasons";
@@ -31,22 +30,6 @@ export function SeasonLayer({ mini = false }: { mini?: boolean }) {
       </div>
     </div>
   );
-}
-
-const REDUCED = "(prefers-reduced-motion: reduce)";
-
-/** Bewegung nur, wenn Animationen erlaubt sind und kein Spiel läuft (dann gehört die Leistung dem Spiel) */
-function useMoving(): { moving: boolean; playing: boolean } {
-  const motion = useSetting("ui.motion", "1") !== "0";
-  const playing = useTracker((s) => s.status.running.length > 0);
-  const [reduced, setReduced] = useState(() => window.matchMedia(REDUCED).matches);
-  useEffect(() => {
-    const query = window.matchMedia(REDUCED);
-    const sync = () => setReduced(query.matches);
-    query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
-  }, []);
-  return { moving: motion && !playing && !reduced, playing };
 }
 
 function Particles({ season, moving, mini = false }: { season: SeasonDef; moving: boolean; mini?: boolean }) {

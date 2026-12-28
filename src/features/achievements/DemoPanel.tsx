@@ -21,7 +21,11 @@ const SCENARIO_BUTTONS = [
   ["comeback", "Versteckt: Comeback"],
   ["christmas", "Versteckt: Weihnachten"],
   ["newyear", "Versteckt: Silvester"],
-  ["all", "Alle 30"],
+  ["genres", "3 Genres"],
+  ["long", "3 Std. am Stück"],
+  ["perfect", "100 % geschafft"],
+  ["halloween", "Versteckt: Halloween"],
+  ["all", "160 Tage im Zeitraffer"],
   ["idle", "Nur laufen gelassen"],
 ] as const;
 
@@ -32,10 +36,12 @@ const MUSIC_BUTTONS = [
   ["music-gaming", "25 Std. beim Zocken"],
   ["music-loop", "Dauerschleife"],
   ["music-night", "Versteckt: Nacht"],
-  ["music-all", "Alle 24"],
+  ["music-all", "260 Tage im Zeitraffer"],
 ] as const;
 
 const GAME_SECS = 10;
+
+const RP = { bronze: 10, silver: 25, gold: 60, diamond: 150, secret: 35 };
 
 const sample = (id: string, name: string, description: string, category: Achievement["category"], tier: Achievement["tier"]): Achievement => ({
   id,
@@ -55,12 +61,14 @@ const sample = (id: string, name: string, description: string, category: Achieve
   gameName: null,
   unlockedAt: new Date().toISOString(),
   seen: true,
+  rp: RP[tier],
 });
 const SAMPLES = [
   sample("p1", "Eingespielt", "Beispiel für Bronze", "game", "bronze"),
   sample("p2", "Perfekte Woche", "Beispiel für Silber", "streak", "silver"),
   sample("p3", "Sammler", "Beispiel für Gold", "games", "gold"),
-  sample("p4", "Legende", "Beispiel für Core", "total", "core"),
+  sample("p4", "Legende", "Beispiel für Diamant", "total", "diamond"),
+  sample("p5", "Uhrwerk", "Beispiel für Geheim", "hidden", "secret"),
 ];
 
 const pause = (secs: number) => new Promise((r) => window.setTimeout(r, secs * 1000));

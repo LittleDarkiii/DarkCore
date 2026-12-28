@@ -12,12 +12,16 @@
 //!
 //! Musik-Erfolge (Modul Musik) mit eigenen Regeln gegen Dauerschleifen: höchstens 10 Stunden Musik pro Tag,
 //! je Song höchstens 10 Wiedergaben am Tag. Musik im Hintergrund zählt ganz normal.
+//!
+//! DARKCORE-Erfolge (Gruppe App) kommen aus vorhandenen Einträgen (Quiz, Aufgaben, Mods …) und den Tagen, an
+//! denen ein Bereich wirklich geöffnet war (`app_use`). Neue Freischaltungen schreibt `ranks` ins Punktebuch.
 
 use crate::db::sessions::{iso, parse_iso};
 use crate::db::Database;
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
 use crate::i18n::is_en;
-use chrono::{DateTime, Datelike, Duration, NaiveDate, TimeZone, Timelike, Utc};
+use crate::{genres, ranks};
+use chrono::{DateTime, Datelike, Duration, NaiveDate, TimeZone, Timelike, Utc, Weekday};
 use rusqlite::params;
 use serde::Serialize;
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -37,6 +41,17 @@ const MERGE_GAP_SECS: i64 = 30 * 60;
 /// Durchgespielt zählt erst mit so viel erfasster Spielzeit.
 const MIN_COMPLETED: i64 = 2 * 3600;
 const COMEBACK_DAYS: i64 = 90;
+/// Versteckt: noch viel längere Pause
+const CAPSULE_DAYS: i64 = 365;
+/// „Wiederentdeckt“: schon kürzere Pausen
+const REDISCOVER_DAYS: i64 = 30;
+/// Lange Sitzung: so viel **gemessene** aktive Zeit am Stück (alte Sitzungen ohne Messung zählen nicht)
+const LONG_SESSION: i64 = 3 * 3600;
+/// Neue Spiele innerhalb so vieler Tage; der erste Monat zählt nicht, da ist jedes Spiel neu
+const FRESH_DAYS: i64 = 30;
+/// So viele Spieltage braucht eine Woche für „Wochen in Folge“
+const WEEK_DAYS: i64 = 2;
+const LEET: i64 = 1337 * 60;
 /// Musik: mehr zählt pro Tag nicht
 const MUSIC_DAY_CAP: i64 = 10 * 3600;
 /// Musik: so viele Wiedergaben je Song und Tag zählen
@@ -44,8 +59,17 @@ const MUSIC_SONG_DAY_CAP: i64 = 10;
 /// Musik: ab so viel Hörzeit zählt ein Künstler bzw. ein Musiktag
 const MIN_ARTIST: i64 = 10 * 60;
 const MIN_MUSIC_DAY: i64 = 15 * 60;
+/// Musik: ab so viel Hörzeit zählt ein Album bzw. ein Monat mit einem Künstler
+const MIN_ALBUM: i64 = 20 * 60;
+const MIN_ARTIST_MONTH: i64 = 30 * 60;
+const OLD_LOVE_DAYS: i64 = 180;
+const MUSIC_MARATHON: i64 = 8 * 3600;
+/// Quizrunden, Aufgaben und COMMAND-Aktionen: mehr am Tag zählen nicht
+const QUIZ_DAY_CAP: usize = 3;
+const TASK_DAY_CAP: usize = 10;
+const COMMAND_DAY_CAP: usize = 5;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Category {
     Game,
@@ -63,14 +87,39 @@ pub enum Category {
     Artists,
     MusicStreak,
     MusicGaming,
+    Genres,
+    Fresh,
+    Long,
+    Days,
+    Weeks,
+    Weekend,
+    Afterwork,
+    Loyal,
+    Rediscover,
+    Library,
+    Perfect,
+    MusicDays,
+    MusicMonths,
+    Albums,
+    Songs,
+    AppDays,
+    Areas,
+    Collection,
+    Quiz,
+    QuizPerfect,
+    Tasks,
+    Command,
+    Mods,
+    Wishes,
 }
 
-/// Spiele- oder Musik-Erfolg (eigene Ansicht, eigener Fortschritt)
+/// Spiele-, Musik- oder DARKCORE-Erfolg (eigene Ansicht, eigener Fortschritt)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Group {
     Games,
     Music,
+    App,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -79,12 +128,15 @@ pub enum Tier {
     Bronze,
     Silver,
     Gold,
-    Core,
+    Diamond,
+    /// Nur Anzeige: Versteckte Erfolge haben eine eigene Seltenheit, gerechnet wird mit ihrer Schwierigkeit
+    Secret,
 }
 
-struct Def {
-    id: &'static str,
+pub struct Def {
+    pub id: &'static str,
     category: Category,
+    /// Schwierigkeit, bestimmt die Rangpunkte
     tier: Tier,
     /// Sekunden bei Stunden-Erfolgen, sonst Anzahl
     target: i64,
@@ -100,72 +152,210 @@ const fn def(id: &'static str, category: Category, tier: Tier, target: i64, days
 
 const H: i64 = 3600;
 use Category as C;
-use Tier::{Bronze, Core, Gold, Silver};
+use Tier::{Bronze, Diamond, Gold, Silver};
 
 const CATALOG: &[Def] = &[
     def("game-10", C::Game, Bronze, 10 * H, 3, "Eingespielt", "Warmed Up"),
     def("game-50", C::Game, Silver, 50 * H, 10, "Stammspieler", "Regular"),
     def("game-100", C::Game, Gold, 100 * H, 20, "Hundert Stunden", "The Hundred"),
-    def("game-250", C::Game, Core, 250 * H, 45, "Zweites Zuhause", "Second Home"),
+    def("game-250", C::Game, Diamond, 250 * H, 45, "Zweites Zuhause", "Second Home"),
+    def("game-500", C::Game, Diamond, 500 * H, 90, "Lebenswerk", "Life's Work"),
     def("total-25", C::Total, Bronze, 25 * H, 5, "Erste Schritte", "First Steps"),
     def("total-100", C::Total, Silver, 100 * H, 20, "Eingetaucht", "Deep Dive"),
+    def("total-250", C::Total, Silver, 250 * H, 45, "Im Fluss", "In the Flow"),
     def("total-500", C::Total, Gold, 500 * H, 80, "Veteran", "Veteran"),
-    def("total-1000", C::Total, Core, 1000 * H, 150, "Legende", "Legend"),
+    def("total-1000", C::Total, Diamond, 1000 * H, 150, "Legende", "Legend"),
+    def("total-2000", C::Total, Diamond, 2000 * H, 300, "Zeitlos", "Timeless"),
     def("games-3", C::Games, Bronze, 3, 0, "Neugierig", "Curious"),
     def("games-10", C::Games, Silver, 10, 0, "Entdecker", "Explorer"),
     def("games-25", C::Games, Gold, 25, 0, "Sammler", "Collector"),
+    def("games-50", C::Games, Diamond, 50, 0, "Weltenbummler", "Globetrotter"),
+    def("genres-3", C::Genres, Bronze, 3, 0, "Geschmackssache", "Matter of Taste"),
+    def("genres-8", C::Genres, Silver, 8, 0, "Allrounder", "All-Rounder"),
+    def("genres-15", C::Genres, Gold, 15, 0, "Genre-Kenner", "Genre Connoisseur"),
+    def("fresh-3", C::Fresh, Bronze, 3, 0, "Frischer Wind", "Fresh Air"),
+    def("fresh-6", C::Fresh, Silver, 6, 0, "Neuland", "New Ground"),
     def("sessions-10", C::Sessions, Bronze, 10, 0, "Warmgelaufen", "Getting Going"),
     def("sessions-50", C::Sessions, Silver, 50, 0, "Dauergast", "Frequent Guest"),
     def("sessions-250", C::Sessions, Gold, 250, 0, "Unermüdlich", "Tireless"),
+    def("sessions-1000", C::Sessions, Diamond, 1000, 0, "Immer wieder", "Again and Again"),
+    def("long-1", C::Long, Bronze, 1, 0, "Sitzfleisch", "Settled In"),
+    def("long-10", C::Long, Silver, 10, 0, "Ausdauer", "Endurance"),
+    def("long-50", C::Long, Gold, 50, 0, "Marathon", "Marathon"),
+    def("days-30", C::Days, Bronze, 30, 0, "Stammplatz", "Reserved Seat"),
+    def("days-100", C::Days, Silver, 100, 0, "Hundert Tage", "Hundred Days"),
+    def("days-250", C::Days, Gold, 250, 0, "Fester Bestandteil", "Part of Life"),
+    def("days-500", C::Days, Diamond, 500, 0, "Jahr um Jahr", "Year After Year"),
     def("streak-3", C::Streak, Bronze, 3, 0, "Dranbleiber", "On a Roll"),
     def("streak-7", C::Streak, Silver, 7, 0, "Perfekte Woche", "Perfect Week"),
     def("streak-14", C::Streak, Gold, 14, 0, "Zwei Wochen stark", "Strong Fortnight"),
-    def("streak-30", C::Streak, Core, 30, 0, "Ein ganzer Monat", "Full Month"),
+    def("streak-30", C::Streak, Diamond, 30, 0, "Ein ganzer Monat", "Full Month"),
+    def("streak-60", C::Streak, Diamond, 60, 0, "Eiserner Wille", "Iron Will"),
+    def("weeks-4", C::Weeks, Bronze, 4, 0, "Taktgeber", "Steady Beat"),
+    def("weeks-12", C::Weeks, Silver, 12, 0, "Ein Quartal", "A Full Quarter"),
+    def("weeks-26", C::Weeks, Gold, 26, 0, "Halbes Jahr", "Half a Year"),
+    def("weeks-52", C::Weeks, Diamond, 52, 0, "Ein ganzes Jahr", "A Whole Year"),
+    def("weekend-5", C::Weekend, Bronze, 5, 0, "Endlich Wochenende", "Finally the Weekend"),
+    def("weekend-25", C::Weekend, Silver, 25, 0, "Wochenendkrieger", "Weekend Warrior"),
+    def("weekend-50", C::Weekend, Gold, 50, 0, "Samstagsritual", "Saturday Ritual"),
+    def("afterwork-10", C::Afterwork, Bronze, 10, 0, "Feierabend", "Clocked Out"),
+    def("afterwork-50", C::Afterwork, Silver, 50, 0, "Abendprogramm", "Evening Programme"),
+    def("afterwork-150", C::Afterwork, Gold, 150, 0, "Zweite Schicht", "Second Shift"),
+    def("loyal-180", C::Loyal, Silver, 180, 20, "Treue Seele", "Loyal Soul"),
+    def("loyal-365", C::Loyal, Gold, 365, 30, "Jahrestag", "Anniversary"),
+    def("loyal-730", C::Loyal, Diamond, 730, 50, "Unzertrennlich", "Inseparable"),
+    def("rediscover-3", C::Rediscover, Bronze, 3, 0, "Wiederentdeckt", "Rediscovered"),
+    def("rediscover-10", C::Rediscover, Silver, 10, 0, "Alte Bekannte", "Old Friends"),
+    def("rediscover-25", C::Rediscover, Gold, 25, 0, "Nie vergessen", "Never Forgotten"),
+    def("library-10", C::Library, Bronze, 10, 0, "Volles Regal", "Full Shelf"),
+    def("library-30", C::Library, Bronze, 30, 0, "Gut sortiert", "Well Stocked"),
+    def("library-75", C::Library, Silver, 75, 0, "Archiv", "The Archive"),
     def("launchers-2", C::Launchers, Bronze, 2, 0, "Grenzgänger", "Border Crosser"),
     def("launchers-3", C::Launchers, Silver, 3, 0, "Dreiklang", "Triple Threat"),
     def("launchers-5", C::Launchers, Gold, 5, 0, "Launcher-Meister", "Launcher Master"),
     def("completed-1", C::Completed, Bronze, 1, 0, "Abspann", "Roll Credits"),
     def("completed-5", C::Completed, Silver, 5, 0, "Seriensieger", "Serial Finisher"),
     def("completed-10", C::Completed, Gold, 10, 0, "Backlog-Bezwinger", "Backlog Slayer"),
-    def("hidden-1", C::Hidden, Silver, 5, 0, "Nachteule", "Night Owl"),
-    def("hidden-2", C::Hidden, Silver, 5, 0, "Frühaufsteher", "Early Bird"),
-    def("hidden-3", C::Hidden, Gold, 1, 0, "Comeback", "Comeback"),
-    def("hidden-4", C::Hidden, Gold, 3, 0, "Bunter Abend", "Variety Night"),
-    def("hidden-5", C::Hidden, Gold, 1, 0, "Frohe Weihnachten", "Merry Christmas"),
-    def("hidden-6", C::Hidden, Gold, 1, 0, "Guten Rutsch", "Happy New Year"),
+    def("completed-25", C::Completed, Diamond, 25, 0, "Ende gut, alles gut", "All's Well That Ends Well"),
+    def("perfect-1", C::Perfect, Silver, 1, 0, "Restlos", "Nothing Left"),
+    def("perfect-5", C::Perfect, Gold, 5, 0, "Perfektionist", "Perfectionist"),
+    def("perfect-10", C::Perfect, Diamond, 10, 0, "Makellos", "Flawless"),
+    def("hidden-1", C::Hidden, Bronze, 5, 0, "Nachteule", "Night Owl"),
+    def("hidden-2", C::Hidden, Bronze, 5, 0, "Frühaufsteher", "Early Bird"),
+    def("hidden-3", C::Hidden, Silver, 1, 0, "Comeback", "Comeback"),
+    def("hidden-4", C::Hidden, Bronze, 3, 0, "Bunter Abend", "Variety Night"),
+    def("hidden-5", C::Hidden, Silver, 1, 0, "Frohe Weihnachten", "Merry Christmas"),
+    def("hidden-6", C::Hidden, Silver, 1, 0, "Guten Rutsch", "Happy New Year"),
+    def("hidden-7", C::Hidden, Silver, 1, 0, "Süßes oder Saures", "Trick or Treat"),
+    def("hidden-8", C::Hidden, Silver, 1, 0, "Unglückstag", "Unlucky Day"),
+    def("hidden-9", C::Hidden, Gold, 1, 0, "Zeitkapsel", "Time Capsule"),
+    def("hidden-10", C::Hidden, Gold, 24, 0, "Uhrwerk", "Clockwork"),
+    def("hidden-11", C::Hidden, Bronze, 1, 0, "Leet", "Leet"),
+    def("hidden-12", C::Hidden, Gold, 1, 0, "Besser spät als nie", "Better Late Than Never"),
     def("music-total-50", C::MusicTotal, Bronze, 50 * H, 0, "Ohren auf", "Ears Open"),
     def("music-total-250", C::MusicTotal, Silver, 250 * H, 0, "Musikliebhaber", "Music Lover"),
+    def("music-total-500", C::MusicTotal, Silver, 500 * H, 0, "Dauerton", "Sustained Note"),
     def("music-total-1000", C::MusicTotal, Gold, 1000 * H, 0, "Soundtrack des Lebens", "Soundtrack of Life"),
-    def("music-total-2500", C::MusicTotal, Core, 2500 * H, 0, "Klangwelt", "Sound World"),
+    def("music-total-2500", C::MusicTotal, Diamond, 2500 * H, 0, "Klangwelt", "Sound World"),
+    def("music-total-5000", C::MusicTotal, Diamond, 5000 * H, 0, "Unendliche Melodie", "Endless Melody"),
+    def("music-days-30", C::MusicDays, Bronze, 30, 0, "Ständiger Begleiter", "Constant Companion"),
+    def("music-days-100", C::MusicDays, Silver, 100, 0, "Hintergrundmusik", "Background Music"),
+    def("music-days-250", C::MusicDays, Gold, 250, 0, "Soundtrack des Alltags", "Everyday Soundtrack"),
+    def("music-days-500", C::MusicDays, Diamond, 500, 0, "Ohne Musik geht nichts", "Nothing Without Music"),
     def("artist-10", C::Artist, Bronze, 10 * H, 0, "Fan", "Fan"),
     def("artist-50", C::Artist, Silver, 50 * H, 0, "Superfan", "Superfan"),
     def("artist-100", C::Artist, Gold, 100 * H, 0, "Erste Reihe", "Front Row"),
-    def("artist-250", C::Artist, Core, 250 * H, 0, "Backstage", "Backstage"),
+    def("artist-250", C::Artist, Diamond, 250 * H, 0, "Backstage", "Backstage"),
+    def("music-months-3", C::MusicMonths, Bronze, 3, 0, "Treuer Fan", "Loyal Fan"),
+    def("music-months-6", C::MusicMonths, Silver, 6, 0, "Lieblingsband", "Favourite Act"),
+    def("music-months-12", C::MusicMonths, Gold, 12, 0, "Fan fürs Leben", "Fan for Life"),
     def("album-5", C::Album, Bronze, 5 * H, 0, "Durchgehört", "Front to Back"),
     def("album-25", C::Album, Silver, 25 * H, 0, "Lieblingsalbum", "Favourite Album"),
     def("album-50", C::Album, Gold, 50 * H, 0, "Abgenutzte Platte", "Worn-Out Record"),
+    def("album-100", C::Album, Diamond, 100 * H, 0, "Meisterwerk", "Masterpiece"),
     def("song-50", C::Song, Bronze, 50, 0, "Auf Repeat", "On Repeat"),
     def("song-200", C::Song, Silver, 200, 0, "Hymne", "Anthem"),
     def("song-500", C::Song, Gold, 500, 0, "Für immer", "Forever"),
     def("artists-50", C::Artists, Bronze, 50, 0, "Neugierige Ohren", "Curious Ears"),
     def("artists-250", C::Artists, Silver, 250, 0, "Plattenkiste", "Record Crate"),
     def("artists-500", C::Artists, Gold, 500, 0, "Musiklexikon", "Music Encyclopedia"),
+    def("artists-1000", C::Artists, Diamond, 1000, 0, "Tausend Stimmen", "A Thousand Voices"),
+    def("albums-10", C::Albums, Bronze, 10, 0, "Reingehört", "First Listen"),
+    def("albums-50", C::Albums, Silver, 50, 0, "Albumhörer", "Album Listener"),
+    def("albums-200", C::Albums, Gold, 200, 0, "Diskografie", "Discography"),
+    def("songs-100", C::Songs, Bronze, 100, 0, "Abwechslung", "Mixing It Up"),
+    def("songs-500", C::Songs, Silver, 500, 0, "Playlist-Profi", "Playlist Pro"),
+    def("songs-2000", C::Songs, Gold, 2000, 0, "Jukebox", "Jukebox"),
     def("music-streak-7", C::MusicStreak, Bronze, 7, 0, "Jeden Tag Musik", "Music Every Day"),
     def("music-streak-30", C::MusicStreak, Silver, 30, 0, "Ein Monat voller Musik", "A Month of Music"),
     def("music-streak-100", C::MusicStreak, Gold, 100, 0, "Ohne Pause", "Non-Stop"),
+    def("music-streak-365", C::MusicStreak, Diamond, 365, 0, "Jeden einzelnen Tag", "Every Single Day"),
     def("music-gaming-25", C::MusicGaming, Bronze, 25 * H, 0, "Soundtrack zum Zocken", "Gaming Soundtrack"),
     def("music-gaming-100", C::MusicGaming, Gold, 100 * H, 0, "Eigener Soundtrack", "Your Own Soundtrack"),
-    def("music-hidden-1", C::Hidden, Silver, 10, 0, "Ohrwurm", "Earworm"),
-    def("music-hidden-2", C::Hidden, Silver, 5, 0, "Nachtschicht", "Night Shift"),
+    def("music-gaming-250", C::MusicGaming, Diamond, 250 * H, 0, "Filmreif", "Cinematic"),
+    def("music-hidden-1", C::Hidden, Bronze, 10, 0, "Ohrwurm", "Earworm"),
+    def("music-hidden-2", C::Hidden, Bronze, 5, 0, "Nachtschicht", "Night Shift"),
+    def("music-hidden-3", C::Hidden, Silver, 1, 0, "Alte Liebe", "Old Flame"),
+    def("music-hidden-4", C::Hidden, Silver, 1, 0, "Dauerbeschallung", "Wall of Sound"),
+    def("app-days-7", C::AppDays, Bronze, 7, 0, "Eingezogen", "Moved In"),
+    def("app-days-30", C::AppDays, Silver, 30, 0, "Eingelebt", "Settled"),
+    def("app-days-100", C::AppDays, Gold, 100, 0, "Zuhause", "At Home"),
+    def("app-days-365", C::AppDays, Diamond, 365, 0, "DARKCORE-Veteran", "DARKCORE Veteran"),
+    def("areas-5", C::Areas, Bronze, 5, 0, "Umgesehen", "Looked Around"),
+    def("areas-10", C::Areas, Silver, 10, 0, "Ortskundig", "Knows the Way"),
+    def("areas-15", C::Areas, Gold, 15, 0, "Alles gesehen", "Seen It All"),
+    def("collection-10", C::Collection, Bronze, 10, 0, "Trophäenregal", "Trophy Shelf"),
+    def("collection-25", C::Collection, Silver, 25, 0, "Trophäenjäger", "Trophy Hunter"),
+    def("collection-50", C::Collection, Gold, 50, 0, "Vitrine", "Display Case"),
+    def("collection-75", C::Collection, Diamond, 75, 0, "Schatzkammer", "Treasure Vault"),
+    def("collection-100", C::Collection, Diamond, 100, 0, "Lebende Legende", "Living Legend"),
+    def("quiz-5", C::Quiz, Bronze, 5, 0, "Quizfreund", "Quiz Fan"),
+    def("quiz-25", C::Quiz, Silver, 25, 0, "Ratefuchs", "Quick Thinker"),
+    def("quiz-100", C::Quiz, Gold, 100, 0, "Quizmaster", "Quizmaster"),
+    def("quiz-perfect-1", C::QuizPerfect, Silver, 1, 0, "Volle Punktzahl", "Full Marks"),
+    def("quiz-perfect-10", C::QuizPerfect, Gold, 10, 0, "Allwissend", "Omniscient"),
+    def("tasks-10", C::Tasks, Bronze, 10, 0, "Abgehakt", "Ticked Off"),
+    def("tasks-50", C::Tasks, Silver, 50, 0, "Macher", "Doer"),
+    def("tasks-200", C::Tasks, Gold, 200, 0, "Projektleiter", "Project Lead"),
+    def("command-10", C::Command, Bronze, 10, 0, "Automatisiert", "Automated"),
+    def("command-100", C::Command, Silver, 100, 0, "Kommandozentrale", "Command Centre"),
+    def("mods-5", C::Mods, Bronze, 5, 0, "Bastler", "Tinkerer"),
+    def("mods-25", C::Mods, Silver, 25, 0, "Mod-Werkstatt", "Mod Workshop"),
+    def("wishes-3", C::Wishes, Bronze, 3, 0, "Auf dem Zettel", "On the List"),
+    def("wishes-10", C::Wishes, Bronze, 10, 0, "Vorfreude", "Looking Forward"),
+    def("app-hidden-1", C::Hidden, Silver, 1, 0, "Kernschmelze", "Meltdown"),
+    def("app-hidden-2", C::Hidden, Silver, 1, 0, "Cheatcode", "Cheat Code"),
+    def("app-hidden-3", C::Hidden, Bronze, 10, 0, "Großer Rundgang", "Grand Tour"),
 ];
 
 impl Def {
-    fn group(&self) -> Group {
+    pub fn group(&self) -> Group {
         match self.category {
-            C::MusicTotal | C::Artist | C::Album | C::Song | C::Artists | C::MusicStreak | C::MusicGaming => Group::Music,
+            C::MusicTotal | C::Artist | C::Album | C::Song | C::Artists | C::MusicStreak | C::MusicGaming | C::MusicDays | C::MusicMonths | C::Albums | C::Songs => {
+                Group::Music
+            }
+            C::AppDays | C::Areas | C::Collection | C::Quiz | C::QuizPerfect | C::Tasks | C::Command | C::Mods | C::Wishes => Group::App,
             _ if self.id.starts_with("music-") => Group::Music,
+            _ if self.id.starts_with("app-") => Group::App,
             _ => Group::Games,
         }
+    }
+
+    /// Seltenheit für die Anzeige
+    fn rarity(&self) -> Tier {
+        if self.category == C::Hidden { Tier::Secret } else { self.tier }
+    }
+
+    /// An wie vielen verschiedenen Tagen muss man dafür mindestens etwas tun?
+    fn min_days(&self) -> i64 {
+        let n = self.target;
+        let by_target = match self.category {
+            C::Game | C::Total => n / DAY_CAP,
+            C::MusicTotal | C::Artist | C::Album | C::MusicGaming => n / MUSIC_DAY_CAP,
+            C::Song => n / MUSIC_SONG_DAY_CAP,
+            C::Days | C::Streak | C::Afterwork | C::Long | C::MusicDays | C::MusicStreak | C::AppDays => n,
+            C::Weekend | C::Weeks => n * 7,
+            C::MusicMonths => (n - 1) * 30,
+            C::Rediscover => REDISCOVER_DAYS,
+            C::Quiz | C::QuizPerfect => n / QUIZ_DAY_CAP as i64,
+            C::Tasks => n / TASK_DAY_CAP as i64,
+            C::Command => n / COMMAND_DAY_CAP as i64,
+            _ => 1,
+        };
+        by_target.max(self.days)
+    }
+
+    /// Rangpunkte: Grundwert der Schwierigkeit, +50 % für Langzeit-Erfolge (mindestens 30 verschiedene Tage),
+    /// +10 für versteckte. Mehr Stellschrauben gibt es nicht (docs/RANKS.md).
+    pub fn rp(&self) -> i64 {
+        let base = match self.tier {
+            Bronze => 10,
+            Silver => 25,
+            Gold => 60,
+            Diamond | Tier::Secret => 150,
+        };
+        let long = if self.min_days() >= 30 { base / 2 } else { 0 };
+        base + long + if self.category == C::Hidden { 10 } else { 0 }
     }
 
     fn name(&self) -> &'static str {
@@ -196,6 +386,44 @@ impl Def {
             (C::Hidden, "music-hidden-2") => {
                 tr!("An 5 Tagen zwischen 0 und 4 Uhr Musik gehört (je ab 15 Minuten)", "Listened to music between midnight and 4 am on 5 days (15 minutes or more each)").into()
             }
+            (C::Hidden, "hidden-7") => tr!("An Halloween gespielt (31. Oktober, ab 15 Minuten)", "Played on Halloween (31 October, 15 minutes or more)").into(),
+            (C::Hidden, "hidden-8") => tr!("An einem Freitag, dem 13., gespielt (ab 15 Minuten)", "Played on a Friday the 13th (15 minutes or more)").into(),
+            (C::Hidden, "hidden-9") => tr!("Nach mindestens einem Jahr Pause zu einem Spiel zurückgekehrt", "Returned to a game after a break of at least a year").into(),
+            (C::Hidden, "hidden-10") => tr!("Zu jeder der 24 Stunden des Tages schon einmal losgespielt", "Started playing at least once in each of the 24 hours of the day").into(),
+            (C::Hidden, "hidden-11") => tr!("1337 Minuten in einem Spiel", "1337 minutes in one game").into(),
+            (C::Hidden, "hidden-12") => tr!("Ein Spiel frühestens ein Jahr nach dem ersten Start durchgespielt", "Completed a game at least a year after first starting it").into(),
+            (C::Hidden, "music-hidden-3") => tr!("Einen Künstler nach mindestens 180 Tagen Pause wieder gehört", "Listened to an artist again after a break of at least 180 days").into(),
+            (C::Hidden, "music-hidden-4") => tr!("8 Stunden Musik an einem Tag", "8 hours of music in one day").into(),
+            (C::Hidden, "app-hidden-1") => tr!("Den eigenen Rang zehnmal schnell hintereinander angeklickt", "Clicked your own rank ten times in quick succession").into(),
+            (C::Hidden, "app-hidden-2") => tr!("Den berühmtesten Cheatcode der Welt eingegeben", "Entered the most famous cheat code in the world").into(),
+            (C::Hidden, "app-hidden-3") => tr!("10 Bereiche von DARKCORE an einem Tag geöffnet", "Opened 10 areas of DARKCORE in one day").into(),
+            (C::Genres, _) => trf!("Spiele aus {n} verschiedenen Genres gespielt (je Spiel zählen höchstens 2)", "Played games from {n} different genres (up to 2 per game count)"),
+            (C::Fresh, _) => trf!("{n} neue Spiele innerhalb von 30 Tagen angefangen (ab deinem zweiten Monat)", "Started {n} new games within 30 days (from your second month on)"),
+            (C::Long, _) if n == 1 => tr!("3 Stunden am Stück aktiv gespielt", "Actively played for 3 hours in one go").into(),
+            (C::Long, _) => trf!("{n}-mal 3 Stunden am Stück aktiv gespielt", "Actively played for 3 hours in one go, {n} times"),
+            (C::Days, _) => trf!("An {n} verschiedenen Tagen gespielt (je ab 15 Minuten)", "Played on {n} different days (15 minutes or more each)"),
+            (C::Weeks, _) => trf!("{n} Wochen in Folge gespielt (je an mindestens 2 Tagen)", "Played {n} weeks in a row (on at least 2 days each)"),
+            (C::Weekend, _) => trf!("An {n} Wochenenden gespielt (je ab 15 Minuten)", "Played on {n} weekends (15 minutes or more each)"),
+            (C::Afterwork, _) => trf!("An {n} Werktagen zwischen 17 und 22 Uhr losgespielt", "Started playing between 5 and 10 pm on {n} weekdays"),
+            (C::Loyal, _) => trf!("Einem Spiel {n} Tage lang treu geblieben, an mindestens {d} Spieltagen", "Stayed loyal to one game for {n} days, playing on at least {d} of them"),
+            (C::Rediscover, _) => trf!("{n}-mal nach mindestens 30 Tagen Pause zu einem Spiel zurückgekehrt", "Returned to a game after a break of at least 30 days, {n} times"),
+            (C::Library, _) => trf!("{n} Spiele in deiner Bibliothek (von Hand hinzugefügte zählen, sobald du sie gespielt hast)", "{n} games in your library (manually added ones count once you have played them)"),
+            (C::Perfect, _) if n == 1 => tr!("Ein durchgespieltes Spiel als „100 % geschafft“ markiert (ab 2 Stunden Spielzeit)", "Marked a completed game as “100% done” (2 hours of playtime or more)").into(),
+            (C::Perfect, _) => trf!("{n} durchgespielte Spiele als „100 % geschafft“ markiert (je ab 2 Stunden Spielzeit)", "Marked {n} completed games as “100% done” (2 hours of playtime or more each)"),
+            (C::MusicDays, _) => trf!("An {n} verschiedenen Tagen Musik gehört (je ab 15 Minuten)", "Listened to music on {n} different days (15 minutes or more each)"),
+            (C::MusicMonths, _) => trf!("Einen Künstler in {n} verschiedenen Monaten gehört (je ab 30 Minuten)", "Listened to one artist in {n} different months (30 minutes or more each)"),
+            (C::Albums, _) => trf!("{n} verschiedene Alben gehört (je ab 20 Minuten)", "Listened to {n} different albums (20 minutes or more each)"),
+            (C::Songs, _) => trf!("{n} verschiedene Songs gehört", "Listened to {n} different songs"),
+            (C::AppDays, _) => trf!("DARKCORE an {n} verschiedenen Tagen geöffnet (gezählt ab Version 1.20)", "Opened DARKCORE on {n} different days (counted from version 1.20 on)"),
+            (C::Areas, _) => trf!("{n} verschiedene Bereiche von DARKCORE geöffnet (gezählt ab Version 1.20)", "Opened {n} different areas of DARKCORE (counted from version 1.20 on)"),
+            (C::Collection, _) => trf!("{n} andere Erfolge freigeschaltet", "Unlocked {n} other achievements"),
+            (C::Quiz, _) => trf!("{n} Quizrunden gespielt (höchstens 3 am Tag zählen)", "Played {n} quiz rounds (up to 3 a day count)"),
+            (C::QuizPerfect, _) if n == 1 => tr!("Eine Quizrunde ohne Fehler geschafft", "Finished a quiz round without a mistake").into(),
+            (C::QuizPerfect, _) => trf!("{n} Quizrunden ohne Fehler geschafft (höchstens 3 am Tag zählen)", "Finished {n} quiz rounds without a mistake (up to 3 a day count)"),
+            (C::Tasks, _) => trf!("{n} Aufgaben in deinen Projekten erledigt (höchstens 10 am Tag zählen)", "Completed {n} tasks in your projects (up to 10 a day count)"),
+            (C::Command, _) => trf!("{n} COMMAND-Aktionen ausgeführt (höchstens 5 am Tag zählen)", "Ran {n} COMMAND actions (up to 5 a day count)"),
+            (C::Mods, _) => trf!("{n} Mods mit dem Mod Manager installiert", "Installed {n} mods with the Mod Manager"),
+            (C::Wishes, _) => trf!("{n} Spiele auf deiner Wunschliste", "{n} games on your wishlist"),
             (C::MusicTotal, _) => trf!("{h} Stunden Musik insgesamt", "{h} hours of music in total"),
             (C::Artist, _) => trf!("{h} Stunden einen Künstler gehört", "Listened to one artist for {h} hours"),
             (C::Album, _) => trf!("{h} Stunden ein Album gehört", "Listened to one album for {h} hours"),
@@ -234,6 +462,65 @@ struct State {
     art: Option<String>,
 }
 
+/// Was außer den Sitzungen in die Spiele-Erfolge einfließt
+#[derive(Default)]
+struct Extra {
+    /// Durchgespielt mit Zeitpunkt aus dem Backlog
+    completed: Vec<(i64, DateTime<Utc>)>,
+    /// Als „100 % geschafft“ markiert
+    perfect: Vec<(i64, DateTime<Utc>)>,
+    genres: HashMap<i64, Vec<usize>>,
+    /// Spiele der Bibliothek: Kennung, hinzugefügt am, vom Launcher bestätigt?
+    library: Vec<(i64, DateTime<Utc>, bool)>,
+}
+
+/// Zeitpunkte je Bereich: Der n-te Eintrag schaltet die Stufe n frei. Versteckte haben je ihre eigene Liste.
+#[derive(Default)]
+struct Events(HashMap<(Category, &'static str), Vec<DateTime<Utc>>>);
+
+impl Events {
+    fn key(d: &Def) -> (Category, &'static str) {
+        (d.category, if d.category == C::Hidden { d.id } else { "" })
+    }
+    fn push(&mut self, c: Category, at: DateTime<Utc>) {
+        self.0.entry((c, "")).or_default().push(at);
+    }
+    fn hidden(&mut self, id: &'static str, at: DateTime<Utc>) {
+        self.0.entry((C::Hidden, id)).or_default().push(at);
+    }
+    fn len(&self, c: Category) -> i64 {
+        self.0.get(&(c, "")).map_or(0, |l| l.len() as i64)
+    }
+    fn state(&self, d: &Def) -> State {
+        let list = self.0.get(&Self::key(d)).map_or(&[][..], |l| l);
+        State { id: d.id, value: list.len() as i64, days: 0, game: None, at: list.get(d.target as usize - 1).copied(), subject: None, art: None }
+    }
+}
+
+/// Bereiche, die beim Durchgehen der Sitzungen Stufe für Stufe verglichen werden (alle anderen laufen über Events)
+fn by_value(d: &Def) -> bool {
+    match d.category {
+        C::Game | C::Total | C::Games | C::Sessions | C::Streak | C::Launchers | C::Loyal => true,
+        C::MusicTotal | C::Artist | C::Album | C::Song | C::Artists | C::MusicStreak | C::MusicGaming | C::MusicMonths => true,
+        C::Hidden => !matches!(d.id, "hidden-8" | "hidden-9" | "hidden-11" | "hidden-12" | "music-hidden-3" | "music-hidden-4") && d.group() != Group::App,
+        _ => false,
+    }
+}
+
+fn monday(day: NaiveDate) -> NaiveDate {
+    day - Duration::days(i64::from(day.weekday().num_days_from_monday()))
+}
+
+/// Wochen in Folge, die mit `week` (einem Montag) enden
+fn weeks_until(weeks: &HashMap<NaiveDate, i64>, mut week: NaiveDate) -> i64 {
+    let mut n = 0;
+    while weeks.get(&week).is_some_and(|d| *d >= WEEK_DAYS) {
+        n += 1;
+        week -= Duration::days(7);
+    }
+    n
+}
+
 #[derive(Default)]
 struct GameState {
     secs: i64,
@@ -249,6 +536,19 @@ struct GameState {
     before: Option<DateTime<Utc>>,
     played: bool,
     completable_at: Option<DateTime<Utc>>,
+    /// Davon gemessene aktive Zeit der laufenden Sitzung
+    session_active: i64,
+    first_at: Option<DateTime<Utc>>,
+    first_day: Option<NaiveDate>,
+    last_day: Option<NaiveDate>,
+    played_at: Option<DateTime<Utc>>,
+}
+
+impl GameState {
+    /// Tage vom ersten bis zum letzten Spieltag
+    fn span(&self) -> i64 {
+        self.first_day.zip(self.last_day).map_or(0, |(a, b)| (b - a).num_days())
+    }
 }
 
 #[derive(Default)]
@@ -265,11 +565,13 @@ struct Totals {
     variety: i64,
     /// Wann an den Feiertagen genug gespielt war (siehe HOLIDAYS)
     holiday_at: [Option<DateTime<Utc>>; HOLIDAYS.len()],
+    /// Stunden des Tages, zu denen schon einmal losgespielt wurde
+    hours: HashSet<u32>,
 }
 
 /// Erfolge, die es nur an bestimmten Tagen gibt: Kennung, erster Tag (Monat, Tag), Anzahl Tage.
 /// Dieselben Tage stehen für die Oberfläche in src/features/season/seasons.ts.
-const HOLIDAYS: [(&str, u32, u32, i64); 2] = [("hidden-5", 12, 24, 3), ("hidden-6", 12, 31, 2)];
+const HOLIDAYS: [(&str, u32, u32, i64); 3] = [("hidden-5", 12, 24, 3), ("hidden-6", 12, 31, 2), ("hidden-7", 10, 31, 1)];
 
 /// Wie viel von `from` bis `to` in den Feiertagen liegt (Ortszeit), und wann dieser Teil endet.
 fn holiday_overlap<Tz: TimeZone>(from: DateTime<Utc>, to: DateTime<Utc>, (_, month, day, days): (&str, u32, u32, i64), tz: &Tz) -> Option<(i64, DateTime<Utc>)> {
@@ -299,6 +601,7 @@ impl Totals {
             (_, "hidden-2") => self.early.len() as i64,
             (_, "hidden-3") => self.comeback,
             (_, "hidden-4") => self.variety,
+            (_, "hidden-10") => self.hours.len() as i64,
             (C::Hidden, id) => i64::from(self.holiday(id).is_some()),
             _ => 0,
         };
@@ -343,8 +646,7 @@ fn percent_of(d: &Def, value: i64, days: i64) -> f64 {
     a.min(b).clamp(0.0, 1.0)
 }
 
-/// `completed`: durchgespielte Spiele mit Zeitpunkt aus dem Backlog.
-fn compute<Tz: TimeZone>(plays: &[Play], completed: &[(i64, DateTime<Utc>)], tz: &Tz, today: NaiveDate) -> Vec<State> {
+fn compute<Tz: TimeZone>(plays: &[Play], extra: &Extra, tz: &Tz, today: NaiveDate) -> Vec<State> {
     let mut plays: Vec<&Play> = plays.iter().filter(|p| p.secs > 0).collect();
     plays.sort_by_key(|p| (p.start, p.secs));
 
@@ -353,6 +655,12 @@ fn compute<Tz: TimeZone>(plays: &[Play], completed: &[(i64, DateTime<Utc>)], tz:
     let mut day_game: HashMap<NaiveDate, HashMap<i64, i64>> = HashMap::new();
     let mut t = Totals::default();
     let mut unlocked: HashMap<&'static str, (DateTime<Utc>, Option<i64>)> = HashMap::new();
+    let mut open: Vec<&Def> = CATALOG.iter().filter(|d| d.group() == Group::Games && by_value(d)).collect();
+    let mut ev = Events::default();
+    let mut weeks: HashMap<NaiveDate, i64> = HashMap::new();
+    let (mut weekends, mut evenings, mut genres_seen, mut unlucky) = (HashSet::new(), HashSet::new(), HashSet::new(), HashSet::new());
+    let mut fresh: Vec<DateTime<Utc>> = Vec::new();
+    let begin = plays.first().map(|p| p.start);
 
     for p in plays {
         let end = p.start + Duration::seconds(p.secs);
@@ -370,10 +678,12 @@ fn compute<Tz: TimeZone>(plays: &[Play], completed: &[(i64, DateTime<Utc>)], tz:
                 g.before = g.cursor;
             }
             g.session_secs = 0;
+            g.session_active = 0;
             g.session_holiday = Default::default();
             g.session_start = Some(p.start);
         }
         g.cursor = Some(end);
+        g.first_at.get_or_insert(p.start);
 
         let that_day = day_game.entry(day).or_default();
         let dg = that_day.entry(p.game).or_default();
@@ -397,11 +707,32 @@ fn compute<Tz: TimeZone>(plays: &[Play], completed: &[(i64, DateTime<Utc>)], tz:
                 }
             }
         }
+        if p.active.is_some() {
+            let before = g.session_active;
+            g.session_active += raw;
+            if before < LONG_SESSION && g.session_active >= LONG_SESSION {
+                ev.push(C::Long, end);
+            }
+        }
         if *dg >= MIN_SESSION {
             g.days.insert(day);
+            g.first_day.get_or_insert(day);
+            g.last_day = Some(day);
         }
         if *dt >= MIN_SESSION && t.days.insert(day) {
             t.streak = t.streak.max(streak_around(&t.days, day));
+            ev.push(C::Days, end);
+            let week = monday(day);
+            if day.weekday().num_days_from_monday() >= 5 && weekends.insert(week) {
+                ev.push(C::Weekend, end);
+            }
+            *weeks.entry(week).or_default() += 1;
+            if weeks_until(&weeks, week) > ev.len(C::Weeks) {
+                ev.push(C::Weeks, end);
+            }
+            if day.day() == 13 && day.weekday() == Weekday::Fri && unlucky.insert(day) {
+                ev.hidden("hidden-8", end);
+            }
         }
         if session_before < MIN_SESSION && g.session_secs >= MIN_SESSION {
             t.sessions += 1;
@@ -416,14 +747,38 @@ fn compute<Tz: TimeZone>(plays: &[Play], completed: &[(i64, DateTime<Utc>)], tz:
                 }
                 _ => {}
             }
-            if g.before.is_some_and(|b| started - b >= Duration::days(COMEBACK_DAYS)) {
+            t.hours.insert(local.hour());
+            if (17..22).contains(&local.hour()) && local.weekday().num_days_from_monday() < 5 && evenings.insert(local.date_naive()) {
+                ev.push(C::Afterwork, end);
+            }
+            let pause = g.before.map_or(0, |b| (started - b).num_days());
+            if pause >= COMEBACK_DAYS {
                 t.comeback += 1;
+            }
+            if pause >= REDISCOVER_DAYS {
+                ev.push(C::Rediscover, end);
+            }
+            if pause >= CAPSULE_DAYS {
+                ev.hidden("hidden-9", end);
             }
         }
         if g.secs >= MIN_GAME {
             if !g.played {
                 g.played = true;
+                g.played_at = Some(end);
                 t.games += 1;
+                for genre in extra.genres.get(&p.game).into_iter().flatten() {
+                    if genres_seen.insert(*genre) {
+                        ev.push(C::Genres, end);
+                    }
+                }
+                if begin.is_some_and(|b| end - b >= Duration::days(FRESH_DAYS)) {
+                    fresh.retain(|at| end - *at < Duration::days(FRESH_DAYS));
+                    fresh.push(end);
+                    if fresh.len() as i64 > ev.len(C::Fresh) {
+                        ev.push(C::Fresh, end);
+                    }
+                }
             }
             if let Some(l) = launcher(&p.source) {
                 t.launchers.insert(l.to_string());
@@ -432,45 +787,81 @@ fn compute<Tz: TimeZone>(plays: &[Play], completed: &[(i64, DateTime<Utc>)], tz:
         if g.secs >= MIN_COMPLETED && g.completable_at.is_none() {
             g.completable_at = Some(end);
         }
+        if g.secs >= LEET && g.secs - credit < LEET {
+            ev.hidden("hidden-11", end);
+        }
         t.variety = t.variety.max(that_day.values().filter(|s| **s >= MIN_GAME).count() as i64);
-        let (game_secs, game_days) = (g.secs, g.days.len() as i64);
+        let (game_secs, game_days, game_span) = (g.secs, g.days.len() as i64, g.span());
 
-        for d in CATALOG.iter().filter(|d| d.group() == Group::Games && d.category != C::Completed) {
-            if unlocked.contains_key(d.id) {
-                continue;
-            }
-            let (value, days, game) = if d.category == C::Game {
-                (game_secs, game_days, Some(p.game))
-            } else {
-                let (v, n) = t.value(d);
-                (v, n, None)
+        open.retain(|d| {
+            let (value, days, game) = match d.category {
+                C::Game => (game_secs, game_days, Some(p.game)),
+                C::Loyal => (game_span, game_days, Some(p.game)),
+                _ => {
+                    let (v, n) = t.value(d);
+                    (v, n, None)
+                }
             };
-            if value >= d.target && days >= d.days {
+            let hit = value >= d.target && days >= d.days;
+            if hit {
                 unlocked.insert(d.id, (t.holiday(d.id).unwrap_or(end), game));
             }
-        }
+            !hit
+        });
     }
 
     // Durchgespielt: gilt, sobald beides erfüllt ist (Backlog-Status und genug Spielzeit)
-    let mut done: Vec<(DateTime<Utc>, i64)> = completed
+    let finished = |list: &[(i64, DateTime<Utc>)]| {
+        let mut done: Vec<(DateTime<Utc>, i64)> = list.iter().filter_map(|(id, at)| Some(((*at).max(games.get(id)?.completable_at?), *id))).collect();
+        done.sort();
+        let mut counted = HashSet::new();
+        done.retain(|(_, id)| counted.insert(*id));
+        done
+    };
+    let done = finished(&extra.completed);
+    let perfect = finished(&extra.perfect);
+    if let Some((at, _)) = done.iter().find(|(at, id)| games[id].first_at.is_some_and(|f| *at - f >= Duration::days(CAPSULE_DAYS))) {
+        ev.hidden("hidden-12", *at);
+    }
+    // Bibliothek: vom Launcher bestätigte Spiele ab dem Hinzufügen, alle anderen erst, wenn sie gespielt sind
+    let mut shelf: Vec<DateTime<Utc>> = extra
+        .library
         .iter()
-        .filter_map(|(id, at)| Some(((*at).max(games.get(id)?.completable_at?), *id)))
+        .filter_map(|(id, added, known)| if *known { Some(*added) } else { games.get(id)?.played_at.map(|at| at.max(*added)) })
         .collect();
-    done.sort();
-    let mut counted = HashSet::new();
-    done.retain(|(_, id)| counted.insert(*id));
+    shelf.sort();
+    shelf.into_iter().for_each(|at| ev.push(C::Library, at));
 
     CATALOG
         .iter()
         .filter(|d| d.group() == Group::Games)
         .map(|d| {
+            let finished = match d.category {
+                C::Completed => Some(&done),
+                C::Perfect => Some(&perfect),
+                _ => None,
+            };
+            if !by_value(d) && finished.is_none() {
+                let mut s = ev.state(d);
+                // Offene Serien-Erfolge zeigen die aktuelle Serie, nicht den Rekord
+                if d.category == C::Weeks && s.at.is_none() {
+                    let week = monday(today);
+                    s.value = weeks_until(&weeks, week).max(weeks_until(&weeks, week - Duration::days(7)));
+                }
+                return s;
+            }
             let (value, days, best) = match d.category {
+                C::Loyal => games
+                    .iter()
+                    .map(|(id, g)| (g.span(), g.days.len() as i64, Some(*id)))
+                    .max_by(|a, b| percent_of(d, a.0, a.1).total_cmp(&percent_of(d, b.0, b.1)).then(a.0.cmp(&b.0)).then(b.2.cmp(&a.2)))
+                    .unwrap_or((0, 0, None)),
                 C::Game => games
                     .iter()
                     .map(|(id, g)| (g.secs, g.days.len() as i64, Some(*id)))
                     .max_by(|a, b| percent_of(d, a.0, a.1).total_cmp(&percent_of(d, b.0, b.1)).then(a.0.cmp(&b.0)).then(b.2.cmp(&a.2)))
                     .unwrap_or((0, 0, None)),
-                C::Completed => (done.len() as i64, 0, None),
+                C::Completed | C::Perfect => (finished.map_or(0, |l| l.len() as i64), 0, None),
                 // Offene Serien-Erfolge zeigen die aktuelle Serie, nicht den Rekord
                 C::Streak if !unlocked.contains_key(d.id) => (current_streak(&t.days, today), 0, None),
                 _ => {
@@ -478,10 +869,9 @@ fn compute<Tz: TimeZone>(plays: &[Play], completed: &[(i64, DateTime<Utc>)], tz:
                     (v, n, None)
                 }
             };
-            let hit = if d.category == C::Completed {
-                done.get(d.target as usize - 1).map(|(at, id)| (*at, Some(*id)))
-            } else {
-                unlocked.get(d.id).copied()
+            let hit = match finished {
+                Some(list) => list.get(d.target as usize - 1).map(|(at, id)| (*at, Some(*id))),
+                None => unlocked.get(d.id).copied(),
             };
             State { id: d.id, value, days, game: hit.and_then(|h| h.1).or(best), at: hit.map(|h| h.0), subject: None, art: None }
         })
@@ -510,6 +900,15 @@ struct Tally {
     art: Option<String>,
 }
 
+/// Künstler über längere Zeit: Monate mit genug Hörzeit und wann zuletzt gehört
+#[derive(Default)]
+struct ArtistTime {
+    month: (i32, u32),
+    secs: i64,
+    months: i64,
+    last: Option<DateTime<Utc>>,
+}
+
 #[derive(Default)]
 struct MusicTotals {
     secs: i64,
@@ -535,8 +934,11 @@ fn compute_music<Tz: TimeZone>(listens: &[Listen], tz: &Tz, today: NaiveDate) ->
     let mut day_song: HashMap<(NaiveDate, String), i64> = HashMap::new();
     let mut day_night: HashMap<NaiveDate, i64> = HashMap::new();
     let (mut artists, mut albums, mut songs): (HashMap<String, Tally>, HashMap<String, Tally>, HashMap<String, Tally>) = Default::default();
+    let mut times: HashMap<String, ArtistTime> = HashMap::new();
     let mut m = MusicTotals::default();
     let mut unlocked: HashMap<&'static str, MusicHit> = HashMap::new();
+    let mut open: Vec<&Def> = CATALOG.iter().filter(|d| d.group() == Group::Music && by_value(d)).collect();
+    let mut ev = Events::default();
 
     for l in listens {
         let local = l.start.with_timezone(tz);
@@ -551,31 +953,62 @@ fn compute_music<Tz: TimeZone>(listens: &[Listen], tz: &Tz, today: NaiveDate) ->
         *plays += 1;
         *dt += credit;
         let day_secs = *dt;
+        let end = l.start + Duration::seconds(credit);
+        if day_secs >= MUSIC_MARATHON && day_secs - credit < MUSIC_MARATHON {
+            ev.hidden("music-hidden-4", end);
+        }
         let earworm = *plays;
         m.secs += credit;
         if l.gaming {
             m.gaming += credit;
         }
         let artist_key = l.artist.to_lowercase();
+        let time = times.entry(artist_key.clone()).or_default();
         let artist = artists.entry(artist_key).or_default();
         let before = artist.value;
+        if !l.artist.trim().is_empty() {
+            if before >= MIN_ARTIST && time.last.is_some_and(|at| l.start - at >= Duration::days(OLD_LOVE_DAYS)) {
+                ev.hidden("music-hidden-3", end);
+            }
+            let month = (day.year(), day.month());
+            if time.month != month {
+                (time.month, time.secs) = (month, 0);
+            }
+            if time.secs < MIN_ARTIST_MONTH && time.secs + credit >= MIN_ARTIST_MONTH {
+                time.months += 1;
+            }
+            time.secs += credit;
+            time.last = Some(end);
+        }
+        let months = time.months;
         artist.value += credit;
+        let artist_secs = artist.value;
         artist.name.clone_from(&l.artist);
         if before < MIN_ARTIST && artist.value >= MIN_ARTIST && !l.artist.trim().is_empty() {
             m.artists += 1;
         }
+        let mut album_secs = 0;
         if !l.album.trim().is_empty() {
             let album = albums.entry(format!("{}|{}", l.album.to_lowercase(), l.artist.to_lowercase())).or_default();
+            if album.value < MIN_ALBUM && album.value + credit >= MIN_ALBUM {
+                ev.push(C::Albums, end);
+            }
             album.value += credit;
+            album_secs = album.value;
             album.name = format!("{} · {}", l.album, l.artist);
             album.art = l.art.clone().or(album.art.take());
         }
         let song = songs.entry(song_key).or_default();
+        if song.value == 0 {
+            ev.push(C::Songs, end);
+        }
         song.value += 1;
+        let song_plays = song.value;
         song.name = format!("{} – {}", l.title, l.artist);
         song.art = l.art.clone().or(song.art.take());
         if day_secs >= MIN_MUSIC_DAY && m.days.insert(day) {
             m.streak = m.streak.max(streak_around(&m.days, day));
+            ev.push(C::MusicDays, end);
         }
         m.earworm = m.earworm.max(earworm);
         if local.hour() < 4 {
@@ -586,42 +1019,48 @@ fn compute_music<Tz: TimeZone>(listens: &[Listen], tz: &Tz, today: NaiveDate) ->
             }
         }
 
-        let end = l.start + Duration::seconds(credit);
-        for d in CATALOG.iter().filter(|d| d.group() == Group::Music) {
-            if unlocked.contains_key(d.id) {
-                continue;
-            }
-            let (value, subject, art) = match d.category {
-                C::Artist => (artists.get(&l.artist.to_lowercase()).map_or(0, |t| t.value), Some(l.artist.clone()), None),
-                C::Album if !l.album.trim().is_empty() => {
-                    let t = &albums[&format!("{}|{}", l.album.to_lowercase(), l.artist.to_lowercase())];
-                    (t.value, Some(t.name.clone()), t.art.clone())
-                }
-                C::Album => (0, None, None),
-                C::Song => {
-                    let t = &songs[&format!("{}|{}", l.title.to_lowercase(), l.artist.to_lowercase())];
-                    (t.value, Some(t.name.clone()), t.art.clone())
-                }
-                _ => (m.value(d), None, None),
+        open.retain(|d| {
+            // Läuft je Song für jeden offenen Erfolg: Texte erst zusammensetzen, wenn einer erreicht ist
+            let value = match d.category {
+                C::MusicMonths => months,
+                C::Artist => artist_secs,
+                C::Album => album_secs,
+                C::Song => song_plays,
+                _ => m.value(d),
             };
-            if value >= d.target {
+            let hit = value >= d.target;
+            if hit {
+                let of = |t: &Tally| (Some(t.name.clone()), t.art.clone());
+                let (subject, art) = match d.category {
+                    C::MusicMonths | C::Artist => (Some(l.artist.clone()), None),
+                    C::Album => of(&albums[&format!("{}|{}", l.album.to_lowercase(), l.artist.to_lowercase())]),
+                    C::Song => of(&songs[&format!("{}|{}", l.title.to_lowercase(), l.artist.to_lowercase())]),
+                    _ => (None, None),
+                };
                 unlocked.insert(d.id, (end, subject, art));
             }
-        }
+            !hit
+        });
     }
+    let faithful = times.iter().max_by(|a, b| a.1.months.cmp(&b.1.months).then_with(|| b.0.cmp(a.0))).filter(|(_, t)| t.months > 0);
+    let faithful = faithful.map(|(key, t)| Tally { value: t.months, name: artists[key].name.clone(), art: None });
 
     CATALOG
         .iter()
         .filter(|d| d.group() == Group::Music)
         .map(|d| {
+            if !by_value(d) {
+                return ev.state(d);
+            }
             let best = match d.category {
+                C::MusicMonths => faithful.as_ref(),
                 C::Artist => best_of(&artists),
                 C::Album => best_of(&albums),
                 C::Song => best_of(&songs),
                 _ => None,
             };
             let value = match (d.category, best) {
-                (C::Artist | C::Album | C::Song, b) => b.map_or(0, |t| t.value),
+                (C::Artist | C::Album | C::Song | C::MusicMonths, b) => b.map_or(0, |t| t.value),
                 // Offene Serien-Erfolge zeigen die aktuelle Serie, nicht den Rekord
                 (C::MusicStreak, _) if !unlocked.contains_key(d.id) => current_streak(&m.days, today),
                 _ => m.value(d),
@@ -652,28 +1091,164 @@ impl MusicTotals {
 
 // ── Datenbank ────────────────────────────────────────────────
 
-fn load(db: &Database) -> AppResult<Vec<State>> {
+/// Bereiche der App, die für „Umgesehen“ zählen (wie in src/app/navigation.ts)
+pub const AREAS: [&str; 17] = [
+    "dashboard", "statistics", "achievements", "games", "discover", "mods", "launchers", "monitor", "performance", "music", "quiz", "watchdog", "tools",
+    "projects", "command", "customization", "settings",
+];
+/// Easter Eggs: Kennung in `app_use` und Erfolg
+const EGGS: [(&str, &str); 2] = [("egg:core", "app-hidden-1"), ("egg:konami", "app-hidden-2")];
+
+/// Ein Bereich wurde bei sichtbarem Fenster geöffnet (je Tag und Bereich ein Eintrag).
+pub fn record_use(db: &Database, area: &str, now: DateTime<Utc>) -> AppResult<()> {
+    if !AREAS.contains(&area) && !EGGS.iter().any(|e| e.0 == area) {
+        return Err(AppError::Invalid(tr!("Unbekannter Bereich", "Unknown area").into()));
+    }
+    let day = now.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
+    db.with(|c| c.execute("INSERT OR IGNORE INTO app_use (day, area, first_at) VALUES (?1, ?2, ?3)", params![day, area, iso(now)]))?;
+    Ok(())
+}
+
+/// Höchstens `cap` je Tag (Ortszeit)
+fn capped(list: Vec<DateTime<Utc>>, cap: usize) -> impl Iterator<Item = DateTime<Utc>> {
+    let mut per_day: HashMap<NaiveDate, usize> = HashMap::new();
+    list.into_iter().filter(move |at| {
+        let n = per_day.entry(at.with_timezone(&chrono::Local).date_naive()).or_default();
+        *n += 1;
+        *n <= cap
+    })
+}
+
+/// DARKCORE-Erfolge. `others`: Zeitpunkte aller anderen freigeschalteten Erfolge (für die Sammlung).
+fn compute_app(db: &Database, mut others: HashMap<String, DateTime<Utc>>) -> AppResult<Vec<State>> {
+    let times = |sql: &str| -> AppResult<Vec<DateTime<Utc>>> {
+        let raw: Vec<String> = db.with(|c| c.prepare(sql)?.query_map([], |r| r.get(0))?.collect())?;
+        let mut list: Vec<_> = raw.iter().filter_map(|s| parse_iso(s)).collect();
+        list.sort();
+        Ok(list)
+    };
+    let mut ev = Events::default();
+    for (c, cap, sql) in [
+        (C::Quiz, QUIZ_DAY_CAP, "SELECT played_at FROM quiz_runs WHERE total >= 5"),
+        (C::QuizPerfect, QUIZ_DAY_CAP, "SELECT played_at FROM quiz_runs WHERE total >= 5 AND score = total"),
+        (C::Tasks, TASK_DAY_CAP, "SELECT completed_at FROM prj_tasks WHERE status = 'done' AND completed_at IS NOT NULL"),
+        (C::Command, COMMAND_DAY_CAP, "SELECT finished_at FROM cmd_runs WHERE status = 'ok' AND finished_at IS NOT NULL"),
+        (C::Mods, usize::MAX, "SELECT installed_at FROM mod_info WHERE installed_at IS NOT NULL"),
+        (C::Wishes, usize::MAX, "SELECT wish_at FROM catalog_games WHERE wish_at IS NOT NULL"),
+    ] {
+        capped(times(sql)?, cap).for_each(|at| ev.push(c, at));
+    }
+    let used: Vec<(String, String, String)> =
+        db.with(|c| c.prepare("SELECT day, area, first_at FROM app_use ORDER BY first_at")?.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect())?;
+    let (mut areas, mut days): (HashSet<&str>, HashMap<&str, i64>) = Default::default();
+    for (day, area, at) in &used {
+        let Some(at) = parse_iso(at) else { continue };
+        if let Some((_, id)) = EGGS.iter().find(|e| e.0 == area) {
+            ev.hidden(id, at);
+            continue;
+        }
+        if areas.insert(area) {
+            ev.push(C::Areas, at);
+        }
+        let n = days.entry(day).or_default();
+        *n += 1;
+        if *n == 1 {
+            ev.push(C::AppDays, at);
+        }
+        // Der Rundgang zählt Bereiche an einem Tag, nicht Tage
+        if *n > ev.0.get(&(C::Hidden, "app-hidden-3")).map_or(0, |l| l.len() as i64) {
+            ev.hidden("app-hidden-3", at);
+        }
+    }
+    let of_app: Vec<&Def> = CATALOG.iter().filter(|d| d.group() == Group::App).collect();
+    let mut out: Vec<State> = of_app.iter().filter(|d| d.category != C::Collection).map(|d| ev.state(d)).collect();
+    for s in &out {
+        if let Some(at) = s.at {
+            others.insert(s.id.into(), at);
+        }
+    }
+    let mut others: Vec<_> = others.into_values().collect();
+    others.sort();
+    others.into_iter().for_each(|at| ev.push(C::Collection, at));
+    out.extend(of_app.iter().filter(|d| d.category == C::Collection).map(|d| ev.state(d)));
+    Ok(out)
+}
+
+/// `keep`: Auch zählen, was gespeichert ist, sich aber nicht mehr belegen lässt (nicht beim Neu-Berechnen).
+fn load(db: &Database, keep: bool) -> AppResult<Vec<State>> {
+    let mut states = load_sessions(db)?;
+    let mut others: HashMap<String, DateTime<Utc>> = HashMap::new();
+    if keep {
+        for (id, u) in unlocks(db)? {
+            if CATALOG.iter().any(|d| d.id == id && d.category != C::Collection) {
+                others.extend(parse_iso(&u.at).map(|at| (id, at)));
+            }
+        }
+    }
+    for s in &states {
+        if let Some(at) = s.at {
+            others.entry(s.id.to_string()).or_insert(at);
+        }
+    }
+    states.extend(compute_app(db, others)?);
+    Ok(states)
+}
+
+fn load_extra(db: &Database) -> AppResult<Extra> {
+    type Marked = Vec<(i64, Option<String>)>;
+    let marked = |sql: &str| -> AppResult<Vec<(i64, DateTime<Utc>)>> {
+        let raw: Marked = db.with(|c| c.prepare(sql)?.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect())?;
+        Ok(raw.into_iter().map(|(id, at)| (id, at.as_deref().and_then(parse_iso).unwrap_or(DateTime::UNIX_EPOCH))).collect())
+    };
+    let mut genres: HashMap<i64, Vec<usize>> = HashMap::new();
+    db.with(|c| {
+        // Zuerst die eigenen Kategorien, dann die Genres aus dem Shop
+        let mut stmt = c.prepare(
+            "SELECT COALESCE(g.parent_id, g.id), k.name FROM games g
+             JOIN game_categories gc ON gc.game_id = g.id JOIN categories k ON k.id = gc.category_id ORDER BY g.id, k.name",
+        )?;
+        for row in stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))? {
+            let (id, name) = row?;
+            genres::add(genres.entry(id).or_default(), genres::by_name(&name));
+        }
+        let mut stmt = c.prepare(
+            "SELECT COALESCE(g.parent_id, g.id), json_extract(k.data, '$.tags') FROM games g
+             JOIN catalog_games k ON k.id = g.catalog_id WHERE json_valid(k.data) ORDER BY g.id",
+        )?;
+        for row in stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, Option<String>>(1)?)))? {
+            let (id, tags) = row?;
+            let tags: Vec<(u32, u32)> = tags.and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+            tags.iter().for_each(|(t, _)| genres::add(genres.entry(id).or_default(), genres::by_tag(*t)));
+        }
+        Ok(())
+    })?;
+    let library: Vec<(i64, String, String)> = db.with(|c| {
+        c.prepare("SELECT id, created_at, source FROM games WHERE parent_id IS NULL AND track = 1")?.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect()
+    })?;
+    Ok(Extra {
+        completed: marked("SELECT COALESCE(parent_id, id), backlog_updated_at FROM games WHERE backlog_status = 'completed'")?,
+        perfect: marked("SELECT COALESCE(parent_id, id), perfect_at FROM games WHERE backlog_status = 'completed' AND perfect_at IS NOT NULL")?,
+        genres,
+        library: library.into_iter().filter_map(|(id, at, source)| Some((id, parse_iso(&at)?, launcher(&source).is_some()))).collect(),
+    })
+}
+
+fn load_sessions(db: &Database) -> AppResult<Vec<State>> {
     type Raw = (i64, String, String, i64, Option<i64>);
-    let (raw, done): (Vec<Raw>, Vec<(i64, Option<String>)>) = db.with(|c| {
+    let raw: Vec<Raw> = db.with(|c| {
         let mut stmt = c.prepare(
             // Nur automatisch Erfasstes; Programme mit abgeschalteter Erfassung sind keine Spiele
             "SELECT COALESCE(g.parent_id, g.id), g.source, s.started_at, s.duration_secs, s.active_secs
              FROM play_sessions s JOIN games g ON g.id = s.game_id
              WHERE s.source = 'tracked' AND s.duration_secs > 0 AND g.track = 1",
         )?;
-        let raw = stmt
-            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))?
-            .collect::<rusqlite::Result<Vec<_>>>()?;
-        let mut stmt = c.prepare("SELECT COALESCE(parent_id, id), backlog_updated_at FROM games WHERE backlog_status = 'completed'")?;
-        let done = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<Vec<_>>>()?;
-        Ok((raw, done))
+        let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))?;
+        rows.collect()
     })?;
     let plays: Vec<Play> = raw
         .into_iter()
         .filter_map(|(game, source, s, secs, active)| Some(Play { game, source, start: parse_iso(&s)?, secs, active }))
         .collect();
-    let done: Vec<(i64, DateTime<Utc>)> =
-        done.into_iter().map(|(id, at)| (id, at.as_deref().and_then(parse_iso).unwrap_or(DateTime::UNIX_EPOCH))).collect();
     type RawListen = (String, String, String, String, i64, bool, Option<String>);
     let raw: Vec<RawListen> = db.with(|c| {
         let mut stmt = c.prepare("SELECT title, artist, album, started_at, listened_secs, game_id IS NOT NULL, art FROM music_plays")?;
@@ -685,7 +1260,7 @@ fn load(db: &Database) -> AppResult<Vec<State>> {
         .filter_map(|(title, artist, album, s, secs, gaming, art)| Some(Listen { title, artist, album, start: parse_iso(&s)?, secs, gaming, art }))
         .collect();
     let today = chrono::Local::now().date_naive();
-    let mut states = compute(&plays, &done, &chrono::Local, today);
+    let mut states = compute(&plays, &load_extra(db)?, &chrono::Local, today);
     states.extend(compute_music(&listens, &chrono::Local, today));
     Ok(states)
 }
@@ -708,6 +1283,7 @@ fn store(db: &Database, states: &[State]) -> AppResult<Vec<&'static str>> {
                 new.push(s.id);
             }
         }
+        ranks::award(&tx, Utc::now())?;
         tx.commit()?;
         Ok(new)
     })
@@ -716,15 +1292,17 @@ fn store(db: &Database, states: &[State]) -> AppResult<Vec<&'static str>> {
 /// Neu erreichte Erfolge speichern. Gibt ihre Namen zurück.
 pub fn sync(db: &Database) -> AppResult<Vec<&'static str>> {
     let _guard = SYNC.lock().unwrap_or_else(|e| e.into_inner());
-    Ok(store(db, &load(db)?)?.into_iter().map(name_of).collect())
+    Ok(store(db, &load(db, true)?)?.into_iter().map(name_of).collect())
 }
 
-/// Auf Wunsch des Nutzers: alles neu aus den vorhandenen Daten. Nicht mehr belegte Erfolge fallen weg.
+/// Auf Wunsch des Nutzers: alles neu aus den vorhandenen Daten. Nicht mehr belegte Erfolge fallen weg,
+/// ihre Rangpunkte bleiben im Punktebuch (ein Rang geht nie verloren).
 pub fn recompute(db: &Database) -> AppResult<()> {
     let _guard = SYNC.lock().unwrap_or_else(|e| e.into_inner());
-    let states = load(db)?;
+    let states = load(db, false)?;
     db.with(|c| {
         let tx = c.unchecked_transaction()?;
+        ranks::award(&tx, Utc::now())?;
         for s in &states {
             match s.at {
                 Some(at) => tx.execute(
@@ -739,6 +1317,10 @@ pub fn recompute(db: &Database) -> AppResult<()> {
     })?;
     store(db, &states)?;
     Ok(())
+}
+
+pub fn catalog() -> &'static [Def] {
+    CATALOG
 }
 
 pub fn name_of(id: &str) -> &'static str {
@@ -772,7 +1354,10 @@ pub struct Achievement {
     pub id: &'static str,
     pub group: Group,
     pub category: Category,
+    /// Seltenheit (versteckte: `secret`)
     pub tier: Tier,
+    /// Rangpunkte, die der Erfolg einmalig bringt
+    pub rp: i64,
     pub name: Option<&'static str>,
     pub description: Option<String>,
     /// 0–100, bei freigeschalteten immer 100
@@ -810,7 +1395,22 @@ fn unlocks(db: &Database) -> AppResult<HashMap<String, Unlock>> {
 }
 
 pub fn list(db: &Database) -> AppResult<Vec<Achievement>> {
-    let mut states: HashMap<&str, State> = load(db)?.into_iter().map(|s| (s.id, s)).collect();
+    list_of(db, load(db, true)?)
+}
+
+/// Neu Erreichtes speichern und alles anzeigen, mit nur einer Berechnung
+pub fn sync_and_list(db: &Database) -> AppResult<Vec<Achievement>> {
+    let states = {
+        let _guard = SYNC.lock().unwrap_or_else(|e| e.into_inner());
+        let states = load(db, true)?;
+        store(db, &states)?;
+        states
+    };
+    list_of(db, states)
+}
+
+fn list_of(db: &Database, states: Vec<State>) -> AppResult<Vec<Achievement>> {
+    let mut states: HashMap<&str, State> = states.into_iter().map(|s| (s.id, s)).collect();
     let mut unlocks = unlocks(db)?;
     Ok(CATALOG
         .iter()
@@ -830,14 +1430,15 @@ pub fn list(db: &Database) -> AppResult<Vec<Achievement>> {
                 id: d.id,
                 group: d.group(),
                 category: d.category,
-                tier: d.tier,
+                tier: d.rarity(),
+                rp: d.rp(),
                 name: (!secret).then(|| d.name()),
                 description: (!secret).then(|| d.description()),
                 percent: open(percent),
                 value: open(s.value),
                 target: open(d.target),
                 days: open(s.days),
-                days_target: d.days,
+                days_target: open(d.days),
                 game_id,
                 game_name,
                 subject: if secret { None } else { subject },
@@ -860,15 +1461,16 @@ pub struct WeekUnlock {
 }
 
 /// In diesem Zeitraum (lokale Tage, `to` einschließlich) freigeschaltet, früheste zuerst.
+/// DARKCORE-Erfolge stehen im Spiele-Rückblick.
 pub fn unlocked_between(db: &Database, from: NaiveDate, to: NaiveDate, group: Group) -> AppResult<Vec<WeekUnlock>> {
     let unlocks = unlocks(db)?;
     let mut hits: Vec<(&str, WeekUnlock)> = CATALOG
         .iter()
-        .filter(|d| d.group() == group)
+        .filter(|d| (d.group() == Group::Music) == (group == Group::Music))
         .filter_map(|d| {
             let at = &unlocks.get(d.id)?.at;
             let day = parse_iso(at)?.with_timezone(&chrono::Local).date_naive();
-            (day >= from && day <= to).then(|| (at.as_str(), WeekUnlock { id: d.id, name: d.name(), tier: d.tier, category: d.category }))
+            (day >= from && day <= to).then(|| (at.as_str(), WeekUnlock { id: d.id, name: d.name(), tier: d.rarity(), category: d.category }))
         })
         .collect();
     hits.sort_by(|a, b| a.0.cmp(b.0));
@@ -891,7 +1493,7 @@ mod tests {
         state_on(plays, id, "2027-01-01")
     }
     fn state_on(plays: &[Play], id: &str, today: &str) -> State {
-        compute(plays, &[], &Utc, today.parse().unwrap()).into_iter().find(|s| s.id == id).unwrap()
+        compute(plays, &Extra::default(), &Utc, today.parse().unwrap()).into_iter().find(|s| s.id == id).unwrap()
     }
     /// `n` Tage hintereinander ab dem 1.1.2026, je `mins` Minuten ab 18 Uhr
     fn daily(game: i64, n: i64, mins: i64) -> Vec<Play> {
@@ -901,8 +1503,8 @@ mod tests {
     #[test]
     fn ids_are_unique() {
         let ids: HashSet<_> = CATALOG.iter().map(|d| d.id).collect();
-        assert_eq!((ids.len(), CATALOG.len()), (54, 54));
-        assert_eq!(CATALOG.iter().filter(|d| d.group() == Group::Music).count(), 24);
+        assert_eq!((ids.len(), CATALOG.len()), (151, 151));
+        assert_eq!([Group::Games, Group::Music, Group::App].map(|g| CATALOG.iter().filter(|d| d.group() == g).count()), [77, 45, 29]);
     }
 
     #[test]
@@ -960,7 +1562,7 @@ mod tests {
     #[test]
     fn completed_needs_playtime() {
         let when = t("2026-01-01T12:00:00Z");
-        let all = compute(&daily(1, 2, 90), &[(1, when), (2, when)], &Utc, "2026-01-03".parse().unwrap());
+        let all = compute(&daily(1, 2, 90), &Extra { completed: vec![(1, when), (2, when)], ..Default::default() }, &Utc, "2026-01-03".parse().unwrap());
         let s = all.iter().find(|s| s.id == "completed-1").unwrap();
         assert_eq!((s.value, s.at, s.game), (1, Some(t("2026-01-02T19:30:00Z")), Some(1)));
     }
@@ -998,6 +1600,8 @@ mod tests {
         assert_eq!(eve("2027-01-02T00:00:00Z", 60), None);
         assert_eq!(eve("2026-12-30T20:00:00Z", 60), None);
         assert_eq!(xmas("2026-12-31T20:00:00Z", 60), None);
+        assert!(at("2026-10-31T20:00:00Z", 20, "hidden-7").is_some());
+        assert_eq!(at("2026-11-01T00:00:00Z", 60, "hidden-7"), None);
 
         // Nur laufen gelassen zählt nicht, ein Neustart unterbricht nicht
         let idle = [Play { active: Some(300), ..play(1, t("2026-12-25T10:00:00Z"), 300) }];
@@ -1033,6 +1637,178 @@ mod tests {
 
         recompute(&db).unwrap();
         assert!(list(&db).unwrap().iter().all(|a| a.unlocked_at.is_none()));
+    }
+
+    #[test]
+    fn long_term_habits() {
+        // Montag, 5.1.2026: vier Wochen lang montags und samstags je 30 Minuten um 18 Uhr
+        let start = t("2026-01-05T18:00:00Z");
+        let p: Vec<Play> = (0..4).flat_map(|w| [0, 5].map(|d| play(1, start + Duration::days(7 * w + d), 30))).collect();
+        assert_eq!(state(&p, "weeks-4").at, Some(start + Duration::days(26) + Duration::minutes(30)));
+        assert_eq!((state(&p, "weekend-5").value, state(&p, "afterwork-10").value, state(&p, "days-30").value), (4, 4, 8));
+        // Offene Stufe: aktuelle Serie, nach zwei Wochen Pause wieder 0
+        assert_eq!(state_on(&p, "weeks-12", "2026-02-04").value, 4);
+        assert_eq!(state_on(&p, "weeks-12", "2026-02-20").value, 0);
+        // Nur ein Tag in der Woche reicht nicht
+        let single: Vec<Play> = (0..6).map(|w| play(1, start + Duration::days(7 * w), 30)).collect();
+        assert_eq!(state(&single, "weeks-4").value, 0);
+
+        // Treue: 20 Spieltage im Abstand von 10 Tagen = 190 Tage
+        let loyal: Vec<Play> = (0..20).map(|i| play(7, start + Duration::days(10 * i), 30)).collect();
+        let s = state(&loyal, "loyal-180");
+        assert_eq!((s.value, s.days, s.game, s.at.is_some()), (190, 20, Some(7), true));
+        assert_eq!(state(&loyal[..19], "loyal-180").at, None);
+
+        // Rückkehr nach 30 Tagen; Zeitkapsel erst nach einem Jahr
+        let back = [play(1, start, 30), play(1, start + Duration::days(31), 30), play(1, start + Duration::days(400), 30)];
+        assert_eq!(state(&back, "rediscover-3").value, 2);
+        assert!(state(&back, "hidden-9").at.is_some() && state(&back[..2], "hidden-9").at.is_none());
+    }
+
+    #[test]
+    fn long_sessions_need_measured_time() {
+        let start = t("2026-01-01T12:00:00Z");
+        let measured = |mins: i64| Play { active: Some(mins * 60), ..play(1, start, 240) };
+        assert_eq!(state(&[play(1, start, 72 * 60)], "long-1").at, None, "ohne Messung");
+        assert_eq!(state(&[measured(170)], "long-1").at, None);
+        assert_eq!(state(&[measured(180)], "long-1").value, 1);
+    }
+
+    #[test]
+    fn genres_fresh_games_and_more_secrets() {
+        let start = t("2026-01-01T12:00:00Z");
+        let genres = HashMap::from([(1, vec![0, 1]), (2, vec![1, 2]), (3, vec![5])]);
+        let plays = [play(1, start, 30), play(2, start + Duration::days(1), 30), play(3, start + Duration::days(2), 10)];
+        let all = compute(&plays, &Extra { genres, ..Default::default() }, &Utc, "2026-02-01".parse().unwrap());
+        assert_eq!(all.iter().find(|s| s.id == "genres-3").unwrap().value, 3);
+
+        // Im ersten Monat ist jedes Spiel neu, das zählt nicht
+        let new = |from: i64| (0..3).map(|i| play(i, start + Duration::days(from + i * 5), 30)).collect::<Vec<_>>();
+        assert_eq!(state(&new(0), "fresh-3").value, 0);
+        let later: Vec<Play> = [play(9, start, 30)].into_iter().chain(new(40)).collect();
+        assert!(state(&later, "fresh-3").at.is_some());
+
+        assert!(state(&[play(1, t("2026-02-13T12:00:00Z"), 20)], "hidden-8").at.is_some());
+        assert!(state(&[play(1, t("2026-01-13T12:00:00Z"), 20)], "hidden-8").at.is_none());
+        let clock: Vec<Play> = (0..24).map(|h| play(1, start + Duration::hours(25 * h), 20)).collect();
+        assert!(state(&clock, "hidden-10").at.is_some() && state(&clock[..23], "hidden-10").at.is_none());
+        assert_eq!(state(&daily(1, 3, 446), "hidden-11").at, Some(t("2026-01-03T18:00:00Z") + Duration::minutes(446)));
+        assert!(state(&daily(1, 3, 440), "hidden-11").at.is_none());
+    }
+
+    #[test]
+    fn perfect_late_and_library() {
+        let start = t("2026-01-01T12:00:00Z");
+        let at = |d: i64| start + Duration::days(d);
+        let extra = Extra {
+            completed: vec![(1, at(400)), (2, at(5))],
+            perfect: vec![(2, at(6)), (3, at(6))],
+            library: vec![(1, at(0), true), (2, at(0), false), (3, at(0), false), (4, at(9), true)],
+            ..Default::default()
+        };
+        let all = compute(&[play(1, start, 150), play(2, start, 150)], &extra, &Utc, "2027-06-01".parse().unwrap());
+        let get = |id: &str| all.iter().find(|s| s.id == id).unwrap();
+        assert_eq!((get("perfect-1").value, get("perfect-1").at, get("perfect-1").game), (1, Some(at(6)), Some(2)));
+        assert_eq!(get("hidden-12").at, Some(at(400)));
+        assert_eq!(get("library-10").value, 3, "von Hand hinzugefügt und nie gespielt zählt nicht");
+    }
+
+    #[test]
+    fn app_achievements_come_from_real_entries() {
+        let db = Database::open_in_memory().unwrap();
+        let day = |d: u32, h: u32| Utc.with_ymd_and_hms(2026, 6, d, h, 0, 0).unwrap();
+        for (i, area) in AREAS.iter().take(10).enumerate() {
+            record_use(&db, area, day(1, 8 + (i % 4) as u32)).unwrap();
+        }
+        for d in 2..=7 {
+            record_use(&db, "dashboard", day(d, 9)).unwrap();
+            record_use(&db, "dashboard", day(d, 10)).unwrap();
+        }
+        assert!(record_use(&db, "erfunden", day(1, 9)).is_err());
+        record_use(&db, "egg:konami", day(8, 9)).unwrap();
+        // 8 fehlerfreie Runden an einem Tag: höchstens 3 zählen
+        for _ in 0..8 {
+            crate::db::quiz::finish(&db, "gaming", 10, 10, "2026-06-01T10:00:00Z").unwrap();
+        }
+        sync(&db).unwrap();
+        let list = list(&db).unwrap();
+        let get = |id: &str| list.iter().find(|a| a.id == id).unwrap();
+        assert_eq!((get("app-days-7").value, get("app-days-7").percent, get("areas-10").percent), (7, 100, 100));
+        assert_eq!((get("quiz-5").value, get("quiz-perfect-1").percent, get("quiz-perfect-10").value), (3, 100, 3));
+        assert!(get("app-hidden-2").name.is_some() && get("app-hidden-3").name.is_some() && get("app-hidden-1").name.is_none());
+        assert_eq!(get("collection-10").value, 6);
+        assert_eq!(get("app-hidden-1").tier, Tier::Secret);
+        let rank = crate::ranks::state(&db).unwrap();
+        assert_eq!(rank.rp, list.iter().filter(|a| a.unlocked_at.is_some()).map(|a| a.rp).sum::<i64>());
+        // Zweiter Abgleich und Neu-Berechnen ändern nichts an den Punkten
+        sync(&db).unwrap();
+        recompute(&db).unwrap();
+        assert_eq!(crate::ranks::state(&db).unwrap(), rank);
+    }
+
+    /// Eichung: Wie lange brauchen verschiedene Spieler bis zu welchem Rang? (Tabelle in docs/RANKS.md)
+    #[test]
+    fn ranks_take_the_time_they_should() {
+        use crate::ranks::{label, step_for, CORE, STEPS};
+        // Name, Spieltage je Woche, Minuten je Spieltag, Spiele gleichzeitig, neues Spiel alle x Tage, durchgespielt jedes n-te, Musik in Stunden
+        let types = [("Gelegentlich", 2, 90, 2, 45, 4, 0), ("Regelmäßig", 4, 120, 3, 30, 3, 0), ("Regelmäßig + Musik", 4, 120, 3, 30, 3, 2), ("Viel", 6, 210, 4, 18, 3, 0), ("Viel + Musik", 6, 210, 4, 18, 3, 3)];
+        let begin = t("2026-01-05T18:00:00Z");
+        let mut core = Vec::new();
+        for (name, days, mins, parallel, every, nth, music) in types {
+            let (mut plays, mut extra, mut listens) = (Vec::new(), Extra::default(), Vec::new());
+            let mut open = Vec::new();
+            for day in 0..365 * 6i64 {
+                if day % 7 >= 7 - days {
+                    let game = (day / every - (day / 7) % parallel).max(0);
+                    let hour = [0, 0, -3, 1, 0, 2, 0][(day % 7) as usize];
+                    plays.push(Play { active: Some(mins * 60), ..play(game, begin + Duration::days(day) + Duration::hours(hour), mins) });
+                    open.push(begin + Duration::days(day));
+                }
+                if day % every == 0 {
+                    let g = day / every;
+                    extra.library.push((g, begin + Duration::days(day), true));
+                    extra.genres.insert(g, vec![(g % 13) as usize]);
+                    if g % nth == 0 {
+                        extra.completed.push((g, begin + Duration::days(day + 2 * every)));
+                    }
+                }
+                for i in 0..music * 15 {
+                    let artist = (day / 20 + i % 7) % 400;
+                    listens.push(listen(&format!("S{}", (day / 5 + i) % 900), &format!("A{artist}"), &format!("L{artist}"), begin + Duration::days(day) + Duration::minutes(4 * i), 4));
+                }
+            }
+            let today = "2032-01-05".parse().unwrap();
+            let mut states = compute(&plays, &extra, &Utc, today);
+            states.extend(compute_music(&listens, &Utc, today));
+            for d in CATALOG.iter().filter(|d| d.category == C::AppDays) {
+                let mut s = states[0].clone();
+                (s.id, s.at) = (d.id, open.get(d.target as usize - 1).copied());
+                states.push(s);
+            }
+            let mut hits: Vec<_> = states.iter().filter_map(|s| s.at.map(|at| (at, s.id))).collect();
+            hits.sort();
+            for d in CATALOG.iter().filter(|d| d.category == C::Collection) {
+                hits.extend(hits.get(d.target as usize - 1).map(|h| (h.0, d.id)));
+            }
+            hits.sort();
+            let (mut rp, mut reached) = (0, vec![None; STEPS.len()]);
+            for (at, id) in &hits {
+                rp += CATALOG.iter().find(|d| d.id == *id).unwrap().rp();
+                (0..=step_for(rp)).for_each(|s| {
+                    reached[s].get_or_insert((*at - begin).num_days());
+                });
+            }
+            let line: Vec<String> = (0..STEPS.len()).step_by(3).map(|s| format!("{} {}", label(s), reached[s].map_or("—".into(), |d| format!("{d} T")))).collect();
+            println!("{name:<20} {rp:>5} RP  {}", line.join(" · "));
+            for m in [1, 3, 6, 12, 24, 36] {
+                let rp: i64 = hits.iter().filter(|h| h.0 <= begin + Duration::days(30 * m)).map(|h| CATALOG.iter().find(|d| d.id == h.1).unwrap().rp()).sum();
+                print!("  {m} Mon. {rp}");
+            }
+            println!();
+            core.push(reached[CORE]);
+        }
+        assert!(core.iter().flatten().all(|d| *d >= 365), "CORE braucht mehr als ein Jahr: {core:?}");
+        assert!(core[3].is_some_and(|d| d <= 365 * 4), "ohne Musik erreichbar: {core:?}");
     }
 
     fn listen(title: &str, artist: &str, album: &str, start: DateTime<Utc>, mins: i64) -> Listen {

@@ -9,6 +9,7 @@ use crate::db::games::{self, GameInput};
 use crate::db::sessions::{self, iso};
 use crate::db::{self, Database};
 use crate::error::{AppError, AppResult};
+use crate::ranks;
 use chrono::{DateTime, Datelike, Duration, Local, NaiveDate, TimeZone, Utc};
 use rusqlite::params;
 use serde::Serialize;
@@ -24,6 +25,9 @@ struct Scenario {
     expected: &'static [&'static str],
     build: fn(&Builder) -> AppResult<()>,
 }
+
+/// Ein Nutzer, der CORE wirklich erreicht hat – geprüft wird hier der Rang statt der einzelnen Erfolge
+const CORE_SCENARIO: &str = "core";
 
 const SCENARIOS: &[Scenario] = &[
     Scenario {
@@ -47,7 +51,7 @@ const SCENARIOS: &[Scenario] = &[
     Scenario {
         id: "games",
         title: "10 verschiedene Spiele je 30 Minuten",
-        expected: &["games-3", "games-10", "sessions-10"],
+        expected: &["games-3", "games-10", "sessions-10", "library-10"],
         build: |b| (0..10).try_for_each(|i| b.play(b.game(&format!("Testspiel {}", i + 1), "steam")?, 2 * i + 1, 18, 30, None)),
     },
     Scenario {
@@ -202,11 +206,13 @@ const SCENARIOS: &[Scenario] = &[
     },
     Scenario {
         id: "music-all",
-        title: "Musik: alles freischalten (24 Erfolge)",
+        title: "Musik: 260 Tage mit fast allem (37 Erfolge)",
         expected: &[
-            "music-total-50", "music-total-250", "music-total-1000", "music-total-2500", "artist-10", "artist-50", "artist-100", "artist-250", "album-5",
-            "album-25", "album-50", "song-50", "song-200", "song-500", "artists-50", "artists-250", "artists-500", "music-streak-7", "music-streak-30",
-            "music-streak-100", "music-gaming-25", "music-gaming-100", "music-hidden-1", "music-hidden-2",
+            "music-total-50", "music-total-250", "music-total-500", "music-total-1000", "music-total-2500", "music-days-30", "music-days-100",
+            "music-days-250", "artist-10", "artist-50", "artist-100", "artist-250", "music-months-3", "music-months-6", "album-5", "album-25",
+            "album-50", "album-100", "song-50", "song-200", "song-500", "artists-50", "artists-250", "artists-500", "songs-100", "songs-500",
+            "music-streak-7", "music-streak-30", "music-streak-100", "music-gaming-25", "music-gaming-100", "music-gaming-250",
+            "music-hidden-1", "music-hidden-2", "music-hidden-4", "collection-10", "collection-25",
         ],
         build: |b| {
             let g = b.game("Elden Ring", "steam")?;
@@ -229,12 +235,13 @@ const SCENARIOS: &[Scenario] = &[
     },
     Scenario {
         id: "all",
-        title: "Spiele: alles freischalten (30 Erfolge)",
+        title: "Spiele: 160 Tage mit fast allem (47 Erfolge)",
         expected: &[
-            "game-10", "game-50", "game-100", "game-250", "total-25", "total-100", "total-500", "total-1000", "games-3", "games-10",
-            "games-25", "sessions-10", "sessions-50", "sessions-250", "streak-3", "streak-7", "streak-14", "streak-30", "launchers-2",
-            "launchers-3", "launchers-5", "completed-1", "completed-5", "completed-10", "hidden-1", "hidden-2", "hidden-3", "hidden-4",
-            "hidden-5", "hidden-6",
+            "game-10", "game-50", "game-100", "game-250", "game-500", "total-25", "total-100", "total-250", "total-500", "total-1000",
+            "games-3", "games-10", "games-25", "fresh-3", "fresh-6", "sessions-10", "sessions-50", "sessions-250", "days-30", "days-100",
+            "streak-3", "streak-7", "streak-14", "streak-30", "streak-60", "weeks-4", "weeks-12", "weekend-5", "afterwork-10", "afterwork-50",
+            "library-10", "launchers-2", "launchers-3", "launchers-5", "completed-1", "completed-5", "completed-10", "hidden-1", "hidden-2",
+            "hidden-3", "hidden-4", "hidden-5", "hidden-6", "hidden-8", "hidden-11", "collection-10", "collection-25",
         ],
         build: |b| {
             let sources = ["steam", "epic", "gog", "ubisoft", "ea"];
@@ -258,7 +265,117 @@ const SCENARIOS: &[Scenario] = &[
             others.iter().take(10).try_for_each(|g| games::set_backlog(b.db, *g, Some("completed"), None))
         },
     },
+    Scenario {
+        id: "genres",
+        title: "Drei Genres: Rollenspiel, Rennspiel, Horror",
+        expected: &["games-3", "genres-3"],
+        build: |b| {
+            ["RPG", "Racing", "Horror"].iter().zip(0..).try_for_each(|(genre, i)| {
+                let input = GameInput { name: format!("Testspiel {genre}"), categories: vec![(*genre).into()], ..Default::default() };
+                b.play(games::create(b.db, input)?, 2 * i + 1, 18, 30, None)
+            })
+        },
+    },
+    Scenario {
+        id: "long",
+        title: "Einmal 3 Stunden am Stück aktiv gespielt",
+        expected: &["long-1"],
+        build: |b| b.play(b.game("Baldur's Gate 3", "steam")?, 1, 17, 200, Some(185)),
+    },
+    Scenario {
+        id: "perfect",
+        title: "Durchgespielt und als 100 % geschafft markiert",
+        expected: &["completed-1", "perfect-1"],
+        build: |b| {
+            let g = b.game("Hollow Knight", "steam")?;
+            b.play(g, 1, 18, 150, None)?;
+            games::set_backlog(b.db, g, Some("completed"), None)?;
+            games::set_perfect(b.db, g, true)
+        },
+    },
+    Scenario {
+        id: "perfect-unplayed",
+        title: "100 % markiert, aber nur 20 Minuten gespielt",
+        expected: &[],
+        build: |b| {
+            let g = b.game("Hollow Knight", "steam")?;
+            b.play(g, 1, 18, 20, None)?;
+            games::set_backlog(b.db, g, Some("completed"), None)?;
+            games::set_perfect(b.db, g, true)
+        },
+    },
+    Scenario {
+        id: "library-manual",
+        title: "40 Spiele von Hand hinzugefügt, keins gespielt",
+        expected: &[],
+        build: |b| (0..40).try_for_each(|i| games::create(b.db, GameInput { name: format!("Eintrag {i}"), ..Default::default() }).map(|_| ())),
+    },
+    Scenario {
+        id: "halloween",
+        title: "Versteckt: am 31.10. gespielt",
+        expected: &["hidden-7"],
+        build: |b| b.play_at(b.game("Phasmophobia", "steam")?, b.on(10, 31, 20), 45, None),
+    },
+    Scenario {
+        id: CORE_SCENARIO,
+        title: "Rang CORE über die echte Berechnung (rund drei Jahre Spielzeit und Musik)",
+        expected: &[],
+        build: build_core,
+    },
 ];
+
+/// Drei Jahre im Zeitraffer: viele Spiele, feste Gewohnheiten, Musik und DARKCORE-Nutzung.
+fn build_core(b: &Builder) -> AppResult<()> {
+    const DAYS: i64 = 1100;
+    const NAMES: [&str; 12] = [
+        "Elden Ring", "Baldur's Gate 3", "Hades II", "The Witcher 3", "Cyberpunk 2077", "Stardew Valley", "Forza Horizon 5", "Resident Evil 4", "Civilization VI",
+        "Portal 2", "Rocket League", "Minecraft",
+    ];
+    const GENRES: [&str; 16] = [
+        "RPG", "Strategie", "Roguelike", "Souls-like", "Action", "Simulation", "Racing", "Horror", "Aufbau", "Puzzle", "Sport", "Sandbox", "Shooter", "Survival",
+        "Adventure", "MMO",
+    ];
+    let sources = ["steam", "epic", "gog", "ubisoft", "ea", "riot"];
+    let list = (0..56usize)
+        .map(|i| {
+            let name = NAMES.get(i).map_or_else(|| format!("Spiel {}", i + 1), |n| (*n).to_string());
+            let id = games::create(b.db, GameInput { name, categories: vec![GENRES[i % GENRES.len()].into()], ..Default::default() })?;
+            games::set_origin(b.db, id, sources[i % sources.len()], &format!("demo-{id}"))?;
+            Ok(id)
+        })
+        .collect::<AppResult<Vec<_>>>()?;
+    b.bulk(|b| {
+        for d in (1..=DAYS).rev() {
+            let day = DAYS - d;
+            // Lieblingsspiel und dazu ein wechselndes, abends; alle paar Tage auch nachts oder früh
+            b.play(list[0], d, 18, 150, Some(140))?;
+            let other = list[1 + (day / 14) as usize % (list.len() - 1)];
+            b.play(other, d, [21, 14, 20, 21, 11, 21, 16][(day % 7) as usize], if day % 7 == 4 { 200 } else { 100 }, Some(if day % 7 == 4 { 190 } else { 95 }))?;
+            if day % 45 < 24 {
+                b.play(list[(day % 12) as usize], d, day % 24, 20, Some(20))?;
+            }
+            for i in 0..6 {
+                let artist = (day / 6 + i * i) % 260;
+                b.listen(&format!("Song {}", (day / 3 + i) % 700), &format!("Künstler {artist}"), &format!("Album {artist}"), d, 18 * 60 + 25 * i, 25, Some(list[0]))?;
+            }
+            for (i, area) in achievements::AREAS.iter().enumerate() {
+                if day % 60 == 0 || i < 1 + (day % 4) as usize {
+                    let at = b.at(d, 17);
+                    let local = b.today - Duration::days(d);
+                    b.db.with(|c| c.execute("INSERT OR IGNORE INTO app_use (day, area, first_at) VALUES (?1, ?2, ?3)", params![local.to_string(), area, iso(at)]))?;
+                }
+            }
+        }
+        Ok(())
+    })?;
+    for (i, g) in list.iter().skip(1).take(26).enumerate() {
+        games::set_backlog(b.db, *g, Some("completed"), None)?;
+        if i < 10 {
+            games::set_perfect(b.db, *g, true)?;
+        }
+    }
+    Ok(())
+}
 
 struct Builder<'a> {
     db: &'a Database,
@@ -323,7 +440,8 @@ impl Builder<'_> {
 }
 
 fn clear(db: &Database) -> AppResult<()> {
-    db.with(|c| c.execute_batch("DELETE FROM play_sessions; DELETE FROM music_plays; DELETE FROM ach_unlocks; DELETE FROM games;"))?;
+    db.with(|c| c.execute_batch("DELETE FROM play_sessions; DELETE FROM music_plays; DELETE FROM ach_unlocks; DELETE FROM games;
+             DELETE FROM rank_awards; DELETE FROM rank_steps; DELETE FROM app_use; DELETE FROM quiz_runs;"))?;
     db::settings::set(db, "achievements.showcase", "[]")
 }
 
@@ -331,8 +449,7 @@ fn clear(db: &Database) -> AppResult<()> {
 fn apply(db: &Database, s: &Scenario, today: NaiveDate) -> AppResult<Vec<&'static str>> {
     clear(db)?;
     (s.build)(&Builder { db, today })?;
-    achievements::sync(db)?;
-    Ok(achievements::list(db)?.into_iter().filter(|a| a.unlocked_at.is_some()).map(|a| a.id).collect())
+    Ok(achievements::sync_and_list(db)?.into_iter().filter(|a| a.unlocked_at.is_some()).map(|a| a.id).collect())
 }
 
 #[derive(Debug, Serialize)]
@@ -355,6 +472,17 @@ fn check_all() -> AppResult<Vec<CheckResult>> {
         .iter()
         .map(|s| {
             let got = apply(&db, s, today)?;
+            if s.id == CORE_SCENARIO {
+                let rank = ranks::state(&db)?;
+                let label = ranks::label(rank.step as usize);
+                return Ok(CheckResult {
+                    id: s.id,
+                    title: s.title,
+                    ok: rank.step as usize == ranks::CORE,
+                    expected: vec![ranks::NAMES[8]],
+                    unlocked: vec![ranks::NAMES.iter().find(|n| label.starts_with(**n)).copied().unwrap_or("")],
+                });
+            }
             let (mut a, mut e) = (got.clone(), s.expected.to_vec());
             a.sort_unstable();
             e.sort_unstable();
@@ -395,7 +523,7 @@ pub async fn demo_run(app: AppHandle, db: State<'_, Database>, id: String) -> Ap
 pub async fn demo_game_ended(app: AppHandle, db: State<'_, Database>) -> AppResult<()> {
     demo_only(&app)?;
     let unlocked = achievements::take_unnotified(&db)?;
-    crate::tracker::notify_ended(&app, vec![("Elden Ring".into(), 95 * 60)], unlocked, false);
+    crate::tracker::notify_ended(&app, vec![("Elden Ring".into(), 95 * 60)], unlocked, ranks::take_unnotified(&db)?, false);
     Ok(())
 }
 
@@ -411,10 +539,36 @@ pub async fn demo_restore(app: AppHandle, db: State<'_, Database>) -> AppResult<
 mod tests {
     use super::*;
 
+    /// Echte Berechnung als JSON für die Vorschau im Browser (`?mock`), einmal die Demo und einmal CORE:
+    /// `DARKCORE_RANK_FIXTURE=<Datei> cargo test --lib live_rank_fixture -- --ignored`
+    #[test]
+    #[ignore = "schreibt eine Datei"]
+    fn live_rank_fixture() {
+        use serde_json::json;
+        let today = Local::now().date_naive();
+        let snap = |db: &Database| {
+            json!({
+                "achievements": achievements::list(db).unwrap(),
+                "rank": ranks::state(db).unwrap(),
+                "core": ranks::core_dna(db, Local::now()).unwrap(),
+                "games": games::list(db).unwrap(),
+            })
+        };
+        let db = Database::open_in_memory().unwrap();
+        crate::demo::seed(&db, Utc::now()).unwrap();
+        achievements::sync(&db).unwrap();
+        let demo = snap(&db);
+        apply(&db, SCENARIOS.iter().find(|s| s.id == CORE_SCENARIO).unwrap(), today).unwrap();
+        let out = json!({ "demo": demo, "core": snap(&db) });
+        std::fs::write(std::env::var("DARKCORE_RANK_FIXTURE").unwrap(), out.to_string()).unwrap();
+    }
+
     #[test]
     fn every_scenario_unlocks_exactly_what_it_promises() {
-        for r in check_all().unwrap() {
-            assert!(r.ok, "{}: erwartet {:?}, bekommen {:?}", r.id, r.expected, r.unlocked);
+        let bad: Vec<_> = check_all().unwrap().into_iter().filter(|r| !r.ok).collect();
+        for r in &bad {
+            println!("{}: erwartet {:?}, bekommen {:?}", r.id, r.expected, r.unlocked);
         }
+        assert!(bad.is_empty());
     }
 }

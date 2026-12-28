@@ -1087,3 +1087,29 @@
 .dc-partner__list small {
   color: var(--dc-text-muted);
 }
+
+.dc-perfect {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--dc-space-2);
+  padding: 6px 12px;
+  border: 1px solid var(--dc-border-strong);
+  border-radius: var(--dc-radius-md);
+  background: transparent;
+  color: var(--dc-text-secondary);
+  font: inherit;
+  font-size: var(--dc-text-sm);
+  cursor: pointer;
+}
+.dc-perfect svg {
+  width: 15px;
+  height: 15px;
+}
+.dc-perfect:hover {
+  color: var(--dc-text-primary);
+}
+.dc-perfect.is-on {
+  border-color: #8fd8ff;
+  color: #c4ecff;
+}

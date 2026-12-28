@@ -2,6 +2,24 @@
   "_hinweis": "Änderungen je Version für die Website (Changelog-Seite und „Neu in dieser Version“). Neueste zuerst. Bei jedem Release ergänzen.",
   "versions": [
     {
+      "version": "1.20.0",
+      "date": "2026-12-28",
+      "de": [
+        "Neu: Rangsystem von IRON bis CORE. Jeder Erfolg bringt Rangpunkte, deine bisherigen zählen sofort mit",
+        "Neu: 97 weitere Erfolge für Spiele, Musik und DARKCORE, dazu neue Geheimnisse",
+        "Neu: Seltenheiten Bronze, Silber, Gold, Diamant und Geheim",
+        "Wer CORE erreicht, weckt seinen eigenen Kern, gebaut aus der eigenen Spielgeschichte",
+        "Erfolge lassen sich suchen und filtern, durchgespielte Spiele als 100 % geschafft markieren"
+      ],
+      "en": [
+        "New: ranks from IRON to CORE. Every achievement earns rank points, and the ones you already have count right away",
+        "New: 97 more achievements for games, music and DARKCORE, plus new secrets",
+        "New: rarities Bronze, Silver, Gold, Diamond and Secret",
+        "Reach CORE to awaken your own core, built from your gaming history",
+        "Search and filter achievements, and mark completed games as 100% done"
+      ]
+    },
+    {
       "version": "1.19.0",
       "date": "2026-12-25",
       "de": [
