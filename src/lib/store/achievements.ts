@@ -1,6 +1,6 @@
 // Erfolge (Achievements): Das Backend berechnet sie aus den Spielsitzungen, hier liegt der aktuelle Stand.
 // Neu geladen wird, wenn sich Spielzeiten oder der Backlog ändern oder das Backend neue Erfolge meldet.
-import { listen } from "@tauri-apps/api/event";
+import { emit, listen } from "@tauri-apps/api/event";
 import { create } from "zustand";
 import { api, isTauri } from "../api";
 import type { Achievement } from "../types";
@@ -20,6 +20,7 @@ interface AchievementsState {
 }
 
 let listening = false;
+const done = (list: Achievement[]) => list.filter((a) => a.unlockedAt).length;
 
 export const useAchievements = create<AchievementsState>((set, get) => ({
   list: null,
@@ -44,7 +45,11 @@ export const useAchievements = create<AchievementsState>((set, get) => ({
   load: async () => {
     if (!isTauri()) return;
     try {
-      set({ list: await api.listAchievements() });
+      const list = await api.listAchievements();
+      const known = get().list;
+      set({ list });
+      // Dem Mini-Modus Bescheid geben: Hier Freigeschaltetes meldet der Tracker nicht noch einmal
+      if (known && done(known) !== done(list)) void emit("achievements://listed");
     } catch {
       /* beim nächsten Anlass erneut */
     }
@@ -55,7 +60,10 @@ export const useAchievements = create<AchievementsState>((set, get) => ({
     if (isTauri()) void api.markAchievementsSeen(ids).catch(() => undefined);
   },
 
-  recompute: async () => set({ list: await api.recomputeAchievements() }),
+  recompute: async () => {
+    set({ list: await api.recomputeAchievements() });
+    void emit("achievements://listed");
+  },
 }));
 
 /** Nächster noch offener Serien-Erfolg (`value` ist dort die aktuelle Serie nach den Regeln der Erfolge). */

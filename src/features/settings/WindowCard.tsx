@@ -1,6 +1,6 @@
 // Hintergrund & Mini-Modus: Verhalten beim Schließen, Inhalt und Aussehen des Mini-Fensters.
 import { useEffect } from "react";
-import { ArrowDown, ArrowUp, Brush, PanelTopOpen, PictureInPicture2, Play, Workflow } from "lucide-react";
+import { ArrowDown, ArrowUp, Award, Brush, PanelTopOpen, PictureInPicture2, Play, Workflow } from "lucide-react";
 import { Button, Card, Toggle } from "../../components/ui";
 import { isTauri } from "../../lib/api";
 import { t } from "../../lib/i18n";
@@ -9,6 +9,7 @@ import { useCommand } from "../../lib/store/command";
 import { useGames } from "../../lib/store/games";
 import { useMini } from "../../lib/store/mini";
 import { useSetting, useSettings } from "../../lib/store/settings";
+import { MAX_PINS, parsePins, PIN_SETTING } from "../achievements/achievements";
 import {
   MAX_MINI_ACTIONS,
   MAX_MINI_GAMES,
@@ -21,6 +22,7 @@ import {
   parseIdList,
   parseMiniItems,
   parseMiniLook,
+  parseMiniShowcase,
   toggleMiniItem,
   type MiniGroup,
   type MiniItemId,
@@ -112,6 +114,27 @@ export function WindowCard({ className }: { className?: string }) {
         ))}
       </div>
 
+      {items.includes("showcase") && (
+        <div className="dc-minipick">
+          <span className="dc-minisel__title">
+            <Award /> {t("Erfolgs-Vitrine")}
+          </span>
+          <Choice
+            label={t("Zeigt")}
+            value={parseMiniShowcase(values[MINI_KEYS.showcase])}
+            options={[
+              ["pins", t("Favoriten-Erfolge")],
+              ["rank", t("Aktueller Rang")],
+            ]}
+            onChange={(v) => void set(MINI_KEYS.showcase, v)}
+          />
+          {parseMiniShowcase(values[MINI_KEYS.showcase]) === "pins" && (
+            <p className="dc-text-secondary dc-settings__note">
+              {t("{n} von höchstens {max} angepinnt. Anpinnen kannst du auf der Seite „Erfolge“.", { n: parsePins(values[PIN_SETTING]).length, max: MAX_PINS })}
+            </p>
+          )}
+        </div>
+      )}
       {items.includes("launch") && <LaunchPicker />}
       {items.includes("command") && isModuleEnabled(values, "command") && <CommandPicker />}
 

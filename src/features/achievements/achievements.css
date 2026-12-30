@@ -445,3 +445,41 @@
   border-color: #a06bff;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55), 0 0 34px rgba(160, 107, 255, 0.35);
 }
+
+/* Anpinnen für den Mini-Modus */
+.dc-ach__cell {
+  position: relative;
+  display: grid;
+}
+.dc-ach__pin {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--dc-radius-sm);
+  background: transparent;
+  color: var(--dc-text-muted);
+  cursor: pointer;
+  opacity: 0;
+}
+.dc-ach__cell:hover .dc-ach__pin,
+.dc-ach__pin:focus-visible,
+.dc-ach__pin.is-on {
+  opacity: 1;
+}
+.dc-ach__pin:hover {
+  background: var(--dc-bg-elevated);
+  color: var(--dc-text-primary);
+}
+.dc-ach__pin.is-on {
+  color: var(--dc-accent);
+}
+.dc-ach__pin svg {
+  width: 15px;
+  height: 15px;
+}

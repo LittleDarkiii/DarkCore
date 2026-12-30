@@ -360,3 +360,40 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Erfolgs-Vitrine */
+.dc-mini__hint {
+  margin: 0;
+  font-size: 0.9em;
+  color: var(--dc-text-muted);
+}
+.dc-mini__trophy {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--dc-space-2);
+}
+.dc-mini__trophyname {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dc-mini__trophy.is-met .dc-mini__meter span {
+  background: var(--dc-success);
+}
+.dc-mini__ranktext {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.dc-mini__ranktext b {
+  font-family: var(--dc-font-display);
+}
+.dc-mini__ranktext small {
+  font-size: 0.85em;
+  color: var(--dc-text-muted);
+}
+.dc-mini__trophy + .dc-mini__trophy {
+  margin-top: 3px;
+}

@@ -4,22 +4,29 @@ import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialo
 import { Check, Copy, Download, Layers, ListChecks, Pencil, Play, Plus, Save, Search, Trash2, Upload } from "lucide-react";
 import { Button, ConfirmDialog, EmptyState, Field, Modal } from "../../components/ui";
 import { api } from "../../lib/api";
-import { formatRelative } from "../../lib/format";
-import type { ModProfile, ModProfileAction, ModsView } from "../../lib/types";
+import { formatBytes, formatRelative } from "../../lib/format";
+import type { ModProfile, ModProfileAction, ModProfileImport, ModProfileItem, ModsView } from "../../lib/types";
 import { t, tp } from "../../lib/i18n";
 import type { Run } from "./GameMods";
-import { nameOf } from "./list";
+import { ImportDialog, MissingDialog } from "./ImportDialog";
+import { nameOf, switched } from "./list";
+import type { Work } from "./Sources";
 
-export function Profiles({ view, locked, run }: { view: ModsView; locked: boolean; run: Run }) {
+export function Profiles({ view, locked, run, work, onFind }: { view: ModsView; locked: boolean; run: Run; work: Work; onFind: (term: string) => void }) {
   const { target: x, mods, profiles } = view;
   const [naming, setNaming] = useState<{ id: number | null; name: string } | null>(null);
   const [deleting, setDeleting] = useState<ModProfile | null>(null);
   const [switching, setSwitching] = useState<ModProfile | null>(null);
+  const [importing, setImporting] = useState<{ path: string; data: ModProfileImport } | null>(null);
+  const [missing, setMissing] = useState<{ name: string; items: ModProfileItem[] } | null>(null);
+  const [securing, setSecuring] = useState<ModProfile | null>(null);
   const [editing, setEditing] = useState<ModProfile | null>(null);
   const act = (action: ModProfileAction, done?: string) => run(() => api.modsProfile(x.key, action), done);
   const active = profiles.find((p) => p.active);
 
   const activate = async (p: ModProfile, unsaved: "ask" | "save" | "discard") => {
+    // Dialog gleich schließen, damit der Fortschritt der Sicherung zu sehen ist
+    setSecuring(null);
     if (await act({ type: "activate", id: p.id, unsaved }, t("Profil „{name}“ ist aktiv", { name: p.name }))) setSwitching(null);
   };
 
@@ -29,8 +36,31 @@ export function Profiles({ view, locked, run }: { view: ModsView; locked: boolea
   }
   async function importFrom() {
     const path = await openDialog({ title: t("Profil importieren"), multiple: false, filters: [{ name: "JSON", extensions: ["json"] }] });
-    if (typeof path === "string") await act({ type: "import", path }, t("Profil importiert"));
+    if (typeof path !== "string") return;
+    const data = await work(() => api.modsProfileInspect(x.key, path));
+    if (data) setImporting({ path, data });
   }
+  async function confirmImport(name: string) {
+    const { path, data } = importing!;
+    if (!(await act({ type: "import", path, name, digest: data.digest }, t("Profil importiert")))) return;
+    setImporting(null);
+    const gone = data.entries.filter((e) => e.status === "missing");
+    if (gone.length) setMissing({ name, items: gone });
+  }
+  const start = (p: ModProfile) => {
+    if (active?.changed && active.id !== p.id) setSwitching(p);
+    else if (p.imported && switched(mods, p).length) setSecuring(p);
+    else void activate(p, "discard");
+  };
+  /** Hinweis auf die Sicherung vor dem ersten Aktivieren eines importierten Profils */
+  const backupNote = (p: ModProfile) => {
+    const list = switched(mods, p);
+    return p.imported && list.length > 0 ? (
+      <p className="dc-modnote" style={{ marginTop: "var(--dc-space-4)" }}>
+        {tp(list.length, "Vorher sichert DARKCORE die {n} Mod, die sich dabei ändert ({size}). Unter „Backups“ holst du den jetzigen Stand zurück.", "Vorher sichert DARKCORE die {n} Mods, die sich dabei ändern ({size}). Unter „Backups“ holst du den jetzigen Stand zurück.", { size: formatBytes(list.reduce((n, m) => n + m.size, 0)) })}
+      </p>
+    ) : null;
+  };
 
   if (!x.canToggle) return <EmptyState icon={<Layers />} title={t("Hier nicht möglich")} text={t("Profile brauchen Mods, die sich einzeln ausschalten lassen. Das geht bei diesem Spiel nicht.")} />;
 
@@ -39,7 +69,7 @@ export function Profiles({ view, locked, run }: { view: ModsView; locked: boolea
       <Button icon={<Plus />} onClick={() => setNaming({ id: null, name: "" })}>
         {t("Neues Profil")}
       </Button>
-      <Button variant="secondary" icon={<Upload />} onClick={() => void importFrom()}>
+      <Button variant="secondary" icon={<Upload />} disabled={locked && !view.running} onClick={() => void importFrom()}>
         {t("Importieren")}
       </Button>
     </div>
@@ -58,13 +88,17 @@ export function Profiles({ view, locked, run }: { view: ModsView; locked: boolea
                 <div className="dc-profiles__main">
                   <b>
                     {p.name} {p.active && <span className="dc-chip">{t("Aktiv")}</span>}
+                    {p.imported && <span className="dc-chip">{t("Importiert")}</span>}
                   </b>
                   <span>
                     {tp(p.items.length, "{n} Mod", "{n} Mods")} · {t("geändert {when}", { when: formatRelative(p.updatedAt) })}
                   </span>
                   {p.missing.length > 0 && (
-                    <span className="dc-warn-text" title={p.missing.map((m) => m.name || m.file).join("\n")}>
-                      {tp(p.missing.length, "{n} Mod des Profils ist nicht installiert", "{n} Mods des Profils sind nicht installiert")}
+                    <span className="dc-warn-text">
+                      {tp(p.missing.length, "{n} Mod des Profils ist nicht installiert", "{n} Mods des Profils sind nicht installiert")}{" "}
+                      <button className="dc-linkbtn" onClick={() => setMissing({ name: p.name, items: p.missing })}>
+                        {t("Anzeigen")}
+                      </button>
                     </span>
                   )}
                   {p.changed && (
@@ -78,7 +112,7 @@ export function Profiles({ view, locked, run }: { view: ModsView; locked: boolea
                 </div>
                 <div className="dc-row-gap">
                   {(!p.active || p.changed) && (
-                    <Button size="sm" icon={p.active ? <Check /> : <Play />} disabled={locked} onClick={() => (active?.changed && active.id !== p.id ? setSwitching(p) : void activate(p, "discard"))}>
+                    <Button size="sm" icon={p.active ? <Check /> : <Play />} disabled={locked} onClick={() => start(p)}>
                       {p.active ? t("Wiederherstellen") : t("Aktivieren")}
                     </Button>
                   )}
@@ -145,7 +179,31 @@ export function Profiles({ view, locked, run }: { view: ModsView; locked: boolea
         }
       >
         <p className="dc-text-secondary">{t("Du hast Mods ein- oder ausgeschaltet, seit „{name}“ zuletzt gespeichert wurde. Sollen diese Änderungen im Profil bleiben?", { name: active?.name ?? "" })}</p>
+        {switching && backupNote(switching)}
       </Modal>
+
+      <Modal
+        open={securing != null}
+        title={t("„{name}“ aktivieren?", { name: securing?.name ?? "" })}
+        onClose={() => setSecuring(null)}
+        width={520}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setSecuring(null)}>
+              {t("Abbrechen")}
+            </Button>
+            <Button disabled={locked} onClick={() => void activate(securing!, "discard")}>
+              {t("Sichern und aktivieren")}
+            </Button>
+          </>
+        }
+      >
+        <p className="dc-text-secondary">{t("Dieses Profil stammt aus einer Datei. Es schaltet genau seine Mods ein und alle anderen aus. Gelöscht wird nichts.")}</p>
+        {securing && backupNote(securing)}
+      </Modal>
+
+      {importing && <ImportDialog data={importing.data} profiles={profiles} target={x} busy={locked && !view.running} onClose={() => setImporting(null)} onImport={(name) => void confirmImport(name)} />}
+      {missing && <MissingDialog name={missing.name} items={missing.items} target={x} onClose={() => setMissing(null)} onFind={onFind} />}
 
       {editing && <Assign profile={editing} mods={mods} onClose={() => setEditing(null)} onSave={(files) => act({ type: "setFiles", id: editing.id, files }, t("Profil gespeichert")).then((ok) => void (ok && setEditing(null)))} />}
 

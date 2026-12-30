@@ -380,13 +380,14 @@ pub enum ProfileAction {
     SaveActive,
     Activate { id: i64, unsaved: Unsaved },
     Export { id: i64, path: String },
-    Import { path: String },
+    /// `digest` aus der Vorschau (`mods_profile_inspect`)
+    Import { path: String, name: String, digest: String },
 }
 
 #[tauri::command]
 pub async fn mods_profile(app: AppHandle, key: String, action: ProfileAction) -> AppResult<View> {
     use ProfileAction as A;
-    let act = move |db: &Database, t: &Target| -> AppResult<()> {
+    let act = move |app: &AppHandle, db: &Database, t: &Target| -> AppResult<()> {
         match action {
             A::Create { name } => profiles::create(db, t, &name).map(|_| ()),
             A::Rename { id, name } => profiles::rename(db, t, id, &name),
@@ -396,10 +397,11 @@ pub async fn mods_profile(app: AppHandle, key: String, action: ProfileAction) ->
             A::SaveActive => profiles::save_active(db, t),
             A::Activate { id, unsaved } => {
                 mods::ensure_idle(t)?;
-                profiles::activate(db, t, id, unsaved)
+                let root = backup::root(db, &app.state::<AppPaths>());
+                profiles::activate(db, t, id, unsaved, &|items, label| backup::create(&root, t, items, label, "auto", &progress(app)).map(|_| ()))
             }
             A::Export { id, path } => profiles::export(db, t, id, Path::new(&path)),
-            A::Import { path } => profiles::import(db, t, Path::new(&path)).map(|_| ()),
+            A::Import { path, name, digest } => profiles::import(db, t, Path::new(&path), &name, &digest).map(|_| ()),
         }
     };
     blocking(move || {
@@ -407,12 +409,18 @@ pub async fn mods_profile(app: AppHandle, key: String, action: ProfileAction) ->
         {
             let state = app.state::<ModState>();
             let _busy = state.busy.lock().unwrap_or_else(|e| e.into_inner());
-            act(&app.state::<Database>(), &t)?;
+            act(&app, &app.state::<Database>(), &t)?;
         }
         let _ = app.emit(EVENT_CHANGED, ());
         view(&app, t)
     })
     .await
+}
+
+/// Profil-Datei ansehen: Was ist da, was fehlt? Verändert nichts.
+#[tauri::command]
+pub async fn mods_profile_inspect(app: AppHandle, key: String, path: String) -> AppResult<profiles::Import> {
+    blocking(move || profiles::inspect(&app.state::<Database>(), &target(&app, &key)?, Path::new(&path))).await
 }
 
 // ── Backups ──────────────────────────────────────────────────

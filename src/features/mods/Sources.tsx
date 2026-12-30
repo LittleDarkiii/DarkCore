@@ -10,7 +10,7 @@ import { LOCALE, t, tp } from "../../lib/i18n";
 import { SiteLinks } from "./GameMods";
 import { loaderName, usesModrinth } from "./list";
 
-type Work = <T>(job: () => Promise<T>) => Promise<T | null>;
+export type Work = <T>(job: () => Promise<T>) => Promise<T | null>;
 interface Props {
   target: ModTarget;
   locked: boolean;
@@ -119,8 +119,8 @@ export function Updates({ target: x, locked, work, onPreview }: Props) {
   );
 }
 
-export function FindMods({ target: x, mods, locked, work, onPreview }: Props & { mods: ModItem[] }) {
-  const [term, setTerm] = useState("");
+export function FindMods({ target: x, mods, locked, work, onPreview, start = "" }: Props & { mods: ModItem[]; start?: string }) {
+  const [term, setTerm] = useState(start);
   const [hits, setHits] = useState<ModHit[] | null>(null);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);

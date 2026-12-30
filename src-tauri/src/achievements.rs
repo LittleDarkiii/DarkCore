@@ -1398,6 +1398,22 @@ pub fn list(db: &Database) -> AppResult<Vec<Achievement>> {
     list_of(db, load(db, true)?)
 }
 
+/// Nur diese Erfolge, für den Mini-Modus. Liest nur: Schaltete er selbst frei, bliebe die Mitteilung des Trackers aus.
+/// Sind alle schon erreicht, muss nichts berechnet werden.
+pub fn pinned(db: &Database, ids: &[String]) -> AppResult<Vec<Achievement>> {
+    let done = unlocks(db)?;
+    let wanted: Vec<&Def> = CATALOG.iter().filter(|d| ids.iter().any(|i| i == d.id)).collect();
+    let states = if wanted.iter().all(|d| done.contains_key(d.id)) {
+        wanted.iter().map(|d| State { id: d.id, value: d.target, days: d.days, game: None, at: None, subject: None, art: None }).collect()
+    } else {
+        load(db, true)?
+    };
+    let mut list = list_of(db, states)?;
+    list.retain(|a| a.name.is_some() && ids.iter().any(|i| i == a.id));
+    list.sort_by_key(|a| ids.iter().position(|i| i == a.id));
+    Ok(list)
+}
+
 /// Neu Erreichtes speichern und alles anzeigen, mit nur einer Berechnung
 pub fn sync_and_list(db: &Database) -> AppResult<Vec<Achievement>> {
     let states = {
@@ -1871,5 +1887,29 @@ mod tests {
         for a in list(&db).unwrap().iter().filter(|a| a.category == C::Hidden) {
             assert!(a.name.is_none() && a.description.is_none() && a.target == 0);
         }
+    }
+
+    #[test]
+    fn the_mini_mode_only_reads() {
+        let db = Database::open_in_memory().unwrap();
+        crate::demo::seed(&db, Utc::now()).unwrap();
+        let ids = |l: &[&str]| l.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let pins = ids(&["total-250", "gibt-es-nicht", "total-25", "hidden-1"]);
+        let shown = pinned(&db, &pins).unwrap();
+        assert!(shown.iter().all(|a| a.unlocked_at.is_none()), "noch nichts freigeschaltet");
+        assert!(!sync(&db).unwrap().is_empty(), "der Tracker meldet die Erfolge danach noch als neu");
+        // Nach dem Freischalten: Reihenfolge der Auswahl, gleiche Werte wie auf der Erfolge-Seite, Geheimes bleibt geheim
+        let all = list(&db).unwrap();
+        let shown = pinned(&db, &pins).unwrap();
+        assert_eq!(shown[..2].iter().map(|a| a.id).collect::<Vec<_>>(), ["total-250", "total-25"]);
+        for a in &shown {
+            let same = all.iter().find(|b| b.id == a.id).unwrap();
+            assert!(a.name.is_some());
+            assert_eq!((a.percent, a.name, &a.unlocked_at), (same.percent, same.name, &same.unlocked_at));
+        }
+        // Lauter erreichte: ohne Berechnung, trotzdem 100 %
+        let quick = pinned(&db, &ids(&["total-25"])).unwrap();
+        assert_eq!((quick.len(), quick[0].percent), (1, 100));
+        assert!(pinned(&db, &[]).unwrap().is_empty());
     }
 }

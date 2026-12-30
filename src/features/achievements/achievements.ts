@@ -207,3 +207,26 @@ export function showcase(list: Achievement[], raw: string | undefined): Achievem
   const chosen = parseShowcase(raw).flatMap((id) => list.find((a) => a.id === id && a.unlockedAt) ?? []);
   return chosen.length ? chosen : unlockedByDate(list).slice(0, MAX_SHOWCASE);
 }
+
+// ── Favoriten für den Mini-Modus ─────────────────────────────
+// Eigene Auswahl neben der fürs Dashboard: höchstens drei, dafür auch noch offene Erfolge.
+
+export const PIN_SETTING = "achievements.pinned";
+export const MAX_PINS = 3;
+
+export function parsePins(raw: string | undefined): string[] {
+  try {
+    const v: unknown = JSON.parse(raw || "[]");
+    return Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === "string"))].slice(0, MAX_PINS) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** An- oder abpinnen. `null` = schon drei sichtbare. Was gerade ausgeblendet ist (Modul aus), macht notfalls Platz. */
+export function togglePin(pins: string[], id: string, visible: string[]): string[] | null {
+  if (pins.includes(id)) return pins.filter((p) => p !== id);
+  if (pins.length < MAX_PINS) return [...pins, id];
+  const hidden = pins.find((p) => !visible.includes(p));
+  return hidden ? [...pins.filter((p) => p !== hidden), id] : null;
+}

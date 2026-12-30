@@ -34,6 +34,12 @@ pub async fn list_achievements(db: State<'_, Database>) -> AppResult<Vec<Achieve
     achievements::sync_and_list(&db)
 }
 
+/// Angepinnte Erfolge für den Mini-Modus. Schaltet nichts frei und löst keine Mitteilung aus.
+#[tauri::command]
+pub async fn pinned_achievements(db: State<'_, Database>, ids: Vec<String>) -> AppResult<Vec<Achievement>> {
+    achievements::pinned(&db, &ids)
+}
+
 /// Die Animation für diese Erfolge wurde gezeigt.
 #[tauri::command]
 pub fn mark_achievements_seen(db: State<'_, Database>, ids: Vec<String>) -> AppResult<()> {

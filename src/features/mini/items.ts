@@ -12,6 +12,7 @@ export const MINI_KEYS = {
   header: "mini.header",
   commandActions: "mini.commandActions",
   launchGames: "mini.launchGames",
+  showcase: "mini.showcase",
 } as const;
 
 export type MiniItemId =
@@ -19,6 +20,7 @@ export type MiniItemId =
   | "session"
   | "today"
   | "goals"
+  | "showcase"
   | "music"
   | "timer"
   | "launch"
@@ -39,6 +41,7 @@ export const MINI_ITEMS: { id: MiniItemId; label: string; group: MiniGroup; modu
   { id: "session", label: t("Spielzeit der Sitzung"), group: "time" },
   { id: "today", label: t("Spielzeit heute"), group: "time" },
   { id: "goals", label: t("Ziele & Serien"), group: "time" },
+  { id: "showcase", label: t("Erfolgs-Vitrine"), group: "time" },
   { id: "timer", label: t("Gaming-Timer"), group: "time" },
   { id: "music", label: t("Musik"), group: "media", module: "music" },
   { id: "launch", label: t("Schnellstart (Spiele)"), group: "media" },
@@ -135,6 +138,10 @@ export function parseIdList(raw: string | undefined, max: number): number[] | nu
     return null;
   }
 }
+
+/** Erfolgs-Vitrine: angepinnte Erfolge oder der Rang */
+export type MiniShowcase = "pins" | "rank";
+export const parseMiniShowcase = (raw: string | undefined): MiniShowcase => (raw === "rank" ? "rank" : "pins");
 
 export const MAX_MINI_ACTIONS = 4;
 export const MAX_MINI_GAMES = 3;

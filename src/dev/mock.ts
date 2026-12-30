@@ -1,7 +1,7 @@
 // Nur beim Entwickeln: ganze Oberfläche im Browser mit Beispieldaten („?mock“, fällt im fertigen Build weg).
 // Die Daten schreibt der Test `live_fixture` nach src/dev/fixture.json (nicht im Repository).
 import { mockConvertFileSrc, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
-import type { CatalogChange, CatalogEntry, ModProfileAction, ModsView, StoreGame } from "../lib/types";
+import type { CatalogChange, CatalogEntry, ModProfileAction, ModProfileImport, ModsView, StoreGame } from "../lib/types";
 
 export async function startMock() {
   const f = await (await fetch("/src/dev/fixture.json")).json();
@@ -31,13 +31,32 @@ export async function startMock() {
     if (c.type === "hidden") e.hidden = c.on;
     return structuredClone(catalog);
   };
+  // Profil-Datei „von einem Freund“: je eine Mod vorhanden, in anderer Version und fehlend
+  const shared = (key: string): ModProfileImport => {
+    const [a, b] = views[key].mods;
+    const item = (m: typeof a) => ({ file: m.file, name: m.meta.name, version: m.meta.version, modId: "", projectId: "" });
+    return {
+      name: "Freundeshof",
+      suggested: views[key].profiles.some((p) => p.name === "Freundeshof") ? "Freundeshof Kopie" : null,
+      game: views[key].target.name,
+      notes: [],
+      digest: "x",
+      entries: [
+        { ...item(a), status: "same", localVersion: a.meta.version },
+        { ...item(b), version: "9.0", status: "other", localVersion: b.meta.version },
+        { file: "sodium.jar", name: "Sodium", version: "0.6.0", modId: "sodium", projectId: "AANobbMI", status: "missing", localVersion: "" },
+      ],
+    };
+  };
   const profile = (key: string, a: ModProfileAction) => {
     const v = views[key];
-    if (a.type === "create") v.profiles.push({ id: 90 + v.profiles.length, name: a.name, active: false, updatedAt: new Date().toISOString(), items: [], missing: [], changed: false });
+    if (a.type === "create") v.profiles.push({ id: 90 + v.profiles.length, name: a.name, active: false, updatedAt: new Date().toISOString(), items: [], missing: [], changed: false, imported: false });
+    if (a.type === "import") v.profiles.push({ id: 90 + v.profiles.length, name: a.name, active: false, updatedAt: new Date().toISOString(), items: shared(key).entries, missing: shared(key).entries.filter((e) => e.status === "missing"), changed: false, imported: true });
     if (a.type === "delete") v.profiles = v.profiles.filter((p) => p.id !== a.id);
     if (a.type === "activate") {
       if (a.unsaved === "ask" && v.profiles.some((p) => p.active && p.changed)) throw "unsaved";
       v.profiles.forEach((p) => (p.active = p.id === a.id));
+      v.profiles.forEach((p) => p.active && (p.imported = false));
     }
     return structuredClone(v);
   };
@@ -91,15 +110,17 @@ export async function startMock() {
     mods_fetch: () => f.preview,
     mods_commit: (a) => structuredClone(views[a.key]),
     mods_profile: (a) => profile(a.key, a.action),
+    mods_profile_inspect: (a) => shared(a.key),
     mods_backups: () => f.backups,
     mods_backup: () => f.backups,
     mods_search: () => f.hits,
     mods_updates: () => ({ updates: [{ file: "demo-minimap-1.4.0.jar", name: "Minikarte Beispiel", current: "1.4.0", available: "1.5.0", published: "2026-12-01T10:00:00Z", kind: "release", changelog: "- Schneller\n- Neue Symbole", url: "", projectId: "p", versionId: "v" }], checked: 2, unknown: ["demo-lib-2.0.0.jar"] }),
-    "plugin:dialog|open": () => ["C:\\Mods\\FS25_DemoZaun.zip"],
+    "plugin:dialog|open": (a) => (a.options?.multiple ? ["C:\\Mods\\FS25_DemoZaun.zip"] : "C:\\Mods\\Profil.json"),
     get_scan_folders: () => ["F:\\Spiele"],
     demo_check: () => [],
     ...(ranked && {
       list_achievements: () => ranked.achievements,
+      pinned_achievements: (a) => a.ids.flatMap((id: string) => ranked.achievements.find((x: { id: string }) => x.id === id) ?? []),
       recompute_achievements: () => ranked.achievements,
       get_rank: () => ranked.rank,
       get_core: () => ranked.core,
@@ -117,7 +138,7 @@ export async function startMock() {
     was_restored: () => false,
     ...(window as unknown as { mockAnswers?: Record<string, () => unknown> }).mockAnswers,
   };
-  mockWindows("main");
+  mockWindows(new URLSearchParams(window.location.search).has("mini") ? "mini" : "main");
   mockConvertFileSrc("windows");
   const internals = (window as unknown as { __TAURI_INTERNALS__: { convertFileSrc: (p: string, s?: string) => string } }).__TAURI_INTERNALS__;
   const convert = internals.convertFileSrc;

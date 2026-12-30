@@ -1,5 +1,5 @@
 // Mod-Liste filtern und sortieren (ohne Oberfläche, testbar).
-import type { ModIssue, ModItem, ModTarget } from "../../lib/types";
+import type { ModIssue, ModItem, ModProfile, ModProfileEntry, ModProfileItem, ModTarget } from "../../lib/types";
 import { LOCALE, t } from "../../lib/i18n";
 
 /** „fabric“ → „Fabric“ */
@@ -54,3 +54,32 @@ export function visibleMods(mods: ModItem[], f: ModFilter, sort: ModSort, proble
 
 /** Modrinth kann nur helfen, wenn Minecraft-Version und Mod-Loader bekannt sind */
 export const usesModrinth = (x: ModTarget): boolean => x.adapter === "minecraft" && Boolean(x.gameVersion && x.loader);
+
+// ── Profile teilen ───────────────────────────────────────────
+
+/** Vorschau eines Imports aufteilen. „Ohne vergleichbare Version“ gilt als vorhanden. */
+export function byStatus(entries: ModProfileEntry[]) {
+  const here = entries.filter((e) => e.status === "same" || e.status === "unsure");
+  return {
+    here,
+    unsure: here.filter((e) => e.status === "unsure").length,
+    other: entries.filter((e) => e.status === "other"),
+    missing: entries.filter((e) => e.status === "missing"),
+  };
+}
+
+/** Mods, die beim Aktivieren eines Profils ein- oder ausgeschaltet werden */
+export function switched(mods: ModItem[], p: Pick<ModProfile, "items">): ModItem[] {
+  const want = new Set(p.items.map((i) => i.file));
+  return mods.filter((m) => m.enabled !== want.has(m.file));
+}
+
+/** Suchwort für eine fehlende Mod: ihr Name, sonst der Dateiname ohne Endung und Version */
+export const searchTerm = (i: ModProfileItem): string =>
+  (
+    i.name ||
+    i.file
+      .replace(/\.[a-z0-9]{2,8}$/i, "")
+      .replace(/[-_+ ]v?\d.*$/i, "")
+      .replace(/[-_]+/g, " ")
+  ).slice(0, 100);

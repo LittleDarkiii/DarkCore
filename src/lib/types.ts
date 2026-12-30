@@ -1095,6 +1095,25 @@ export interface ModProfileItem {
   file: string;
   name: string;
   version: string;
+  modId: string;
+  projectId: string;
+}
+
+/** Eintrag einer Profil-Datei, verglichen mit den Mods auf diesem PC */
+export interface ModProfileEntry extends ModProfileItem {
+  status: "same" | "other" | "unsure" | "missing";
+  localVersion: string;
+}
+
+/** Vorschau vor dem Import */
+export interface ModProfileImport {
+  name: string;
+  /** Freier Name, falls es `name` schon gibt */
+  suggested: string | null;
+  game: string;
+  notes: string[];
+  entries: ModProfileEntry[];
+  digest: string;
 }
 
 export interface ModProfile {
@@ -1105,6 +1124,8 @@ export interface ModProfile {
   items: ModProfileItem[];
   missing: ModProfileItem[];
   changed: boolean;
+  /** Aus einer Datei und noch nie aktiviert */
+  imported: boolean;
 }
 
 export interface ModsView {
@@ -1141,7 +1162,7 @@ export type ModProfileAction =
   | { type: "saveActive" }
   | { type: "activate"; id: number; unsaved: "ask" | "save" | "discard" }
   | { type: "export"; id: number; path: string }
-  | { type: "import"; path: string };
+  | { type: "import"; path: string; name: string; digest: string };
 
 export interface ModBackup {
   id: string;

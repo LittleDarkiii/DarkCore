@@ -78,14 +78,33 @@ pub fn seed_if_demo(identifier: &str, db: &Database) -> AppResult<()> {
             }
             seed_new_modules(db)?;
             seed_use(db, Utc::now())?;
+            seed_showcase(db)?;
         }
         // Demo von 1.19.0: Beispiele für die DARKCORE-Erfolge ergänzen
-        Some("2") => seed_use(db, Utc::now())?,
+        Some("2") => {
+            seed_use(db, Utc::now())?;
+            seed_showcase(db)?;
+        }
+        // Demo von 1.20.0: Erfolgs-Vitrine im Mini-Modus
+        Some("3") => seed_showcase(db)?,
         Some(_) => return Ok(()),
         None if !db::games::list(db)?.is_empty() => return Ok(()),
         None => seed(db, Utc::now())?,
     }
-    db::settings::set(db, SEEDED, "3")
+    db::settings::set(db, SEEDED, "4")
+}
+
+/// Erfolgs-Vitrine im Mini-Modus mit drei Favoriten. Eigene Einstellungen aus einer älteren Demo bleiben.
+fn seed_showcase(db: &Database) -> AppResult<()> {
+    for (k, v) in [
+        ("achievements.pinned", r#"["total-25","total-250","music-total-50"]"#),
+        ("mini.items", r#"["clock","session","showcase","cpu","gpu","ram"]"#),
+    ] {
+        if db::settings::get(db, k)?.is_none() {
+            db::settings::set(db, k, v)?;
+        }
+    }
+    Ok(())
 }
 
 /// Beispiele für das Rangsystem: an den letzten Tagen geöffnete Bereiche, Quizrunden und ein 100-%-Spiel
@@ -213,6 +232,7 @@ pub fn seed(db: &Database, now: DateTime<Utc>) -> AppResult<()> {
 
     seed_new_modules(db)?;
     seed_use(db, now)?;
+    seed_showcase(db)?;
 
     // Einstellungen: Begrüßung, Ziele, Musik-Modul, keine Update-Suche (die Demo soll nicht ersetzt werden)
     for (k, v) in [
@@ -296,6 +316,16 @@ mod tests {
         assert_eq!(after[3..], before[3..]);
         seed_if_demo(DEMO_IDENTIFIER, &db).unwrap();
         assert_eq!(sizes(), after);
+
+        // Demo von 1.20.0: Vitrine kommt dazu, eine eigene Auswahl bleibt
+        db.with(|c| c.execute("DELETE FROM settings WHERE key = 'achievements.pinned'", [])).unwrap();
+        for (k, v) in [(SEEDED, "3"), ("mini.items", r#"["clock"]"#)] {
+            db::settings::set(&db, k, v).unwrap();
+        }
+        seed_if_demo(DEMO_IDENTIFIER, &db).unwrap();
+        assert_eq!(db::settings::get(&db, "mini.items").unwrap().as_deref(), Some(r#"["clock"]"#));
+        let pins: Vec<String> = serde_json::from_str(&db::settings::get(&db, "achievements.pinned").unwrap().unwrap()).unwrap();
+        assert_eq!(crate::achievements::pinned(&db, &pins).unwrap().len(), 3, "es gibt jeden Favoriten der Demo");
     }
 
     /// Echte Shop- und Mod-Daten der Demo als JSON für die Vorschau im Browser (`?mock`):
@@ -339,7 +369,7 @@ mod tests {
         let all = targets::all(&db, &demo::dirs(&base), &demo::instances(&base)).unwrap();
         for t in &all {
             let id = profiles::create(&db, t, "Mein Hof").unwrap();
-            profiles::activate(&db, t, id, profiles::Unsaved::Discard).unwrap();
+            profiles::activate(&db, t, id, profiles::Unsaved::Discard, &|_, _| Ok(())).unwrap();
             let items = mods::list(&db, t).unwrap();
             let issues = conflicts::find(t, &items);
             let mut info = json!(t);

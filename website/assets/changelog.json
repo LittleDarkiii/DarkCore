@@ -2,6 +2,22 @@
   "_hinweis": "Änderungen je Version für die Website (Changelog-Seite und „Neu in dieser Version“). Neueste zuerst. Bei jedem Release ergänzen.",
   "versions": [
     {
+      "version": "1.21.0",
+      "date": "2026-12-30",
+      "de": [
+        "Neu: Mod-Profile als Datei teilen. Vor dem Import siehst du, welche Mods da sind, welche fehlen und welche eine andere Version haben",
+        "Fehlende Minecraft-Mods lassen sich direkt bei Modrinth suchen. Geladen wird nur, was du bestätigst",
+        "Vor dem ersten Aktivieren eines importierten Profils sichert DARKCORE die Mods, die sich dabei ändern",
+        "Neu: Erfolgs-Vitrine im Mini-Modus mit bis zu drei angepinnten Erfolgen oder deinem aktuellen Rang"
+      ],
+      "en": [
+        "New: share mod profiles as a file. Before importing, you see which mods are there, which are missing and which have a different version",
+        "Search for missing Minecraft mods on Modrinth right away. Only what you confirm is downloaded",
+        "Before an imported profile is activated for the first time, DARKCORE backs up the mods that change",
+        "New: achievement showcase in mini mode with up to three pinned achievements or your current rank"
+      ]
+    },
+    {
       "version": "1.20.0",
       "date": "2026-12-28",
       "de": [

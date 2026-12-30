@@ -25,6 +25,7 @@ export type Run = (job: () => Promise<ModsView>, done?: string) => Promise<boole
 export function GameMods({ id }: { id: string }) {
   const [params, setParams] = useSearchParams();
   const tab = (params.get("tab") as TabId | null) ?? "mods";
+  const find = (term: string) => setParams({ spiel: id, tab: "find", q: term }, { replace: true });
   const setTab = (x: TabId) => setParams(x === "mods" ? { spiel: id } : { spiel: id, tab: x }, { replace: true });
   const [view, setView] = useState<ModsView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -198,10 +199,10 @@ export function GameMods({ id }: { id: string }) {
       </div>
 
       {tab === "mods" && <ModList view={view} locked={locked} run={run} onAdd={() => void choose()} />}
-      {tab === "profiles" && <Profiles view={view} locked={locked} run={run} />}
+      {tab === "profiles" && <Profiles view={view} locked={locked} run={run} work={work} onFind={find} />}
       {tab === "issues" && <Issues issues={issues} mods={mods} locked={locked} run={run} id={id} canToggle={x.canToggle} />}
       {tab === "updates" && <Updates target={x} locked={locked} work={work} onPreview={setPreview} />}
-      {tab === "find" && <FindMods target={x} mods={mods} locked={locked} work={work} onPreview={setPreview} />}
+      {tab === "find" && <FindMods key={params.get("q") ?? ""} start={params.get("q") ?? ""} target={x} mods={mods} locked={locked} work={work} onPreview={setPreview} />}
       {tab === "backups" && <Backups target={x} mods={mods} profiles={profiles} locked={locked} onRestored={load} />}
 
       <InstallDialog

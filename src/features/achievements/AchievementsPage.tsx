@@ -1,7 +1,7 @@
 // Erfolge: Gesamtfortschritt, nächste Erfolge, alle Badges und Verlauf.
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Award, History, RefreshCw, Search, ShieldCheck, Star, Target } from "lucide-react";
+import { Award, History, Pin, RefreshCw, Search, ShieldCheck, Star, Target } from "lucide-react";
 import { Button, Card, ConfirmDialog, EmptyState, Modal, PageHeader } from "../../components/ui";
 import { api, isTauri } from "../../lib/api";
 import { errorText, formatDate, formatDateTime } from "../../lib/format";
@@ -23,17 +23,22 @@ import {
   filterAchievements,
   GROUP_LABEL,
   SUBJECT_LABEL,
+  MAX_PINS,
   MAX_SHOWCASE,
+  parsePins,
   parseShowcase,
+  PIN_SETTING,
   remaining,
   SHOWCASE_SETTING,
   type StatusFilter,
   TIER_LABEL,
   TIERS,
+  togglePin,
   visibleAchievements,
   unlockedByDate,
   upcoming,
 } from "./achievements";
+import { MINI_ITEMS_SETTING, parseMiniItems } from "../mini/items";
 import "../statistics/statistics.css";
 
 const DemoPanel = lazy(() => import("./DemoPanel"));
@@ -133,6 +138,25 @@ export function AchievementsPage() {
   );
 }
 
+/** Favoriten für den Mini-Modus an- und abpinnen */
+function usePins() {
+  const pins = parsePins(useSetting(PIN_SETTING));
+  const toggle = (a: Achievement) => {
+    const { values, set } = useSettings.getState();
+    const visible = visibleAchievements(useAchievements.getState().list ?? [], values).map((x) => x.id);
+    const next = togglePin(parsePins(values[PIN_SETTING]), a.id, visible);
+    if (!next) {
+      toast.info(t("Du hast schon {n} Favoriten angepinnt. Nimm zuerst einen anderen ab.", { n: MAX_PINS }));
+      return;
+    }
+    void set(PIN_SETTING, JSON.stringify(next));
+    if (next.length === 1 && next.includes(a.id) && !parseMiniItems(values[MINI_ITEMS_SETTING]).includes("showcase")) {
+      toast.info(t("Angepinnt. Einschalten kannst du die Erfolgs-Vitrine in den Einstellungen unter „Mini-Modus“."));
+    }
+  };
+  return { pins, toggle };
+}
+
 function Content({ group, list, onOpen }: { group: AchievementGroup; list: Achievement[]; onOpen: (id: string) => void }) {
   // Mit einer Spielzeit-Grenze keine Anreize zum Weiterspielen zeigen
   const limit = useSetting(GOAL_KEYS.kind) === "limit";
@@ -142,6 +166,7 @@ function Content({ group, list, onOpen }: { group: AchievementGroup; list: Achie
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [tier, setTier] = useState<AchievementTier | "">("");
+  const { pins, toggle } = usePins();
   const found = filterAchievements(list, query, status, tier);
 
   return (
@@ -214,12 +239,25 @@ function Content({ group, list, onOpen }: { group: AchievementGroup; list: Achie
               {found
                 .filter((a) => a.category === c)
                 .map((a) => (
-                  <button key={a.id} className={`dc-ach__item is-${a.tier}${a.unlockedAt ? " is-unlocked" : ""}`} disabled={!a.name} onClick={() => onOpen(a.id)}>
-                    <AchievementBadge id={a.id} category={a.category} tier={a.tier} locked={!a.unlockedAt} />
-                    <b>{a.name ?? "???"}</b>
-                    <small>{a.unlockedAt ? formatDate(a.unlockedAt) : a.name ? `${a.percent} %` : t("Versteckt")}</small>
-                    <span className="dc-ach__rp">{a.rp} RP</span>
-                  </button>
+                  <div key={a.id} className="dc-ach__cell">
+                    <button className={`dc-ach__item is-${a.tier}${a.unlockedAt ? " is-unlocked" : ""}`} disabled={!a.name} onClick={() => onOpen(a.id)}>
+                      <AchievementBadge id={a.id} category={a.category} tier={a.tier} locked={!a.unlockedAt} />
+                      <b>{a.name ?? "???"}</b>
+                      <small>{a.unlockedAt ? formatDate(a.unlockedAt) : a.name ? `${a.percent} %` : t("Versteckt")}</small>
+                      <span className="dc-ach__rp">{a.rp} RP</span>
+                    </button>
+                    {a.name && (
+                      <button
+                        className={`dc-ach__pin${pins.includes(a.id) ? " is-on" : ""}`}
+                        aria-pressed={pins.includes(a.id)}
+                        aria-label={t("{name} im Mini-Modus anpinnen", { name: a.name })}
+                        title={pins.includes(a.id) ? t("Nicht mehr im Mini-Modus zeigen") : t("Im Mini-Modus anpinnen")}
+                        onClick={() => toggle(a)}
+                      >
+                        <Pin fill={pins.includes(a.id) ? "currentColor" : "none"} />
+                      </button>
+                    )}
+                  </div>
                 ))}
             </div>
           </section>
@@ -274,6 +312,8 @@ function Detail({ a, onClose }: { a: Achievement; onClose: () => void }) {
   const raw = useSettings((s) => s.values[SHOWCASE_SETTING]);
   const set = useSettings((s) => s.set);
   const limit = useSetting(GOAL_KEYS.kind) === "limit";
+  const { pins, toggle: togglePinned } = usePins();
+  const pinned = pins.includes(a.id);
   const chosen = parseShowcase(raw);
   const isChosen = chosen.includes(a.id);
   const game = games.find((g) => g.id === a.gameId);
@@ -334,6 +374,11 @@ function Detail({ a, onClose }: { a: Achievement; onClose: () => void }) {
             </span>
             {!limit && <small>{remaining(a)}</small>}
           </>
+        )}
+        {a.name && (
+          <Button size="sm" variant="secondary" icon={<Pin fill={pinned ? "currentColor" : "none"} />} onClick={() => togglePinned(a)}>
+            {pinned ? t("Nicht mehr im Mini-Modus zeigen") : t("Im Mini-Modus anpinnen")}
+          </Button>
         )}
         {done && (
           <Button size="sm" variant="secondary" icon={<Star fill={isChosen ? "currentColor" : "none"} />} onClick={toggle}>

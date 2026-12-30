@@ -776,6 +776,20 @@ Monate ab der ersten Musik (`music_stats.monthly`). Das Säulendiagramm kürzt B
 - Gezeichnet aus eigenen Daten statt eines festen Bildes. Ein einzelner WebGL-Shader ohne zusätzliche Bibliothek,
   höchstens 30 Bilder je Sekunde und nur, wenn er zu sehen ist.
 
+### D-101 · Mod-Profile als Datei teilen
+- **Nur die Liste der Mods**, nie die Mods selbst, keine Pfade, Links oder Namen eigener Welten (`mods/profiles.rs`, eigene Struktur `File`).
+- Das Format bleibt bei Version 1 mit freiwilligen Feldern: 1.19 und 1.20 lesen neue Dateien weiter und umgekehrt.
+- **Erkannt wird über Dateiname, Modrinth-Projekt oder Mod-Kennung**, in dieser Reihenfolge. Minecraft-Dateien tragen ihre Version im Namen.
+- Eine Prüfsumme erkennt Schäden und Änderungen von Hand. Sie beweist keine Herkunft, deshalb wird jeder Eintrag geprüft;
+  ein einziger unzulässiger lehnt die ganze Datei ab.
+- Vor dem ersten Aktivieren wird gesichert, was sich dabei ändert, samt Zustand. Ohne Sicherung kein Wechsel.
+- Die Reihenfolge wird mitgegeben und behalten. Eine Ladereihenfolge im Spiel steuert DARKCORE nicht.
+
+### D-102 · Erfolgs-Vitrine im Mini-Modus
+- Eigene Auswahl (`achievements.pinned`, höchstens drei, auch offene Erfolge) neben der fürs Dashboard (höchstens fünf, nur erreichte).
+- **Der Mini-Modus liest nur** (`pinned_achievements`). Würde er selbst freischalten, bliebe die Mitteilung des Trackers aus.
+  Sind alle drei schon erreicht, wird gar nicht gerechnet. Neu gelesen wird bei Änderungen und sonst alle 5 Minuten.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

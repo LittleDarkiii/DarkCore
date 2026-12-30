@@ -1,5 +1,6 @@
 //! Übungsordner der Demo: kleine, selbst erzeugte Mod-Dateien. Die Demo fasst nie echte Mods an.
 
+use super::profiles::{self, Item};
 use super::targets::Dirs;
 use crate::error::{AppError, AppResult};
 use crate::scanner::FoundGame;
@@ -54,9 +55,39 @@ fn farming(file: &Path, title: &str, version: &str, author: &str, text: &str, ex
 
 /// Legt den Übungsordner einmalig an
 pub fn seed(base: &Path) -> AppResult<()> {
-    if base.exists() {
-        return Ok(());
+    if !base.exists() {
+        seed_mods(base)?;
     }
+    // Eigene Prüfung: Eine Demo von vor 1.21.0 hat den Ordner schon
+    seed_profiles(&base.join("Zum Installieren"))
+}
+
+/// Profil-Dateien „von einem Freund“: je eine Mod vorhanden, in anderer Version und fehlend
+fn seed_profiles(dir: &Path) -> AppResult<()> {
+    let item = |file: &str, name: &str, version: &str, mod_id: &str, project: &str| Item { file: file.into(), name: name.into(), version: version.into(), mod_id: mod_id.into(), project_id: project.into() };
+    let farm = vec![
+        item("FS25_DemoHofsilo.zip", "Hofsilo Beispiel", "1.2.0.0", "FS25_DemoHofsilo", ""),
+        item("FS25_DemoWetter.zip", "Wetteranzeige Beispiel", "2.2.0.0", "FS25_DemoWetter", ""),
+        item("FS25_DemoZaun.zip", "Zaun Beispiel", "1.0.0.0", "FS25_DemoZaun", ""),
+    ];
+    let craft = vec![
+        item("demo-lib-2.0.0.jar", "Beispiel-Bibliothek", "2.0.0", "demolib", ""),
+        item("demo-minimap-1.5.0.jar", "Minikarte Beispiel", "1.5.0", "demominimap", ""),
+        item("sodium.jar", "Sodium", "", "sodium", "AANobbMI"),
+    ];
+    std::fs::create_dir_all(dir)?;
+    for (file, text) in [
+        ("Profil Freundeshof.json", profiles::sample("farming", "Landwirtschafts-Simulator 25", "25", None, "Freundeshof", farm)?),
+        ("Profil Server mit Freunden.json", profiles::sample("minecraft", "Minecraft", "1.21.11", Some("fabric"), "Server mit Freunden", craft)?),
+    ] {
+        if !dir.join(file).exists() {
+            std::fs::write(dir.join(file), text)?;
+        }
+    }
+    Ok(())
+}
+
+fn seed_mods(base: &Path) -> AppResult<()> {
     let fs = base.join("Documents").join("My Games").join("FarmingSimulator2025").join("mods");
     let store = "<storeItems><storeItem xmlFilename=\"x.xml\"/></storeItems>";
     farming(&fs.join("FS25_DemoHofsilo.zip"), "Hofsilo Beispiel", "1.2.0.0", "Demo", "Ein erfundenes Silo für den Übungsordner.", store)?;
@@ -113,6 +144,12 @@ mod tests {
         let items = list(&db, &t[0]).unwrap();
         let found = super::super::install::inspect(&t[0], &base.join("Zum Installieren").join("Mod-Paket.zip"), &stage, &items, &Default::default()).unwrap();
         assert_eq!(found.len(), 2);
+        for (t, file) in t.iter().zip(["Profil Freundeshof.json", "Profil Server mit Freunden.json"]) {
+            use profiles::Match::{Missing, Other, Same};
+            let p = profiles::inspect(&db, t, &base.join("Zum Installieren").join(file)).unwrap();
+            assert_eq!(p.entries.iter().map(|e| e.status).collect::<Vec<_>>(), vec![Same, Other, Missing]);
+            assert!(p.notes.is_empty(), "{:?}", p.notes);
+        }
         let _ = std::fs::remove_dir_all(d);
     }
 }

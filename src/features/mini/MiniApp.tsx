@@ -37,8 +37,10 @@ import {
   parseIdList,
   parseMiniItems,
   parseMiniLook,
+  parseMiniShowcase,
   type MiniItemId,
 } from "./items";
+import { ShowcaseBlock } from "./ShowcaseBlock";
 import "../music/music.css";
 import "./mini.css";
 
@@ -224,6 +226,8 @@ function Items({ items, snapshot, error }: { items: MiniItemId[]; snapshot?: Sna
         return <Row key={id} label={t("Heute gespielt")} value={stats ? formatPlaytime(stats.todaySecs) : "…"} />;
       case "goals":
         return <GoalsBlock key={id} stats={stats} values={values} />;
+      case "showcase":
+        return <ShowcaseBlock key={id} mode={parseMiniShowcase(values[MINI_KEYS.showcase])} />;
       case "music":
         return isModuleEnabled(values, "music") ? <MusicBlock key={id} /> : <Row key={id} label={t("Musik")} value={t("Modul aus")} muted />;
       case "timer":
