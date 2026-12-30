@@ -20,5 +20,6 @@
 /* ── Download-Stand ───────────────────────── */
 .dd-state { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; width: 100%; color: var(--text-2); }
 .dd-state[hidden] { display: none; }
+.dd-note { font-family: var(--ui); word-break: normal; }
 .dd-soon { cursor: default; color: var(--text-2); border-style: dashed; }
 .dd-soon:hover { background: var(--card); border-color: var(--border-strong); }
