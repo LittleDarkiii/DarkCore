@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DarkDeck – Your phone as a deck for your PC</title>
+  <meta name="description" content="Free: DarkDeck turns your phone or tablet into a button deck for Windows. Runs on your home network, no account, no telemetry.">
+  <meta name="theme-color" content="#090909">
+  <meta property="og:title" content="DarkDeck">
+  <meta property="og:description" content="Your phone as a deck for your PC. Free, local, no account.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="/assets/darkdeck.svg">
+  <link rel="preload" href="/assets/fonts/oxanium-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="alternate" hreflang="de" href="https://darkcore-website.vercel.app/darkdeck">
+  <link rel="alternate" hreflang="en" href="https://darkcore-website.vercel.app/en/darkdeck">
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/darkdeck.css">
+  <script src="/assets/darkdeck.js" defer></script>
+  <script src="/assets/site.js" defer></script>
+  <script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="d-skip-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.971 4.285A2 2 0 0 1 21 6v12a2 2 0 0 1-3.029 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432z"/><path d="M3 20V4"/></symbol>
+    <symbol id="d-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol>
+    <symbol id="d-skip-forward" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4v16"/><path d="M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z"/></symbol>
+    <symbol id="d-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+    <symbol id="d-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></symbol>
+    <symbol id="d-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></symbol>
+    <symbol id="d-volume-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></symbol>
+    <symbol id="d-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></symbol>
+    <symbol id="d-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+    <symbol id="d-clipboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></symbol>
+    <symbol id="d-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="d-puzzle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/></symbol>
+    <symbol id="d-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></symbol>
+    <symbol id="d-gauge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol>
+    <symbol id="d-timer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></symbol>
+    <symbol id="d-shield-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="d-wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></symbol>
+    <symbol id="d-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="d-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></symbol>
+    <symbol id="d-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="d-gamepad-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/></symbol>
+    <symbol id="d-repeat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
+    <symbol id="d-sliders-horizontal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></symbol>
+  </defs>
+</svg>
+
+<header class="nav">
+  <div class="wrap nav__inner">
+    <a class="brand" href="#top"><img src="/assets/darkdeck.svg" alt="" width="28" height="28">DARKDECK</a>
+    <nav class="nav__links" id="nav-links" aria-label="Main navigation">
+      <a href="#features">Features</a>
+      <a href="#start">How it works</a>
+      <a href="#data">Your data</a>
+      <a href="#download">Download</a>
+      <a href="#faq">FAQ</a>
+      <a href="/en/">DARKCORE</a>
+    </nav>
+    <a class="nav__lang" href="/darkdeck" hreflang="de" lang="de" title="Deutsche Version">DE</a>
+    <button class="nav__toggle" type="button" aria-controls="nav-links" aria-expanded="false" aria-label="Menu">
+      <svg class="nav__open" aria-hidden="true"><use href="#d-menu"/></svg>
+      <svg class="nav__close" aria-hidden="true"><use href="#d-x"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero__text">
+        <p class="eyebrow">From the developer of DARKCORE</p>
+        <h1>Your phone.<br><span>Your deck.</span></h1>
+        <p class="hero__lead">DarkDeck turns your phone or tablet into a remote for your Windows PC: launch apps, control music, trigger macros. With keys you set up yourself.</p>
+        <div class="hero__cta">
+          <a class="btn btn--primary" href="#download"><svg aria-hidden="true"><use href="#d-download"/></svg>Go to download</a>
+          <a class="btn" href="#features">See features</a>
+        </div>
+        <p class="hero__meta"><span class="free-tag">Free</span> Windows 10 and 11 · no account · no telemetry</p>
+      </div>
+      <figure class="deck" aria-hidden="true">
+        <div class="deck__screen"><div class="deck__key"><svg aria-hidden="true"><use href="#d-skip-back"/></svg><span>Previous</span></div><div class="deck__key deck__key--on"><svg aria-hidden="true"><use href="#d-play"/></svg><span>Play</span></div><div class="deck__key"><svg aria-hidden="true"><use href="#d-skip-forward"/></svg><span>Next</span></div><div class="deck__key"><svg aria-hidden="true"><use href="#d-globe"/></svg><span>Website</span></div><div class="deck__key"><svg aria-hidden="true"><use href="#d-camera"/></svg><span>Screenshot</span></div><div class="deck__key"><svg aria-hidden="true"><use href="#d-mic"/></svg><span>Mic</span></div><div class="deck__key"><svg aria-hidden="true"><use href="#d-volume-2"/></svg><span>Sound</span></div><div class="deck__key deck__key--slider"><i></i><span>Volume</span></div><div class="deck__key"><svg aria-hidden="true"><use href="#d-monitor"/></svg><span>Desktop</span></div><div class="deck__key"><svg aria-hidden="true"><use href="#d-copy"/></svg><span>Copy</span></div><div class="deck__key"><svg aria-hidden="true"><use href="#d-clipboard"/></svg><span>Paste</span></div><div class="deck__key"><svg aria-hidden="true"><use href="#d-gamepad-2"/></svg><span>Game</span></div><div class="deck__key"><svg aria-hidden="true"><use href="#d-timer"/></svg><span>Timer</span></div><div class="deck__key"><svg aria-hidden="true"><use href="#d-lock"/></svg><span>Lock</span></div></div>
+      </figure>
+      <p class="preview__label">Simplified illustration of a deck on a phone</p>
+    </div>
+  </section>
+
+  <section class="section" id="features">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="eyebrow">Features</p>
+        <h2>Everything one tap away</h2>
+      </div>
+      <div class="features">
+        <article class="feature">
+          <div class="feature__icon"><svg aria-hidden="true"><use href="#d-play"/></svg></div>
+          <h3>Keys for everything</h3>
+          <p>Launch apps and games, open websites and folders, send hotkeys, insert text, run scripts.</p>
+        </article>
+        <article class="feature">
+          <div class="feature__icon"><svg aria-hidden="true"><use href="#d-repeat"/></svg></div>
+          <h3>Macros</h3>
+          <p>Several steps with one press, with pauses in between. A long press can trigger a second action.</p>
+        </article>
+        <article class="feature">
+          <div class="feature__icon"><svg aria-hidden="true"><use href="#d-sliders-horizontal"/></svg></div>
+          <h3>Audio and media</h3>
+          <p>Volume slider, music control, mute microphone and speakers, play your own sounds.</p>
+        </article>
+        <article class="feature">
+          <div class="feature__icon"><svg aria-hidden="true"><use href="#d-gauge"/></svg></div>
+          <h3>Live widgets</h3>
+          <p>Clock, CPU, memory, network, current song and timers right on the deck. GPU values need an NVIDIA card.</p>
+        </article>
+        <article class="feature">
+          <div class="feature__icon"><svg aria-hidden="true"><use href="#d-layers"/></svg></div>
+          <h3>Profiles, pages, folders</h3>
+          <p>A separate deck for every game and app. If you like, DarkDeck switches automatically when the app is in the foreground.</p>
+        </article>
+        <article class="feature">
+          <div class="feature__icon"><svg aria-hidden="true"><use href="#d-puzzle"/></svg></div>
+          <h3>Addons</h3>
+          <p>Included are a match tracker and a spike timer, both controlled by key, and Discord mute via keyboard shortcuts. You can write your own addons in JavaScript.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="start">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="eyebrow">How it works</p>
+        <h2>Ready in three steps</h2>
+      </div>
+      <div class="steps">
+        <div class="step"><h3>Install</h3><p>Install and start DarkDeck on your PC. If Windows asks about the firewall, allow private networks.</p></div>
+        <div class="step"><h3>Scan the QR code</h3><p>Under “Devices”, click “Pair device” and scan the code with your phone. Phone and PC must be on the same Wi-Fi.</p></div>
+        <div class="step"><h3>Set up your keys</h3><p>A starter profile is ready to use. On your PC, arrange keys, icons and colours the way you need them.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="data">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="eyebrow">Your data</p>
+        <h2>Stays on your home network</h2>
+      </div>
+      <div class="privacy">
+        <div class="privacy__box privacy__box--local">
+          <h3><svg aria-hidden="true"><use href="#d-shield-check"/></svg>On your PC</h3>
+          <ul>
+            <li><b>No account, no cloud, no telemetry.</b> We receive no data from the app.</li>
+            <li>Profiles, images, sounds and backups are stored locally.</li>
+            <li>You can remove paired devices at any time.</li>
+          </ul>
+        </div>
+        <div class="privacy__box privacy__box--net">
+          <h3><svg aria-hidden="true"><use href="#d-wifi"/></svg>Good to know</h3>
+          <ul>
+            <li>The connection on your home network is <b>not encrypted</b>. Only use DarkDeck on networks you trust.</li>
+            <li>Addons can only access the internet if you allow it during installation.</li>
+            <li><a href="/en/darkdeck/privacy">DarkDeck privacy policy</a> · <a href="/en/darkdeck/terms">Terms of use</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="download">
+    <div class="wrap">
+      <div class="download">
+        <div class="download__info">
+          <p class="eyebrow">Download</p>
+          <h2>DarkDeck <span>for Windows</span></h2>
+          <p class="download__lead">Free and without sign-up. Nothing to install on your phone.</p>
+          <dl class="download__facts">
+            <div data-dd-row hidden><dt>Version</dt><dd data-dd="version"></dd></div>
+            <div data-dd-row hidden><dt>Size</dt><dd data-dd="size"></dd></div>
+            <div><dt>System</dt><dd>Windows 10 / 11, 64-bit</dd></div>
+            <div data-dd-row hidden><dt>Released</dt><dd data-dd="date"></dd></div>
+          </dl>
+        </div>
+        <div class="download__action" aria-live="polite">
+          <div class="dd-state" data-dd-state="loading"><p>Checking availability …</p></div>
+          <div class="dd-state" data-dd-state="ok" hidden>
+            <a class="btn btn--primary btn--lg" href="/darkdeck/download?lang=en"><svg aria-hidden="true"><use href="#d-download"/></svg>Download for free</a>
+            <p class="download__file" data-dd="file"></p>
+            <p class="download__trust"><svg aria-hidden="true"><use href="#d-shield-check"/></svg>The installer is hosted on GitHub.</p>
+          </div>
+          <div class="dd-state" data-dd-state="soon" hidden>
+            <span class="btn btn--lg dd-soon">Coming soon</span>
+            <p>DarkDeck hasn’t been released yet. The download will appear here as soon as it is.</p>
+          </div>
+          <div class="dd-state" data-dd-state="error" hidden><p>The download status can’t be reached right now. Please try again later.</p></div>
+          <noscript><p><a href="/darkdeck/download?lang=en">Start the download, if already available</a></p></noscript>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="eyebrow">FAQ</p>
+        <h2>Frequently asked questions</h2>
+      </div>
+      <div class="faq">
+        <details><summary>Do I need an app on my phone?</summary><p>No. The deck runs in the browser of your phone or tablet. You can add it to your home screen so it opens like an app.</p></details>
+        <details><summary>Does my phone have to be on the same Wi-Fi?</summary><p>Yes, phone and PC must be on the same home network. There is no connection via the internet.</p></details>
+        <details><summary>Is the connection encrypted?</summary><p>No, inside your network it uses plain HTTP. So only use DarkDeck on networks you trust, not on hotel or café Wi-Fi. Only paired devices can press keys.</p></details>
+        <details><summary>Do I need DARKCORE?</summary><p>No, DarkDeck works on its own. If DARKCORE is installed, the deck can also start your games and show your playtime and rank.</p></details>
+        <details><summary>Why does Windows ask about the firewall?</summary><p>Your phone needs permission to reach the PC on your home network. Allow private networks only. If you create the rule in DarkDeck under “Devices”, Windows asks for administrator rights.</p></details>
+        <details><summary>Is DarkDeck part of Elgato?</summary><p>No. DarkDeck is an independent project and not affiliated with Elgato.</p></details>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__inner">
+    <span>© 2026 DARKCORE · LittleDarkiii</span>
+    <nav aria-label="More pages">
+      <a href="/en/">DARKCORE</a>
+      <a href="mailto:contact.darkcore@gmail.com">Contact</a>
+      <a href="/en/darkdeck/terms">Terms of use</a>
+      <a href="/en/darkdeck/privacy">DarkDeck privacy</a>
+      <a href="/en/imprint">Imprint</a>
+    </nav>
+  </div>
+</footer>
+
+</body>
+</html>

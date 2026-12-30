@@ -5,6 +5,10 @@
     {
       "source": "/download",
       "destination": "/api/download"
+    },
+    {
+      "source": "/darkdeck/download",
+      "destination": "/api/darkdeck/download"
     }
   ],
   "headers": [

@@ -8,6 +8,8 @@ import { extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { GET as release } from "../api/release.js";
 import { GET as download } from "../api/download.js";
+import { GET as deckRelease } from "../api/darkdeck/release.js";
+import { GET as deckDownload } from "../api/darkdeck/download.js";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const PORT = Number(process.env.PORT ?? 4321);
@@ -22,7 +24,7 @@ const TYPES = {
   ".webp": "image/webp",
   ".jpg": "image/jpeg",
 };
-const ROUTES = { "/api/release": release, "/download": download, "/api/download": download };
+const ROUTES = { "/api/release": release, "/download": download, "/api/download": download, "/api/darkdeck/release": deckRelease, "/darkdeck/download": deckDownload };
 
 async function send(res, response) {
   res.writeHead(response.status, Object.fromEntries(response.headers));
@@ -41,7 +43,8 @@ createServer(async (req, res) => {
     const rel = decodeURIComponent(path).replace(/\/$/, "/index.html") || "/index.html";
     const file = normalize(join(ROOT, extname(rel) ? rel : `${rel}.html`));
     if (!file.startsWith(ROOT) || /[\\/](api|dev)[\\/]/.test(file.slice(ROOT.length))) throw new Error("verboten");
-    const body = await readFile(file);
+    // /darkdeck → darkdeck/index.html, wenn es keine darkdeck.html gibt
+    const body = await readFile(file).catch(() => readFile(file.replace(/\.html$/, "/index.html")));
     res.writeHead(200, { "Content-Type": TYPES[extname(file)] ?? "application/octet-stream" });
     res.end(body);
   } catch {
