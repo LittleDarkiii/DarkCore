@@ -26,6 +26,7 @@ mod notify;
 mod paths;
 mod power;
 mod recap;
+mod remote;
 mod scanner;
 mod sound;
 mod screenshots;
@@ -44,9 +45,10 @@ pub fn extract_child() -> Option<i32> {
 
 pub fn run() {
     tauri::Builder::default()
-        // Muss als erstes Plugin registriert werden: Ein zweiter Start öffnet nur das vorhandene Fenster.
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            app_window::show_main(app);
+        // Muss als erstes Plugin registriert werden: Ein zweiter Start öffnet das vorhandene Fenster
+        // oder führt einen Befehl aus (Mini-Modus, Screenshots – siehe remote.rs).
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            remote::second_instance(app, &args);
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
@@ -95,6 +97,9 @@ pub fn run() {
                 }
             }
 
+            // DarkDeck erkennt daran, dass diese Version die Start-Befehle versteht
+            remote::announce(&database);
+            app.manage(remote::PendingRoute::default());
             app.manage(database);
             app.manage(paths);
             // Symbol im Infobereich; Schließen blendet DARKCORE nur aus (abschaltbar)
@@ -138,6 +143,8 @@ pub fn run() {
             let modules = modules::ModuleManager::default();
             modules.start_enabled(app.handle());
             app.manage(modules);
+            // Mit „--toggle-mini“ oder „--open-screenshots“ gestartet?
+            remote::first_instance(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -148,6 +155,7 @@ pub fn run() {
             commands::app::mini_close,
             commands::app::mini_is_open,
             commands::app::show_main_window,
+            remote::take_pending_route,
             commands::system::was_restored,
             commands::system::restart_app,
             commands::system::list_backups,

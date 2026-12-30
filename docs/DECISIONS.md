@@ -790,6 +790,12 @@ Monate ab der ersten Musik (`music_stats.monthly`). Das Säulendiagramm kürzt B
 - **Der Mini-Modus liest nur** (`pinned_achievements`). Würde er selbst freischalten, bliebe die Mitteilung des Trackers aus.
   Sind alle drei schon erreicht, wird gar nicht gerechnet. Neu gelesen wird bei Änderungen und sonst alle 5 Minuten.
 
+### D-103 · Start-Befehle für DarkDeck
+- `darkcore.exe --toggle-mini` und `--open-screenshots` (`remote.rs`). **Nur diese zwei festen Befehle**, keine Pfade oder Seiten von außen,
+  kein Netzwerk. Läuft DARKCORE schon, führt die laufende App den Befehl aus.
+- Beim Start schreibt DARKCORE eine Kennung (`remote.control`) mit Pfad, Größe und Änderungszeit der eigenen Programmdatei.
+  DarkDeck schickt die Befehle nur, wenn sie passt. Ältere Versionen würden sie ignorieren und nur ihr Fenster öffnen.
+
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.
 **Warum:** Ein Favorit oder Spielstart ist sofort überall sichtbar, ohne erneutes Laden.

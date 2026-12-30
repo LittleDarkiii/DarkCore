@@ -1,5 +1,6 @@
 // Screenshot-Verwaltung: neueste Screenshots aus Windows, Xbox Game Bar, Steam und eigenen Ordnern.
 import { useCallback, useEffect, useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { ChevronLeft, ChevronRight, ExternalLink, FolderOpen, FolderPlus, Gamepad2, Image, RefreshCw, X } from "lucide-react";
 import { Button, Card, EmptyState, Modal } from "../../components/ui";
@@ -30,6 +31,18 @@ export function ScreenshotsTool() {
       toast.error(errorText(e));
     }
   }, [filter, limit, app]);
+
+  // „/tools?view=screenshots“ (z. B. von DarkDeck): zur Galerie scrollen, sie steht ganz unten.
+  // Kurz warten, weil beim Seitenwechsel erst nach oben gescrollt wird; nach dem Laden noch einmal.
+  const [params] = useSearchParams();
+  const { key } = useLocation();
+  const wanted = params.get("view") === "screenshots";
+  const loaded = shots != null;
+  useEffect(() => {
+    if (!wanted) return;
+    const timer = setTimeout(() => document.querySelector(".dc-tools__shots")?.scrollIntoView({ block: "start" }), 120);
+    return () => clearTimeout(timer);
+  }, [wanted, loaded, key]);
 
   // Steam-Spiele für den Spielfilter (nur beim Öffnen und Aktualisieren – der Ordner kann groß sein)
   const loadGames = useCallback(() => {

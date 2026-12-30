@@ -2,6 +2,18 @@
   "_hinweis": "Änderungen je Version für die Website (Changelog-Seite und „Neu in dieser Version“). Neueste zuerst. Bei jedem Release ergänzen.",
   "versions": [
     {
+      "version": "1.22.0",
+      "date": "2026-12-30",
+      "de": [
+        "Neu: DarkDeck kann den Mini-Modus von DARKCORE per Taste am Handy umschalten",
+        "Neu: DarkDeck öffnet die Screenshot-Galerie von DARKCORE per Taste"
+      ],
+      "en": [
+        "New: DarkDeck can toggle the DARKCORE mini mode with a key on your phone",
+        "New: DarkDeck opens the DARKCORE screenshot gallery with a key"
+      ]
+    },
+    {
       "version": "1.21.0",
       "date": "2026-12-30",
       "de": [
