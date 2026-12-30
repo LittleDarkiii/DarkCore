@@ -55,22 +55,6 @@ den Update-Hinweis der App.
 - Weitergeleitet wird nur auf `.exe`-Dateien aus dem eigenen Release-Repository (siehe `api/_lib/release.js`).
 - Es werden keine Schlüssel oder Zugangsdaten gebraucht.
 
-## DarkDeck
-
-| Adresse | Inhalt |
-|---|---|
-| `/darkdeck` · `/en/darkdeck` | Vorstellung und Download |
-| `/darkdeck/datenschutz` · `/en/darkdeck/privacy` | Datenschutz der App DarkDeck |
-| `/darkdeck/nutzungsbedingungen` · `/en/darkdeck/terms` | Nutzungsbedingungen |
-| `/darkdeck/download` | Startet den Download (Englisch: `?lang=en`). Ohne Release zurück zum Download-Bereich |
-| `/api/darkdeck/release` | Stand für die Anzeige |
-
-- **Repository:** nur an einer Stelle, `REPO` in `api/_lib/darkdeck.js`. Es muss öffentlich sein.
-- **Release:** Tag `v1.0.0`, Installer `DarkDeck_1.0.0_x64-setup.exe` (Version gleich). Eine `latest.json` ist nicht nötig.
-- **Anzeige:** Fehlt Repository, Release oder Datei, steht dort „Kommt bald“. Antwortet GitHub nicht, ein neutraler Hinweis.
-- Ein neues Release erscheint nach spätestens etwa 10 Minuten, das allererste nach etwa 2.
-- Tests: `dev/darkdeck.test.js`.
-
 ## Feedback aus der App
 
 | Adresse | Was passiert |
