@@ -153,3 +153,18 @@ a {
     transform: translate(-50%, 6px);
   }
 }
+
+/* ── Farbverlauf (Customization → Akzentfarbe) ───────────
+   Große Schrift bekommt den Verlauf selbst; kleine Texte behalten zur Lesbarkeit eine feste Farbe. */
+html[data-gradient] :is(.dc-pagehead__title, .dc-hero__greeting span, .dc-titlebar__name b, .dc-mini__brand b) {
+  width: fit-content;
+  background: var(--dc-accent-fill);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+html[data-gradient] :is(.dc-pagehead__title, .dc-hero__greeting span)::selection {
+  color: var(--dc-on-accent);
+}

@@ -1,13 +1,26 @@
 // Customization Studio – DARKCORE nach eigenem Geschmack gestalten.
 import { useEffect, useState } from "react";
-import { Check, Layers, Palette, PanelLeft, Save, Sparkles, Trash2, User } from "lucide-react";
+import { ArrowLeftRight, Check, Layers, Palette, PanelLeft, Save, Sparkles, Trash2, User } from "lucide-react";
 import { ALWAYS_VISIBLE, availableNavItems, HIDDEN_SETTING, parseHidden } from "../../app/navigation";
 import { Button, Card, Field, PageHeader, Toggle } from "../../components/ui";
 import { api, isTauri } from "../../lib/api";
 import { errorText } from "../../lib/format";
 import { useSetting, useSettings } from "../../lib/store/settings";
 import { toast } from "../../lib/store/toasts";
-import { ACCENTS, contrast, isHex, THEMES } from "../../lib/theme";
+import {
+  ACCENTS,
+  activeGradient,
+  contrast,
+  GRADIENT_ON_SETTING,
+  GRADIENT_SETTING,
+  gradientCss,
+  GRADIENTS,
+  isHex,
+  mix,
+  onGradient,
+  THEMES,
+  worstContrast,
+} from "../../lib/theme";
 import type { SavedLayout } from "../../lib/types";
 import { parseLayout, serializeLayout } from "../dashboard/layout";
 import { useDashboardLayout, WidgetManager } from "./WidgetManager";
@@ -109,13 +122,33 @@ function LayoutsCard() {
 // ── Akzentfarbe ──────────────────────────────────────────────
 
 function AccentCard() {
-  const accent = useSetting("ui.accent", "#E04444");
+  const isGradient = useSetting(GRADIENT_ON_SETTING, "0") === "1";
   const set = useSettings((s) => s.set);
   const season = useSeason();
-  const lowContrast = isHex(accent) && contrast(accent, "#181818") < 3;
 
   return (
     <Card title={t("Akzentfarbe")} icon={<Palette />}>
+      <div className="dc-segmented dc-accentmode" role="radiogroup" aria-label={t("Art der Akzentfarbe")}>
+        {[false, true].map((g) => (
+          <button key={String(g)} role="radio" aria-checked={isGradient === g} className={isGradient === g ? "is-active" : undefined} onClick={() => void set(GRADIENT_ON_SETTING, g ? "1" : "0")}>
+            {g ? t("Farbverlauf") : t("Einfarbig")}
+          </button>
+        ))}
+      </div>
+      {isGradient ? <GradientPicker /> : <SolidPicker />}
+      {season && <p className="dc-studio__warn">{t("Gerade läuft ein Saison-Modus mit eigenen Farben. Deine Auswahl wird gespeichert und gilt wieder, sobald er endet.")}</p>}
+      <p className="dc-studio__hint">
+        {t("Diagramme mit mehreren Linien behalten ihre geprüften Farben, damit sie immer gut unterscheidbar bleiben.")}</p>
+    </Card>
+  );
+}
+
+function SolidPicker() {
+  const accent = useSetting("ui.accent", "#E04444");
+  const set = useSettings((s) => s.set);
+  const lowContrast = isHex(accent) && contrast(accent, "#181818") < 3;
+  return (
+    <>
       <div className="dc-swatches">
         {ACCENTS.map((a) => (
           <button
@@ -137,10 +170,50 @@ function AccentCard() {
         </span>
       </label>
       {lowContrast && <p className="dc-studio__warn">{t("Diese Farbe ist sehr dunkel und auf dem Hintergrund schwer zu erkennen.")}</p>}
-      {season && <p className="dc-studio__warn">{t("Gerade läuft ein Saison-Modus mit eigenen Farben. Deine Auswahl wird gespeichert und gilt wieder, sobald er endet.")}</p>}
-      <p className="dc-studio__hint">
-        {t("Diagramme mit mehreren Linien behalten ihre geprüften Farben, damit sie immer gut unterscheidbar bleiben.")}</p>
-    </Card>
+    </>
+  );
+}
+
+function GradientPicker() {
+  const stops = activeGradient("1", useSetting(GRADIENT_SETTING, ""))!;
+  const set = useSettings((s) => s.set);
+  const save = (next: string[]) => void set(GRADIENT_SETTING, next.join(","));
+  const current = stops.join(",").toLowerCase();
+  const hardToRead = worstContrast(stops, "#181818") < 3 || worstContrast(stops, onGradient(stops)) < 3;
+
+  return (
+    <>
+      <div className="dc-gradients">
+        {GRADIENTS.map((g) => {
+          const active = g.stops.join(",").toLowerCase() === current;
+          return (
+            <button key={g.id} className={active ? "dc-gradient is-active" : "dc-gradient"} aria-pressed={active} onClick={() => save(g.stops)}>
+              <span style={{ background: gradientCss(g.stops) }}>{active && <Check />}</span>
+              {g.name}
+            </button>
+          );
+        })}
+      </div>
+      <div className="dc-gradientpick">
+        <span className="dc-gradientpick__label">{t("Eigener Verlauf")}</span>
+        <div className="dc-gradientpick__row">
+          {stops.map((color, i) => (
+            <input key={i} type="color" value={color.toLowerCase()} aria-label={t("Farbe {n}", { n: i + 1 })} title={t("Farbe {n}", { n: i + 1 })} onChange={(e) => save(stops.map((s, j) => (j === i ? e.target.value : s)))} />
+          ))}
+          <Button size="sm" variant="secondary" icon={<ArrowLeftRight />} onClick={() => save([...stops].reverse())}>
+            {t("Umdrehen")}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => save(stops.length === 3 ? [stops[0]!, stops[2]!] : [stops[0]!, mix(stops[0]!, stops[1]!), stops[1]!])}>
+            {stops.length === 3 ? t("Nur zwei Farben") : t("Dritte Farbe")}
+          </Button>
+        </div>
+        <b className="dc-gradientpick__sample" style={{ backgroundImage: gradientCss(stops) }}>
+          DARKCORE
+        </b>
+      </div>
+      {hardToRead && <p className="dc-studio__warn">{t("Mindestens eine Farbe ist sehr dunkel. Überschriften oder Knöpfe sind damit teilweise schwer zu lesen.")}</p>}
+      <p className="dc-studio__hint">{t("Der Verlauf färbt Überschriften, Logo, Knöpfe, Schalter und Balken, auch im Mini-Modus. Kleine Texte und Symbole behalten zur Lesbarkeit eine feste Farbe daraus.")}</p>
+    </>
   );
 }
 

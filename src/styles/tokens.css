@@ -12,6 +12,9 @@
 
   --dc-accent: #e04444;
   --dc-accent-hover: #ff5555;
+  /* Gefüllte Akzentflächen (Knöpfe, Balken, Schalter) – bei aktivem Farbverlauf ein Verlauf, nur für `background` */
+  --dc-accent-fill: var(--dc-accent);
+  --dc-accent-fill-hover: var(--dc-accent-hover);
   --dc-accent-soft: rgba(224, 68, 68, 0.12);
   --dc-accent-glow: rgba(224, 68, 68, 0.35);
   /* Schrift auf Akzentflächen (wird bei hellen Akzentfarben automatisch dunkel) */

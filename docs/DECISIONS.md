@@ -790,11 +790,25 @@ Monate ab der ersten Musik (`music_stats.monthly`). Das Säulendiagramm kürzt B
 - **Der Mini-Modus liest nur** (`pinned_achievements`). Würde er selbst freischalten, bliebe die Mitteilung des Trackers aus.
   Sind alle drei schon erreicht, wird gar nicht gerechnet. Neu gelesen wird bei Änderungen und sonst alle 5 Minuten.
 
-### D-103 · Start-Befehle für DarkDeck
+### D-103 · Start-Befehle für andere Programme
 - `darkcore.exe --toggle-mini` und `--open-screenshots` (`remote.rs`). **Nur diese zwei festen Befehle**, keine Pfade oder Seiten von außen,
   kein Netzwerk. Läuft DARKCORE schon, führt die laufende App den Befehl aus.
 - Beim Start schreibt DARKCORE eine Kennung (`remote.control`) mit Pfad, Größe und Änderungszeit der eigenen Programmdatei.
-  DarkDeck schickt die Befehle nur, wenn sie passt. Ältere Versionen würden sie ignorieren und nur ihr Fenster öffnen.
+  Andere Programme schicken die Befehle nur, wenn sie passt. Ältere Versionen würden sie ignorieren und nur ihr Fenster öffnen.
+
+### D-104 · Links öffnet Windows selbst, Epic-Spiele starten über Epic
+- `launcher::open_url` nutzt `ShellExecuteW` statt `explorer <Link>`. **Warum:** Der Explorer verschluckt Links mit `?a=b` und öffnet
+  stattdessen „Dokumente“ – Epic-Spiele ließen sich so nie per Link starten. Nur `shell:AppsFolder` (Store-Apps) bleibt beim Explorer.
+- `scanner/epic.rs` liest auch den neuen Epic-Launcher (`com.epicgames.eglv2\installations.jsonl`, je Installation gilt die letzte Zeile;
+  Namen aus dem Katalog-Zwischenspeicher). Der bisherige Manifest-Ordner wird weiter gelesen. Nie Anmeldedaten.
+- Ist bei einem Spiel direkt eine Epic-Spieldatei hinterlegt, startet DARKCORE sie über Epic (`link_for_exe`). Das gilt nur für die
+  eigentliche Start-Datei und `*-Win64-Shipping*.exe`; Mod-Starter im selben Ordner bleiben unangetastet. Der Eintrag wird nicht geändert.
+
+### D-105 · Farbverläufe
+- `ui.gradient.on` und `ui.gradient` (zwei oder drei Farben). `ui.accent` bleibt dabei gespeichert und gilt nach dem Ausschalten wieder.
+- `--dc-accent` ist **immer eine feste Farbe** (Linien, Symbole, kleine Schrift, Diagramme, Bilder). Gefüllte Flächen nutzen
+  `--dc-accent-fill`; neue Flächen bitte ebenso. Verlaufsschrift nur bei Überschriften, Spielername und Logo-Schriftzug.
+- Schriftfarbe auf Verläufen richtet sich nach der am schlechtesten lesbaren Stelle. Vorlagen sind per Test geprüft. Ein Saison-Modus hat Vorrang.
 
 ### D-015 · Gemeinsamer Spiele-Speicher im Frontend (Phase 3)
 **Entscheidung:** `useGames` (Zustand) lädt die Bibliothek einmal; Bibliothek, Profil und Dashboard lesen daraus.

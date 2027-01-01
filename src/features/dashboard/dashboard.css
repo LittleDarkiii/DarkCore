@@ -180,7 +180,7 @@
   height: 32px;
   border: none;
   border-radius: var(--dc-radius-sm);
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
   color: var(--dc-on-accent);
   cursor: pointer;
   opacity: 0;
@@ -195,7 +195,7 @@
   opacity: 1;
 }
 .dc-recent__play:hover {
-  background: var(--dc-accent-hover);
+  background: var(--dc-accent-fill-hover);
 }
 
 /* ── Favoriten ───────────────────────────────────────── */
@@ -421,7 +421,7 @@ button.dc-quick__tile {
   bottom: 0;
   height: 2px;
   width: 0;
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
   transition: width var(--dc-dur) var(--dc-ease);
 }
 .dc-quick__tile:hover {
@@ -590,7 +590,7 @@ button.dc-quick__tile {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
 }
 .dc-topgames li > b {
   flex: none;
@@ -632,7 +632,7 @@ button.dc-quick__tile {
   background: var(--dc-warning);
 }
 .dc-storage__row.is-crit .dc-storage__bar i {
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
 }
 .dc-wdwidget {
   display: flex;

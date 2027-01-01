@@ -136,7 +136,8 @@ fn detect_riot() -> Option<PathBuf> {
 fn detect_epic() -> Option<PathBuf> {
     let rel = "Launcher\\Portal\\Binaries\\Win64\\EpicGamesLauncher.exe";
     uninstall_location("Epic Games Launcher")
-        .and_then(|dir| existing(dir.join(rel)))
+        // Der neue Launcher liegt direkt im Installationsordner
+        .and_then(|dir| existing(dir.join(rel)).or_else(|| existing(dir.join("EpicGamesLauncher.exe"))))
         .or_else(|| existing(PathBuf::from("C:\\Program Files (x86)\\Epic Games").join(rel)))
 }
 

@@ -57,7 +57,7 @@
   color: var(--dc-text-primary);
 }
 .dc-launcher.is-running .dc-launcher__mono {
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
   border-color: var(--dc-accent);
   color: var(--dc-on-accent);
 }
@@ -82,7 +82,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
   animation: dc-pulse 1.6s ease-in-out infinite;
 }
 .dc-launcher__path {
@@ -174,7 +174,7 @@
   border-radius: 3px;
 }
 .dc-scan__box.is-on {
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
   border-color: var(--dc-accent);
 }
 .dc-scan__box svg {

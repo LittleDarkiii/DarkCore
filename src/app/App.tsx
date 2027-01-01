@@ -33,6 +33,7 @@ import { GameDetailPage } from "../features/discovery/GameDetailPage";
 import { ModsPage } from "../features/mods/ModsPage";
 import { NavigateListener } from "./NavigateListener";
 import { applyTheme } from "../lib/theme";
+import { useGradient } from "../lib/hooks/useGradient";
 import { useSeason, useSeasonClockRunner } from "../features/season/useSeason";
 import { applyFont, DEFAULT_FONT, FONT_SETTING } from "../lib/fonts";
 import { useAchievements } from "../lib/store/achievements";
@@ -71,6 +72,7 @@ export function App() {
   const initTracker = useTracker((s) => s.init);
   const initTimers = useTimers((s) => s.init);
   const accent = useSetting("ui.accent", "#E04444");
+  const gradient = useGradient();
   const theme = useSetting("ui.theme", "darkcore");
   const motion = useSetting("ui.motion", "1") !== "0";
   const font = useSetting(FONT_SETTING, DEFAULT_FONT);
@@ -91,8 +93,8 @@ export function App() {
 
   // Akzentfarbe, Design, Animationen und Saison-Modus sofort anwenden (auch bei Änderungen im Customization Studio)
   useEffect(() => {
-    applyTheme({ accent, theme, motion, season });
-  }, [accent, theme, motion, season]);
+    applyTheme({ accent, theme, motion, gradient, season });
+  }, [accent, theme, motion, gradient, season]);
 
   // Schriftart (eigene Dateien werden vom Backend geladen; fehlt die Datei, bleibt der Standard)
   useEffect(() => {

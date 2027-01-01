@@ -91,7 +91,7 @@
 .dc-price b {
   padding: 1px 5px;
   border-radius: 3px;
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
   color: var(--dc-on-accent);
   font-size: var(--dc-text-xs);
 }

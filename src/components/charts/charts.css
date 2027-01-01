@@ -131,7 +131,7 @@
 }
 .dc-meter__fill {
   height: 100%;
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
   border-radius: 3px;
   transition: width var(--dc-dur-slow) var(--dc-ease);
 }

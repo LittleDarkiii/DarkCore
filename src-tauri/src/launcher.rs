@@ -72,16 +72,49 @@ fn shell_start(path: &Path, args: &str) -> AppResult<()> {
 }
 
 /// Öffnet einen erlaubten Link (https://, discord://, steam:// …) mit dem zuständigen Programm.
-/// Der Explorer übernimmt das – ohne Kommandozeile, daher keine Probleme mit Sonderzeichen.
 pub fn open_url(url: &str) -> AppResult<()> {
     if !is_allowed_url(url) {
         return Err(AppError::Invalid(tr!("Diese Art von Link ist nicht erlaubt", "This type of link isn't allowed").into()));
     }
-    Command::new("explorer")
-        .arg(url.trim())
-        .spawn()
-        .map_err(|e| AppError::Launch(e.to_string()))?;
-    Ok(())
+    let url = url.trim();
+    // Store-Apps (shell:AppsFolder\…) startet der Explorer. Links mit „?a=b“ dagegen verschluckt er und öffnet „Dokumente“.
+    if url.to_ascii_lowercase().starts_with("shell:") {
+        Command::new("explorer").arg(url).spawn().map_err(|e| AppError::Launch(e.to_string()))?;
+        return Ok(());
+    }
+    shell_open(url)
+}
+
+/// Link an Windows übergeben (wie ein Klick). Eigener Thread, weil Windows dafür COM braucht;
+/// gewartet wird nur kurz, damit die Oberfläche nie hängt.
+fn shell_open(url: &str) -> AppResult<()> {
+    use windows_sys::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE};
+    use windows_sys::Win32::UI::Shell::ShellExecuteW;
+    use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+
+    let wide = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
+    let (verb, target) = (wide("open"), wide(url));
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        // SAFETY: `verb` und `target` sind nullterminiert und leben bis nach dem Aufruf; COM wird nur nach Erfolg freigegeben.
+        let code = unsafe {
+            let com = CoInitializeEx(std::ptr::null(), (COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE) as u32);
+            let r = ShellExecuteW(std::ptr::null_mut(), verb.as_ptr(), target.as_ptr(), std::ptr::null(), std::ptr::null(), SW_SHOWNORMAL);
+            if com >= 0 {
+                CoUninitialize();
+            }
+            r as isize
+        };
+        let _ = tx.send(code);
+    });
+    match rx.recv_timeout(std::time::Duration::from_secs(4)) {
+        // Werte bis 32 sind laut Windows Fehler, z. B. 31: kein Programm für diese Art von Link
+        Ok(code) if code <= 32 => Err(AppError::Launch(trf!(
+            "Windows konnte den Link nicht öffnen. Ist das passende Programm installiert? (Code {code})",
+            "Windows couldn't open the link. Is the matching program installed? (code {code})"
+        ))),
+        _ => Ok(()),
+    }
 }
 
 /// Öffnet eine Datei mit dem Standardprogramm (z. B. ein Screenshot in der Fotos-App).
@@ -124,6 +157,15 @@ mod tests {
     fn empty_and_missing_targets_are_rejected() {
         assert!(matches!(launch("", "", ""), Err(AppError::Launch(_))));
         assert!(matches!(launch("C:\\gibt\\es\\nicht.exe", "", ""), Err(AppError::Launch(_))));
+    }
+
+    /// Harmloser Echttest: bittet den Epic Games Launcher nur, nach Updates zu suchen.
+    #[test]
+    #[ignore = "braucht den Epic Games Launcher"]
+    fn live_epic_link() {
+        let game = crate::scanner::epic::scan().into_iter().next().expect("kein Epic-Spiel installiert");
+        let url = game.launch_target.replace("action=launch", "action=updatecheck");
+        println!("{} {:?}", game.name, open_url(&url));
     }
 
     #[test]

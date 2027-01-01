@@ -155,10 +155,21 @@ pub fn launch_game(
     Ok(to_dto(repo::get(&db, id)?, &paths))
 }
 
+fn epic_link(exe: &str) -> Option<String> {
+    if !Path::new(exe).extension().is_some_and(|e| e.eq_ignore_ascii_case("exe")) {
+        return None;
+    }
+    crate::scanner::epic::link_for_exe(exe, &crate::scanner::epic::installs())
+}
+
 /// Spiel starten – gemeinsam genutzt von der Bibliothek und von COMMAND.
 pub fn start_game(db: &Database, tracker: &TrackerService, id: i64) -> AppResult<()> {
     let game = repo::get(db, id)?;
-    launcher::launch(&game.exe_path, &game.launch_args, &game.install_path)?;
+    // Direkt hinterlegte Epic-Spieldatei: über den Epic Games Launcher starten, sonst verweigern viele Spiele den Start
+    match epic_link(&game.exe_path) {
+        Some(link) => launcher::open_url(&link)?,
+        None => launcher::launch(&game.exe_path, &game.launch_args, &game.install_path)?,
+    }
     repo::mark_played(db, id)?;
     // Kurz warten, bis der Spielprozess läuft, dann gezielt erfassen.
     tracker.poke_after(std::time::Duration::from_secs(6));

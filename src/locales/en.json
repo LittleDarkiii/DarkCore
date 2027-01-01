@@ -2129,5 +2129,21 @@
   "Zeigt": "Shows",
   "Favoriten-Erfolge": "Favorite achievements",
   "Aktueller Rang": "Current rank",
-  "{n} von höchstens {max} angepinnt. Anpinnen kannst du auf der Seite „Erfolge“.": "{n} of up to {max} pinned. You can pin achievements on the “Achievements” page."
+  "{n} von höchstens {max} angepinnt. Anpinnen kannst du auf der Seite „Erfolge“.": "{n} of up to {max} pinned. You can pin achievements on the “Achievements” page.",
+  "Polarlicht": "Aurora",
+  "Sonnenuntergang": "Sunset",
+  "Ozean": "Ocean",
+  "Dschungel": "Jungle",
+  "Zuckerwatte": "Cotton candy",
+  "Goldschatz": "Treasure",
+  "Art der Akzentfarbe": "Accent color type",
+  "Farbverlauf": "Gradient",
+  "Einfarbig": "Solid",
+  "Eigener Verlauf": "Custom gradient",
+  "Farbe {n}": "Color {n}",
+  "Umdrehen": "Flip",
+  "Nur zwei Farben": "Two colors only",
+  "Dritte Farbe": "Third color",
+  "Mindestens eine Farbe ist sehr dunkel. Überschriften oder Knöpfe sind damit teilweise schwer zu lesen.": "At least one color is very dark. Some headings or buttons will be hard to read.",
+  "Der Verlauf färbt Überschriften, Logo, Knöpfe, Schalter und Balken, auch im Mini-Modus. Kleine Texte und Symbole behalten zur Lesbarkeit eine feste Farbe daraus.": "The gradient colors headings, the logo, buttons, switches and bars, in mini mode too. Small text and icons keep one solid color from it so they stay readable."
 }

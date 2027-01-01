@@ -2,6 +2,20 @@
   "_hinweis": "Änderungen je Version für die Website (Changelog-Seite und „Neu in dieser Version“). Neueste zuerst. Bei jedem Release ergänzen.",
   "versions": [
     {
+      "version": "1.23.0",
+      "date": "2027-01-01",
+      "de": [
+        "Neu: Farbverläufe als Akzentfarbe, mit acht Vorlagen oder zwei bis drei eigenen Farben (Customization)",
+        "Behoben: Fortnite und andere Epic-Spiele starten jetzt über den Epic Games Launcher",
+        "Neu: Der neue Epic Games Launcher und seine Spiele werden erkannt"
+      ],
+      "en": [
+        "New: gradients as accent color, with eight presets or two to three colors of your own (Customization)",
+        "Fixed: Fortnite and other Epic games now start through the Epic Games Launcher",
+        "New: the new Epic Games Launcher and its games are detected"
+      ]
+    },
+    {
       "version": "1.22.0",
       "date": "2026-12-30",
       "de": [

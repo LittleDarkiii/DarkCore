@@ -49,7 +49,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
   box-shadow: 0 0 8px var(--dc-accent-glow);
   animation: dc-pulse 1.6s ease-in-out infinite;
 }
@@ -153,7 +153,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
   border-radius: 3px 3px 0 0;
   transition: height var(--dc-dur-slow) var(--dc-ease);
 }

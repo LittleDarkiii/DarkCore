@@ -220,6 +220,85 @@
   color: var(--dc-text-primary);
 }
 
+.dc-accentmode {
+  align-self: flex-start;
+}
+.dc-gradients {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--dc-space-3) var(--dc-space-2);
+}
+.dc-gradient {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: var(--dc-text-xs);
+  color: var(--dc-text-secondary);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.dc-gradient > span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 34px;
+  border: 2px solid transparent;
+  border-radius: var(--dc-radius-sm);
+  background-origin: border-box !important;
+  transition: transform var(--dc-dur-fast) var(--dc-ease);
+}
+.dc-gradient:hover > span {
+  transform: scale(1.04);
+}
+.dc-gradient.is-active {
+  color: var(--dc-text-primary);
+}
+.dc-gradient.is-active > span {
+  border-color: var(--dc-text-primary);
+}
+.dc-gradient svg {
+  width: 18px;
+  height: 18px;
+  color: #0b0b0b;
+}
+.dc-gradientpick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-space-2);
+}
+.dc-gradientpick__label {
+  font-size: var(--dc-text-sm);
+  color: var(--dc-text-secondary);
+}
+.dc-gradientpick__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dc-space-2);
+}
+.dc-gradientpick input {
+  width: 40px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--dc-border-strong);
+  border-radius: var(--dc-radius-sm);
+  background: transparent;
+  cursor: pointer;
+}
+.dc-gradientpick__sample {
+  width: fit-content;
+  font-family: var(--dc-font-display);
+  font-size: var(--dc-text-2xl);
+  line-height: 1.2;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 /* ── Designs ─────────────────────────────────────────── */
 .dc-themes {
   display: grid;
@@ -277,7 +356,7 @@
   top: 10px;
   width: 3px;
   height: 10px;
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
 }
 
 /* ── Sidebar-Bereiche ────────────────────────────────── */

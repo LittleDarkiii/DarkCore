@@ -63,7 +63,7 @@
 .dc-recap-banner__new {
   padding: 1px 8px;
   border-radius: 10px;
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
   color: var(--dc-on-accent);
   font-family: var(--dc-font-ui);
   font-size: var(--dc-text-xs);
@@ -387,7 +387,7 @@
 .dc-recap__share span {
   position: absolute;
   inset: 0 auto 0 0;
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
   animation: dc-recap-grow 900ms 700ms var(--dc-ease) both;
   transform-origin: left;
 }
@@ -490,7 +490,7 @@
   animation: dc-recap-rise 700ms var(--dc-ease) both;
 }
 .dc-grecap__days i.is-on {
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
 }
 .dc-grecap__days small {
   font-size: 11px;

@@ -44,7 +44,7 @@
   gap: 6px;
   height: 28px;
   padding: 0 var(--dc-mini-pad);
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
   color: var(--dc-on-accent);
   font-size: 12px;
   font-weight: 600;
@@ -117,7 +117,7 @@
   color: var(--dc-text-primary);
 }
 .dc-mini__bar button:last-child:hover {
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
   color: var(--dc-on-accent);
 }
 .dc-mini__bar svg {
@@ -219,7 +219,7 @@
   display: block;
   height: 100%;
   border-radius: 2px;
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
   transition: width var(--dc-dur) var(--dc-ease);
 }
 .dc-mini__row.is-met .dc-mini__meter span {

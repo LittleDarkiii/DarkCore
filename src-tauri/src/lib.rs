@@ -97,7 +97,7 @@ pub fn run() {
                 }
             }
 
-            // DarkDeck erkennt daran, dass diese Version die Start-Befehle versteht
+            // Andere Programme erkennen daran, dass diese Version die Start-Befehle versteht
             remote::announce(&database);
             app.manage(remote::PendingRoute::default());
             app.manage(database);

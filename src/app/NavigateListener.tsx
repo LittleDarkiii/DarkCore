@@ -1,4 +1,4 @@
-// Klick auf eine Windows-Mitteilung oder ein Befehl von außen (DarkDeck): DARKCORE öffnet die passende Seite.
+// Klick auf eine Windows-Mitteilung oder ein Startbefehl von außen: DARKCORE öffnet die passende Seite.
 import { useEffect } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { useNavigate } from "react-router-dom";

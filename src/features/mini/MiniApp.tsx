@@ -19,6 +19,7 @@ import { useSetting, useSettings } from "../../lib/store/settings";
 import { useTimers } from "../../lib/store/timers";
 import { useTracker } from "../../lib/store/tracker";
 import { applyTheme } from "../../lib/theme";
+import { useGradient } from "../../lib/hooks/useGradient";
 import type { Snapshot, Stats } from "../../lib/types";
 import { AlbumArt } from "../music/MusicArt";
 import { refreshMusicNow, useMusicNow } from "../music/useMusicNow";
@@ -52,6 +53,7 @@ export function MiniApp() {
   const loaded = useSettings((s) => s.loaded);
   const values = useSettings((s) => s.values);
   const accent = useSetting("ui.accent", "#E04444");
+  const gradient = useGradient();
   const theme = useSetting("ui.theme", "darkcore");
   const font = useSetting(FONT_SETTING, DEFAULT_FONT);
   const items = parseMiniItems(values[MINI_ITEMS_SETTING]);
@@ -71,8 +73,8 @@ export function MiniApp() {
   }, []);
 
   useEffect(() => {
-    applyTheme({ accent, theme, motion: false, season });
-  }, [accent, theme, season]);
+    applyTheme({ accent, theme, motion: false, gradient, season });
+  }, [accent, theme, gradient, season]);
   useEffect(() => {
     void applyFont(font, isTauri() ? api.readCustomFont : undefined);
   }, [font]);

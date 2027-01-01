@@ -41,7 +41,7 @@
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
   transition: width var(--dc-dur-slow) var(--dc-ease);
 }
 .dc-tile .dc-ach__bar {

@@ -48,11 +48,11 @@
 }
 
 .dc-btn--primary {
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
   color: var(--dc-on-accent);
 }
 .dc-btn--primary:hover {
-  background: var(--dc-accent-hover);
+  background: var(--dc-accent-fill-hover);
   box-shadow: 0 0 18px var(--dc-accent-glow);
 }
 .dc-btn--secondary {
@@ -142,7 +142,7 @@
   content: "";
   width: 18px;
   height: 2px;
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
 }
 .dc-pagehead__title {
   margin-top: var(--dc-space-2);
@@ -368,7 +368,7 @@ select.dc-input option {
   color: var(--dc-text-primary);
 }
 .dc-toggle.is-on .dc-toggle__track {
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
   border-color: var(--dc-accent);
 }
 .dc-toggle.is-on .dc-toggle__thumb {

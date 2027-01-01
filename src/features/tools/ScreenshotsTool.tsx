@@ -32,7 +32,7 @@ export function ScreenshotsTool() {
     }
   }, [filter, limit, app]);
 
-  // „/tools?view=screenshots“ (z. B. von DarkDeck): zur Galerie scrollen, sie steht ganz unten.
+  // „/tools?view=screenshots“ (z. B. per Startbefehl): zur Galerie scrollen, sie steht ganz unten.
   // Kurz warten, weil beim Seitenwechsel erst nach oben gescrollt wird; nach dem Laden noch einmal.
   const [params] = useSearchParams();
   const { key } = useLocation();

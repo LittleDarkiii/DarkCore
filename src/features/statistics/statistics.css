@@ -401,7 +401,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
 }
 .dc-breakdown__sessions {
   font-size: var(--dc-text-xs);
@@ -595,7 +595,7 @@
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
   transition: width var(--dc-dur) var(--dc-ease);
 }
 .dc-goal.is-met .dc-goal__bar span {

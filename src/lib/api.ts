@@ -115,7 +115,7 @@ export const api = {
   openPartner: (id: string) => invoke<void>("open_partner", { id }),
   openDiscord: () => invoke<void>("open_discord"),
   // Fenster: Mini-Modus und Hauptfenster
-  /** Seite, die beim Start verlangt wurde (z. B. von DarkDeck) – nur einmal abholbar */
+  /** Seite, die beim Start verlangt wurde (z. B. per Startbefehl) – nur einmal abholbar */
   takePendingRoute: () => invoke<string | null>("take_pending_route"),
   miniToggle: () => invoke<boolean>("mini_toggle"),
   miniClose: () => invoke<void>("mini_close"),

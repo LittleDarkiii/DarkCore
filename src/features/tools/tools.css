@@ -64,7 +64,7 @@
 }
 .dc-timer__bar div {
   height: 100%;
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
   transition: width 1s linear;
 }
 .dc-timer__presets {
@@ -193,12 +193,12 @@
   color: var(--dc-text-secondary);
 }
 .dc-calc__keys button.is-eq {
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
   border-color: var(--dc-accent);
   color: var(--dc-on-accent);
 }
 .dc-calc__keys button.is-eq:hover {
-  background: var(--dc-accent-hover);
+  background: var(--dc-accent-fill-hover);
 }
 .dc-calc__history {
   list-style: none;

@@ -9,6 +9,7 @@
 //! Anti-Cheat erwarten.
 
 pub mod auto;
+pub mod epic;
 pub mod exe;
 pub mod folder;
 pub mod library;
@@ -155,60 +156,6 @@ pub fn scan_steam() -> Vec<FoundGame> {
     found
 }
 
-// ── Epic Games ───────────────────────────────────────────────
-
-#[derive(Deserialize)]
-#[serde(rename_all = "PascalCase")]
-struct EpicManifest {
-    display_name: String,
-    install_location: String,
-    app_name: String,
-    #[serde(default)]
-    catalog_namespace: String,
-    #[serde(default)]
-    catalog_item_id: String,
-    #[serde(default)]
-    app_categories: Vec<String>,
-    /// Wird gerade noch heruntergeladen
-    #[serde(default, rename = "bIsIncompleteInstall")]
-    incomplete: bool,
-}
-
-pub fn parse_epic_manifest(text: &str) -> Option<FoundGame> {
-    let m: EpicManifest = serde_json::from_str(text).ok()?;
-    if !m.app_categories.iter().any(|c| c == "games") {
-        return None; // z. B. Software wie Discord
-    }
-    if m.incomplete {
-        return None;
-    }
-    Some(FoundGame {
-        source: "epic".into(),
-        launch_target: format!(
-            "com.epicgames.launcher://apps/{}%3A{}%3A{}?action=launch&silent=true",
-            m.catalog_namespace, m.catalog_item_id, m.app_name
-        ),
-        external_id: m.app_name,
-        name: m.display_name,
-        install_path: m.install_location,
-        launch_args: String::new(),
-        in_library: false,
-        suggestion: false,
-        likely: true,
-    })
-}
-
-pub fn scan_epic() -> Vec<FoundGame> {
-    let dir = program_data().join("Epic\\EpicGamesLauncher\\Data\\Manifests");
-    let Ok(entries) = std::fs::read_dir(dir) else { return Vec::new() };
-    entries
-        .flatten()
-        .filter(|e| e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case("item")))
-        .filter_map(|e| parse_epic_manifest(&std::fs::read_to_string(e.path()).ok()?))
-        .filter(|g| Path::new(&g.install_path).is_dir())
-        .collect()
-}
-
 // ── Riot ─────────────────────────────────────────────────────
 
 fn riot_display_name(product: &str) -> String {
@@ -274,7 +221,7 @@ pub fn scan_all(folders: &[String]) -> Vec<FoundGame> {
     let programs = uninstall::entries();
     let launchers = [
         scan_steam(),
-        scan_epic(),
+        epic::scan(),
         scan_riot(),
         stores::scan_gog(),
         stores::scan_ubisoft(&programs),
@@ -339,19 +286,6 @@ mod tests {
         let acf = |f: &str| format!("\t\"StateFlags\"\t\t\"{f}\"");
         assert!(steam_complete(&acf("4")) && steam_complete(&acf("516")) && steam_complete(""));
         assert!(!steam_complete(&acf("1026")));
-        let epic = r#"{"DisplayName":"X","InstallLocation":"D:\\X","AppName":"X","AppCategories":["games"],"bIsIncompleteInstall":true}"#;
-        assert!(parse_epic_manifest(epic).is_none());
-    }
-
-    #[test]
-    fn parses_epic_games_and_skips_software() {
-        let game = r#"{"DisplayName":"Fortnite","InstallLocation":"D:\\Fortnite","AppName":"Fortnite",
-            "CatalogNamespace":"fn","CatalogItemId":"4fe7","AppCategories":["games","applications"]}"#;
-        let g = parse_epic_manifest(game).unwrap();
-        assert_eq!(g.name, "Fortnite");
-        assert_eq!(g.launch_target, "com.epicgames.launcher://apps/fn%3A4fe7%3AFortnite?action=launch&silent=true");
-        let software = r#"{"DisplayName":"Discord","InstallLocation":"C:\\x","AppName":"d","AppCategories":["software"]}"#;
-        assert!(parse_epic_manifest(software).is_none());
     }
 
     #[test]

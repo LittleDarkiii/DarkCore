@@ -249,7 +249,7 @@
 .dc-progress > div {
   height: 100%;
   border-radius: 3px;
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
   transition: width 0.2s ease;
 }
 
@@ -476,7 +476,7 @@
 }
 .dc-sound.is-active .dc-sound__check {
   border-color: var(--dc-accent);
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
   color: var(--dc-on-accent);
 }
 .dc-sound__check svg {

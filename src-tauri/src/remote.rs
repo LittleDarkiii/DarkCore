@@ -1,9 +1,9 @@
-//! Fernsteuerung für Schwesterprogramme (DarkDeck) – rein lokal, ohne Netzwerk.
+//! Fernsteuerung für andere Programme und Verknüpfungen – rein lokal, ohne Netzwerk.
 //!
 //! - `darkcore.exe --toggle-mini` schaltet den Mini-Modus um, `--open-screenshots` öffnet die Galerie.
 //!   Läuft DARKCORE schon, reicht das Single-Instance-Plugin die Argumente an die laufende App weiter.
 //! - Beim Start schreibt DARKCORE eine Kennung in die Einstellungen (`remote.control`). Nur wenn sie zur
-//!   installierten Programmdatei passt, schickt DarkDeck diese Argumente. Ältere Versionen kennen sie nicht.
+//!   installierten Programmdatei passt, schicken andere Programme diese Argumente. Ältere Versionen kennen sie nicht.
 //!
 //! Es gibt nur diese zwei festen Befehle – keine freien Pfade oder Seitenadressen von außen.
 
@@ -15,7 +15,7 @@ const ARG_TOGGLE_MINI: &str = "--toggle-mini";
 const ARG_SCREENSHOTS: &str = "--open-screenshots";
 const SCREENSHOTS_ROUTE: &str = "/tools?view=screenshots";
 const SETTING_MARKER: &str = "remote.control";
-/// Erhöhen, wenn sich die Befehle so ändern, dass DarkDeck das wissen muss.
+/// Erhöhen, wenn sich die Befehle so ändern, dass andere Programme das wissen müssen.
 const API: u32 = 1;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -77,7 +77,7 @@ pub fn take_pending_route(pending: tauri::State<'_, PendingRoute>) -> Option<Str
     pending.0.lock().unwrap_or_else(|e| e.into_inner()).take()
 }
 
-/// Kennung für DarkDeck. Größe und Änderungszeit binden sie an genau diese Programmdatei:
+/// Kennung für andere Programme. Größe und Änderungszeit binden sie an genau diese Programmdatei:
 /// Nach einem Wechsel auf eine andere (auch ältere) Version gilt sie nicht mehr.
 fn marker(exe: &std::path::Path) -> Option<String> {
     let meta = std::fs::metadata(exe).ok()?;

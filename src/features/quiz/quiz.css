@@ -125,7 +125,7 @@
 .dc-quizround__bar > span {
   display: block;
   height: 100%;
-  background: var(--dc-accent);
+  background: var(--dc-accent-fill);
   transition: width var(--dc-dur-slow) var(--dc-ease);
 }
 .dc-quizround__time {
